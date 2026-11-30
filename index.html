@@ -18,6 +18,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
+<!-- Tesseract.js (قراءة الأرقام) -->
+<script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
 
 <script>
 const firebaseConfig = {
@@ -52,570 +54,24 @@ let currentReviewShiftId = null;
 let capturedStartImage = null;
 let capturedEndImage = null;
 let capturedTsEndImage = null;
+let currentWorker = null;
 </script>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; font-family:'Tahoma','Segoe UI',sans-serif; -webkit-tap-highlight-color:transparent; }
-html, body { width:100%; min-height:100vh; overflow-x:hidden; }
-
-:root {
-  --bg: #0A0A0A;
-  --bg-card: linear-gradient(145deg, rgba(26,26,26,0.97), rgba(10,10,10,0.99));
-  --bg-input: rgba(20,20,20,0.9);
-  --text: #F5F5F5;
-  --text-mute: #9E9E9E;
-  --text-strong: #BDBDBD;
-  --gold: #FFC107;
-  --gold-light: #FFD54F;
-  --gold-dark: #FFA000;
-  --border: rgba(255,193,7,0.3);
-  --border-strong: rgba(255,193,7,0.4);
-  --shadow: rgba(255,193,7,0.25);
-  --green: #00E676;
-  --red: #EF5350;
-  --blue: #2196F3;
-}
-body.light-mode {
-  --bg: #F5F5F5;
-  --bg-card: linear-gradient(145deg, rgba(255,255,255,0.98), rgba(245,245,245,0.99));
-  --bg-input: rgba(255,255,255,0.95);
-  --text: #1A1A1A;
-  --text-mute: #616161;
-  --text-strong: #424242;
-  --gold: #F57C00;
-  --gold-light: #FF9800;
-  --gold-dark: #E65100;
-  --border: rgba(245,124,0,0.35);
-  --border-strong: rgba(245,124,0,0.5);
-  --shadow: rgba(245,124,0,0.25);
-  --green: #2E7D32;
-  --red: #C62828;
-}
-
-body {
-  background:var(--bg); color:var(--text); position:relative; padding:12px;
-  display:flex; justify-content:center; align-items:flex-start; min-height:100vh;
-  transition:background 0.3s; padding-top:env(safe-area-inset-top,12px); padding-bottom:env(safe-area-inset-bottom,12px);
-}
-body::before {
-  content:''; position:fixed; inset:0;
-  background:radial-gradient(2px 2px at 20% 30%,var(--gold),transparent),radial-gradient(2px 2px at 60% 70%,var(--gold-light),transparent),radial-gradient(1px 1px at 80% 20%,#fff,transparent);
-  background-size:200% 200%; animation:starMove 30s linear infinite; z-index:-2; opacity:0.35;
-}
-body.light-mode::before { opacity:0.15; }
-@keyframes starMove { 0% { background-position:0% 0%; } 100% { background-position:100% 100%; } }
-
-#settingsBtn { display:none !important;
-  position:fixed; top:14px; left:14px; width:48px; height:48px; border-radius:50%;
-  background:linear-gradient(135deg,var(--gold),var(--gold-dark)); color:#0A0A0A; border:none;
-  font-size:24px; cursor:pointer; z-index:9999; box-shadow:0 0 25px var(--shadow);
-  display:flex; align-items:center; justify-content:center;
-}
-#settingsPanel { position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9998; display:none; justify-content:center; align-items:center; padding:20px; overflow-y:auto; }
-#settingsPanel.open { display:flex; }
-#settingsBox { background:var(--bg-card); border:1.5px solid var(--border-strong); border-radius:22px; padding:24px; max-width:480px; width:100%; }
-#settingsBox h2 { color:var(--gold); font-size:20px; margin-bottom:16px; text-align:center; }
-.settings-item { display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border); margin-bottom:10px; gap:10px; }
-.settings-item span { color:var(--text-strong); font-size:14px; font-weight:bold; }
-.settings-item button { padding:8px 14px; border-radius:10px; border:none; font-size:13px; font-weight:bold; cursor:pointer; background:linear-gradient(135deg,var(--gold),var(--gold-dark)); color:#0A0A0A; }
-
-#loginScreen {
-  background:var(--bg-card); padding:32px 24px; border-radius:24px; width:100%; max-width:420px;
-  box-shadow:0 0 60px var(--shadow); border:1px solid var(--border-strong); text-align:center; margin-top:20px;
-  animation:fadeUp 0.6s ease;
-}
-@keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
-.logo-img { width:180px; height:180px; object-fit:contain; margin:0 auto 12px; display:block; border-radius:20px; background:var(--bg); padding:8px; }
-.logo-text { font-size:34px; font-weight:900; background:linear-gradient(90deg,var(--gold),var(--gold-light),var(--gold)); background-size:200% auto; -webkit-background-clip:text; color:transparent; letter-spacing:2px; margin-bottom:6px; animation:shine 3s linear infinite; }
-@keyframes shine { to { background-position:200% center; } }
-.subtitle { color:var(--text-mute); font-size:13px; margin-bottom:24px; }
-.input-wrap { position:relative; margin:12px 0; }
-.input-wrap input { width:100%; padding:14px 45px 14px 14px; border-radius:14px; border:1px solid var(--border); background:var(--bg-input); color:var(--text); font-size:15px; }
-.input-wrap input:focus { outline:none; border-color:var(--gold); }
-.input-wrap .icon { position:absolute; top:50%; right:14px; transform:translateY(-50%); font-size:16px; color:var(--gold); }
-
-.btn { width:100%; padding:14px; margin-top:12px; border:none; border-radius:14px; font-size:16px; font-weight:bold; cursor:pointer; transition:0.3s; }
-.btn-gold { background:linear-gradient(135deg,var(--gold-light),var(--gold)); color:#0A0A0A; box-shadow:0 0 25px var(--shadow); }
-.btn-gold:hover { transform:translateY(-2px); }
-.btn-danger { background:linear-gradient(135deg,#EF5350,#B71C1C); color:#fff; }
-.btn-outline { background:transparent; color:var(--gold); border:1.5px solid var(--gold); }
-.btn-small { width:auto; padding:7px 12px; font-size:12px; margin:3px 2px; border-radius:10px; margin-top:0; }
-.btn-gps { background:linear-gradient(135deg,#00C853,#009624); color:#fff; font-size:14px; padding:12px; }
-.btn-gps.gps-done { background:linear-gradient(135deg,#424242,#212121); color:#00E676; border:1.5px solid #00E676; }
-.btn-success { background:linear-gradient(135deg,#00E676,#00C853); color:#0A0A0A; }
-.btn-blue { background:linear-gradient(135deg,#2196F3,#1976D2); color:#fff; }
-.error-msg { color:#EF5350; font-size:13px; margin-top:8px; min-height:18px; }
-.secure-note { margin-top:22px; font-size:12px; color:var(--text-mute); padding-top:16px; border-top:1px solid var(--border); }
-.secure-note span { color:var(--gold); }
-
-#dashboard { display:none; width:100%; max-width:960px; background:var(--bg-card); border-radius:22px; padding:18px; border:1px solid var(--border-strong); margin-top:15px; }
-#dashboard h1 { font-size:20px; background:linear-gradient(90deg,var(--gold),var(--gold-light)); -webkit-background-clip:text; color:transparent; font-weight:900; }
-.topbar { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; flex-wrap:wrap; gap:8px; }
-.topbar .user-info { font-size:13px; color:var(--text-mute); }
-.topbar .user-info span { color:var(--gold); font-weight:bold; }
-
-.tabs { display:flex; gap:6px; margin-bottom:15px; flex-wrap:wrap; }
-.tab-btn { flex:1; min-width:80px; padding:10px 6px; background:var(--bg-input); color:var(--text-mute); border:1px solid var(--border); border-radius:12px; cursor:pointer; font-size:12px; font-weight:bold; }
-.tab-btn.active { background:linear-gradient(135deg,var(--gold),var(--gold-dark)); color:#0A0A0A; border-color:transparent; }
-.tab-content { display:none; }
-.tab-content.active { display:block; }
-
-.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:15px; }
-.stat-card { background:linear-gradient(145deg,rgba(42,42,42,0.8),rgba(15,15,15,0.95)); padding:14px 10px; border-radius:14px; border:1px solid var(--border); text-align:center; }
-.stat-card .label { font-size:11px; color:var(--text-mute); margin-bottom:6px; }
-.stat-card .value { font-size:20px; font-weight:900; color:var(--gold); }
-.stat-card.green .value { color:var(--green); } .stat-card.red .value { color:var(--red); } .stat-card.gold .value { color:var(--gold-light); }
-
-.form-group { margin-bottom:12px; }
-.form-group label { display:block; font-size:13px; color:var(--text-strong); margin-bottom:6px; font-weight:bold; }
-.form-group input, .form-group select, .form-group textarea { width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--bg-input); color:var(--text); font-size:14px; }
-.form-group input:focus, .form-group select:focus { outline:none; border-color:var(--gold); }
-.form-group input[type="file"] { padding:8px; font-size:12px; color:var(--gold-light); cursor:pointer; }
-.form-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.form-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
-@media (max-width:520px) { .form-row, .form-row-3 { grid-template-columns:1fr; } }
-
-.shift-picker, .system-picker { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px; margin-bottom:12px; }
-.shift-option, .system-option { padding:14px; border-radius:14px; border:1.5px solid var(--border); background:var(--bg-input); color:var(--text-strong); text-align:center; cursor:pointer; font-weight:bold; font-size:14px; }
-.shift-option .emoji, .system-option .emoji { display:block; font-size:22px; margin-bottom:4px; }
-.shift-option.selected, .system-option.selected { background:linear-gradient(135deg,var(--gold),var(--gold-dark)); color:#0A0A0A; border-color:var(--gold); transform:translateY(-2px); }
-
-.table-wrap { overflow-x:auto; border-radius:14px; margin-top:10px; border:1px solid var(--border); }
-table { width:100%; border-collapse:collapse; background:rgba(20,20,20,0.7); font-size:12.5px; min-width:500px; }
-table th { background:linear-gradient(135deg,rgba(255,193,7,0.25),rgba(255,160,0,0.15)); color:var(--gold-light); padding:10px 8px; text-align:center; font-size:11.5px; border-bottom:1px solid var(--border-strong); }
-table td { padding:10px 8px; text-align:center; border-bottom:1px solid var(--border); color:var(--text); }
-
-.badge { display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:bold; }
-.badge-fixed { background:rgba(255,193,7,0.15); color:#FFC107; border:1px solid rgba(255,193,7,0.4); }
-.badge-third { background:rgba(255,152,0,0.15); color:#FFB74D; border:1px solid rgba(255,152,0,0.5); }
-.badge-open { background:rgba(0,230,118,0.15); color:#00E676; border:1px solid rgba(0,230,118,0.4); }
-.badge-closed { background:rgba(117,117,117,0.2); color:#9E9E9E; border:1px solid rgba(117,117,117,0.4); }
-.badge-pending { background:rgba(255,193,7,0.2); color:#FFC107; border:1px solid rgba(255,193,7,0.5); }
-
-#toast { position:fixed; top:20px; left:50%; transform:translateX(-50%) translateY(-120px); background:linear-gradient(135deg,#00E676,#00C853); color:#0A0A0A; padding:12px 25px; border-radius:14px; font-weight:bold; font-size:14px; transition:0.4s; z-index:99999; max-width:90%; text-align:center; }
-#toast.show { transform:translateX(-50%) translateY(0); }
-#toast.error { background:linear-gradient(135deg,#EF5350,#B71C1C); color:#fff; }
-#toast.warn { background:linear-gradient(135deg,#FFC107,#FFA000); color:#0A0A0A; }
-
-.section-title { color:var(--gold); font-size:15px; margin:16px 0 10px; border-right:3px solid var(--gold); padding-right:10px; font-weight:bold; }
-.empty-msg { text-align:center; color:var(--text-mute); padding:20px; font-size:13px; }
-.status-bar { display:flex; justify-content:space-between; align-items:center; background:rgba(255,193,7,0.08); border:1px solid var(--border); border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:12px; flex-wrap:wrap; gap:6px; }
-.status-bar .status-item { color:var(--text-strong); }
-.status-bar .status-item strong { color:var(--gold); }
-
-.loading-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:99999; display:none; justify-content:center; align-items:center; flex-direction:column; gap:20px; }
-.loading-overlay.active { display:flex; }
-.loading-spinner { width:60px; height:60px; border:5px solid rgba(255,193,7,0.2); border-top-color:#FFC107; border-radius:50%; animation:spin 0.8s linear infinite; }
-@keyframes spin { to { transform:rotate(360deg); } }
-.loading-text { color:#FFC107; font-size:16px; font-weight:bold; }
-
-.ocr-loading { display:none; background:rgba(33,150,243,0.1); border:1px solid rgba(33,150,243,0.4); color:#2196F3; padding:10px; border-radius:10px; margin-top:6px; text-align:center; font-weight:bold; font-size:13px; }
-.ocr-loading.active { display:block; animation:pulse 1.5s infinite; }
-.ocr-result { display:none; background:rgba(0,230,118,0.1); border:1px solid rgba(0,230,118,0.4); color:#00E676; padding:10px; border-radius:10px; margin-top:6px; font-weight:bold; font-size:14px; text-align:center; }
-.ocr-result.active { display:block; }
-@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
-
-.realtime-badge { position:fixed; bottom:14px; right:14px; background:linear-gradient(135deg,#00C853,#009624); color:#fff; padding:6px 12px; border-radius:20px; font-size:11px; font-weight:bold; z-index:9990; display:none; align-items:center; gap:5px; }
-.realtime-badge.active { display:flex; }
-.realtime-badge .dot { width:8px; height:8px; border-radius:50%; background:#fff; animation:pulse 1.5s infinite; }
-
-@media (max-width:520px) {
-  body { padding:8px; }
-  #settingsBtn { display:none !important; width:42px; height:42px; top:10px; left:10px; }
-  #loginScreen { padding:22px 16px; }
-  .logo-img { width:140px; height:140px; }
-  .logo-text { font-size:26px; }
-  #dashboard { padding:14px; }
-  .stat-card .value { font-size:17px; }
-  .tab-btn { font-size:11px; }
-  table { font-size:11.5px; }
-  .btn { font-size:15px; }
-  .system-picker { grid-template-columns:1fr; }
-}
-
-/* تحديث الواجهة: أبيض أولاً، أسود ورمادي للنص، وأصفر للتأكيد */
-:root {
-  --bg:#FFFFFF; --bg-card:#FFFFFF; --bg-input:#FFFFFF;
-  --text:#111827; --text-mute:#6B7280; --text-strong:#374151;
-  --gold:#D97706; --gold-light:#F59E0B; --gold-dark:#B45309;
-  --border:#E5E7EB; --border-strong:#D1D5DB; --shadow:rgba(217,119,6,.18);
-  --green:#15803D; --red:#B91C1C; --blue:#1D4ED8;
-}
-body.light-mode { --bg:#FFFFFF; --bg-card:#FFFFFF; --bg-input:#FFFFFF; --text:#111827; --text-mute:#6B7280; --text-strong:#374151; --gold:#D97706; --gold-light:#F59E0B; --gold-dark:#B45309; --border:#E5E7EB; --border-strong:#D1D5DB; --shadow:rgba(217,119,6,.18); --green:#15803D; --red:#B91C1C; }
-body:not(.light-mode) { --bg:#111827; --bg-card:#1F2937; --bg-input:#111827; --text:#F9FAFB; --text-mute:#9CA3AF; --text-strong:#E5E7EB; --gold:#F59E0B; --gold-light:#FBBF24; --gold-dark:#D97706; --border:#4B5563; --border-strong:#6B7280; --shadow:rgba(245,158,11,.22); --green:#4ADE80; --red:#F87171; }
-body { padding:clamp(8px,2vw,24px); background:var(--bg); }
-#dashboard { max-width:1280px; min-height:calc(100vh - 30px); background:var(--bg-card); }
-.form-group input, .form-group select, .form-group textarea { min-height:44px; }
-table { background:var(--bg-card); }
-.table-wrap { background:var(--bg-card); }
-#detailsModal > div { background:var(--bg-card) !important; }
-@media (min-width:1100px) { #dashboard { padding:28px; border-radius:18px; } .stats-grid { grid-template-columns:repeat(4,1fr); } }
-@media (max-width:650px) { body { padding:6px; } #dashboard { margin-top:8px; padding:12px; border-radius:14px; } .topbar { align-items:flex-start; } .tabs { display:grid; grid-template-columns:repeat(2,1fr); } .tab-btn { min-width:0; } .status-bar { display:grid; grid-template-columns:1fr 1fr; } .form-row, .form-row-3 { grid-template-columns:1fr; } .btn { min-height:44px; } }
-
-.image-note{margin-top:6px;padding:9px;border-radius:9px;background:#FFFBEB;border:1px solid #FCD34D;color:#6B7280;font-size:12px;}
-
-/* شاشة الدخول: تصميم أبيض واضح على الكمبيوتر والموبايل */
-#loginScreen {
-  background:#FFFFFF !important; color:#111827 !important; border:1px solid #E5E7EB !important;
-  box-shadow:0 18px 55px rgba(17,24,39,.14) !important; max-width:520px; padding:40px 32px;
-}
-#loginScreen .subtitle { color:#6B7280 !important; }
-#loginScreen .input-wrap input { background:#FFFFFF !important; color:#111827 !important; border:1px solid #D1D5DB !important; }
-#loginScreen .input-wrap input::placeholder { color:#9CA3AF !important; }
-#loginScreen .input-wrap input:focus { border-color:#F59E0B !important; box-shadow:0 0 0 3px rgba(245,158,11,.14); }
-#loginScreen .secure-note { color:#6B7280 !important; border-top-color:#E5E7EB !important; }
-#loginScreen .secure-note span { color:#D97706 !important; }
-#loginScreen .logo-text { background:linear-gradient(90deg,#B45309,#F59E0B,#B45309); -webkit-background-clip:text; }
-@media (max-width:650px) { #loginScreen { padding:28px 18px; margin-top:12px; } }
-
-
-/* تخطيط جديد: قائمة الخيارات على يسار الشاشة */
-@media (min-width:900px) {
-  #dashboard { display:grid; grid-template-columns:230px minmax(0,1fr); gap:22px; align-items:start; direction:ltr; }
-  #dashboard > .topbar { grid-column:1 / -1; direction:rtl; margin-bottom:0; }
-  #dashboard > #adminTabs, #dashboard > #captainTabs {
-    grid-column:1; grid-row:2; direction:rtl; display:flex; flex-direction:column;
-    align-items:stretch; gap:8px; margin:0; padding:14px; position:sticky; top:18px;
-    background:#FFFFFF; border:1px solid #E5E7EB; border-radius:18px;
-    box-shadow:0 12px 30px rgba(17,24,39,.08);
-  }
-  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn {
-    flex:none; width:100%; min-width:0; min-height:46px; padding:12px 14px; text-align:right;
-    border:1px solid transparent; border-radius:12px; background:transparent; color:#4B5563;
-    transition:all .2s ease; font-size:13px;
-  }
-  #dashboard > #adminTabs .tab-btn:hover, #dashboard > #captainTabs .tab-btn:hover {
-    background:#FFFBEB; color:#B45309; border-color:#FDE68A; transform:translateX(-2px);
-  }
-  #dashboard > #adminTabs .tab-btn.active, #dashboard > #captainTabs .tab-btn.active {
-    background:linear-gradient(135deg,#F59E0B,#D97706); color:#FFFFFF; border-color:#D97706;
-    box-shadow:0 7px 16px rgba(217,119,6,.22); transform:none;
-  }
-  #dashboard > .tab-content { grid-column:2; grid-row:2; direction:rtl; min-width:0; }
-  #dashboard > .tab-content.active { animation:sideFade .25s ease; }
-  @keyframes sideFade { from { opacity:.3; transform:translateX(8px); } to { opacity:1; transform:translateX(0); } }
-  #dashboard .section-title { margin-top:4px; }
-}
-@media (max-width:899px) {
-  #dashboard { display:block; direction:rtl; }
-  #dashboard > #adminTabs, #dashboard > #captainTabs { display:flex; flex-direction:row; overflow-x:auto; padding-bottom:4px; }
-  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn { flex:1 0 auto; white-space:nowrap; }
-}
-/* تحسينات عامة للمظهر */
-#dashboard { box-shadow:0 16px 45px rgba(17,24,39,.10); }
-.topbar { background:#FFFFFF; border-radius:14px; padding:14px 16px; }
-.stat-card { background:#FFFFFF; border:1px solid #E5E7EB; box-shadow:0 5px 16px rgba(17,24,39,.05); }
-.section-title { letter-spacing:.1px; }
-.form-group input, .form-group select, .form-group textarea { box-shadow:0 2px 8px rgba(17,24,39,.03); }
-@media (max-width:650px) {
-  #dashboard > #adminTabs, #dashboard > #captainTabs { gap:6px; }
-  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn { min-height:42px; padding:10px 9px; font-size:11px; }
-}
-
-
-/* الإعدادات داخل القائمة الجانبية */
-.sidebar-settings-btn {
-  display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%;
-  min-height:46px; padding:11px 14px; margin-top:8px; border:1px solid #E5E7EB;
-  border-radius:12px; background:#F9FAFB; color:#4B5563; cursor:pointer; font:inherit;
-  font-size:13px; transition:all .2s ease;
-}
-.sidebar-settings-btn:hover { background:#FFFBEB; color:#B45309; border-color:#FCD34D; transform:translateX(-2px); }
-.sidebar-icon { font-size:20px; line-height:1; }
-@media (min-width:900px) {
-  #settingsPanel { justify-content:flex-end; align-items:stretch; padding:0; background:rgba(17,24,39,.38); }
-  #settingsBox { max-width:380px; height:100%; max-height:none; overflow-y:auto; border-radius:20px 0 0 20px; padding:26px 20px; box-shadow:-12px 0 35px rgba(17,24,39,.16); }
-  #settingsBox h2 { text-align:right; padding-bottom:12px; border-bottom:1px solid #E5E7EB; }
-}
-@media (max-width:899px) {
-  .sidebar-settings-btn { flex:0 0 auto; width:auto; min-height:42px; margin-top:0; padding:9px 12px; white-space:nowrap; }
-}
-
-
-/* التخطيط النهائي للشاشات الكبيرة: ملء الشاشة + قائمة جانبية حقيقية */
-@media (min-width:901px) {
-  html, body { width:100%; min-width:100%; min-height:100%; overflow-x:hidden; }
-  body { display:block; padding:0; background:#F8FAFC; }
-  #dashboard {
-    display:grid !important; grid-template-columns:250px minmax(0,1fr) !important;
-    grid-template-rows:auto 1fr !important; gap:18px !important;
-    width:100vw !important; max-width:none !important; min-height:100vh !important;
-    margin:0 !important; padding:20px 24px !important; border:0 !important;
-    border-radius:0 !important; box-shadow:none !important; direction:ltr !important;
-    background:#F8FAFC !important;
-  }
-  #dashboard > .topbar {
-    grid-column:1 / -1 !important; grid-row:1 !important; width:100% !important;
-    min-height:68px; margin:0 !important; padding:12px 18px !important;
-    background:#FFFFFF !important; border:1px solid #E5E7EB; border-radius:14px;
-  }
-  #dashboard > #adminTabs, #dashboard > #captainTabs {
-    grid-column:1 !important; grid-row:2 !important; align-self:start !important;
-    width:250px !important; min-width:250px !important; height:max-content !important;
-    margin:0 !important; padding:10px !important; gap:5px !important;
-    flex-direction:column !important; direction:rtl !important; position:sticky !important;
-    top:20px !important; background:#FFFFFF !important; border:1px solid #E5E7EB !important;
-    border-radius:14px !important; box-shadow:0 8px 22px rgba(15,23,42,.07) !important;
-  }
-  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn {
-    width:100% !important; min-width:0 !important; height:40px !important; min-height:40px !important;
-    flex:none !important; padding:8px 11px !important; margin:0 !important;
-    text-align:right !important; font-size:13px !important; line-height:1.2 !important;
-    border-radius:9px !important; background:transparent; color:#4B5563;
-  }
-  #dashboard > #adminTabs .tab-btn.active, #dashboard > #captainTabs .tab-btn.active {
-    background:#F59E0B !important; color:#FFFFFF !important; box-shadow:0 4px 10px rgba(217,119,6,.18) !important;
-  }
-  #dashboard > #adminTabs .tab-btn:hover, #dashboard > #captainTabs .tab-btn:hover {
-    background:#FFFBEB; color:#B45309; transform:none;
-  }
-  #dashboard > #adminTabs .sidebar-settings-btn, #dashboard > #captainTabs .sidebar-settings-btn {
-    width:100% !important; height:40px !important; min-height:40px !important;
-    margin:8px 0 0 !important; padding:8px 11px !important; font-size:13px !important;
-    border-radius:9px !important; gap:8px !important;
-  }
-  #dashboard > .tab-content {
-    grid-column:2 !important; grid-row:2 !important; width:100% !important;
-    min-width:0 !important; margin:0 !important; direction:rtl !important;
-  }
-  #dashboard > .tab-content.active { animation:sideFade .2s ease; }
-  #dashboard h1 { font-size:20px !important; }
-  #dashboard .section-title { font-size:15px !important; }
-  #dashboard .form-group label { font-size:13px !important; }
-  #dashboard .form-group input, #dashboard .form-group select, #dashboard .form-group textarea { font-size:14px !important; }
-  #dashboard .stat-card .value { font-size:20px !important; }
-}
-@media (max-width:900px) {
-  body { padding:6px !important; }
-  #dashboard { width:100% !important; max-width:none !important; }
-}
-
-
-/* التحديث الأخير: القائمة الجانبية على اليمين ونصوص أوضح */
-@media (min-width:901px) {
-  #dashboard {
-    grid-template-columns:minmax(0,1fr) 270px !important;
-    direction:rtl !important;
-    gap:22px !important;
-  }
-  #dashboard > #adminTabs, #dashboard > #captainTabs {
-    grid-column:2 !important;
-    grid-row:2 !important;
-    width:270px !important;
-    min-width:270px !important;
-    direction:rtl !important;
-  }
-  #dashboard > .tab-content {
-    grid-column:1 !important;
-    grid-row:2 !important;
-    direction:rtl !important;
-  }
-  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn,
-  #dashboard > #adminTabs .sidebar-settings-btn, #dashboard > #captainTabs .sidebar-settings-btn {
-    font-size:15px !important;
-    min-height:44px !important;
-    height:44px !important;
-    padding:9px 13px !important;
-  }
-  #dashboard > #adminTabs .sidebar-icon, #dashboard > #captainTabs .sidebar-icon {
-    font-size:18px !important;
-  }
-  #dashboard h1 { font-size:23px !important; }
-  #dashboard .section-title { font-size:17px !important; }
-  #dashboard .form-group label { font-size:14px !important; }
-  #dashboard .form-group input, #dashboard .form-group select, #dashboard .form-group textarea { font-size:15px !important; }
-  #dashboard table { font-size:14px !important; }
-  #dashboard table th { font-size:13px !important; }
-  #dashboard table td { font-size:14px !important; }
-  #dashboard .stat-card .label { font-size:13px !important; }
-  #dashboard .stat-card .value { font-size:22px !important; }
-}
-
-
-/* تثبيت نهائي للقائمة الجانبية اليمنى */
-@media (min-width:901px) {
-  body { display:block !important; padding:0 !important; overflow-x:hidden !important; }
-  #dashboard {
-    display:block !important; width:100vw !important; max-width:none !important;
-    min-height:100vh !important; margin:0 !important; padding:20px 24px !important;
-    background:#F8FAFC !important; border:0 !important; border-radius:0 !important;
-    box-shadow:none !important; direction:rtl !important;
-  }
-  #dashboard > .topbar {
-    display:flex !important; width:100% !important; min-height:68px !important;
-    margin:0 0 18px !important; padding:12px 18px !important;
-    background:#FFFFFF !important; border:1px solid #E5E7EB !important;
-    border-radius:14px !important;
-  }
-  #dashboard > #adminTabs, #dashboard > #captainTabs {
-    display:flex !important; position:fixed !important; z-index:1000 !important;
-    top:106px !important; right:24px !important; left:auto !important;
-    width:270px !important; min-width:270px !important; height:auto !important;
-    max-height:calc(100vh - 126px) !important; overflow-y:auto !important;
-    flex-direction:column !important; align-items:stretch !important;
-    gap:5px !important; margin:0 !important; padding:10px !important;
-    background:#FFFFFF !important; border:1px solid #E5E7EB !important;
-    border-radius:14px !important; box-shadow:0 8px 24px rgba(15,23,42,.10) !important;
-    direction:rtl !important;
-  }
-  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn {
-    display:flex !important; align-items:center !important; justify-content:flex-start !important;
-    width:100% !important; height:44px !important; min-height:44px !important;
-    flex:0 0 44px !important; margin:0 !important; padding:8px 12px !important;
-    font-size:15px !important; line-height:1.2 !important; text-align:right !important;
-    white-space:nowrap !important; border-radius:9px !important;
-  }
-  #dashboard > #adminTabs .sidebar-settings-btn, #dashboard > #captainTabs .sidebar-settings-btn {
-    display:flex !important; width:100% !important; height:44px !important;
-    min-height:44px !important; flex:0 0 44px !important; margin:8px 0 0 !important;
-    font-size:15px !important; justify-content:flex-start !important;
-  }
-  #dashboard > .tab-content {
-    display:none; width:calc(100% - 294px) !important; margin:0 0 0 0 !important;
-    margin-right:294px !important; min-width:0 !important; direction:rtl !important;
-  }
-  #dashboard > .tab-content.active { display:block !important; }
-  #dashboard h1 { font-size:23px !important; }
-  #dashboard .section-title { font-size:17px !important; }
-  #dashboard .form-group label { font-size:14px !important; }
-  #dashboard .form-group input, #dashboard .form-group select, #dashboard .form-group textarea { font-size:15px !important; }
-  #dashboard table th { font-size:13px !important; }
-  #dashboard table td { font-size:14px !important; }
-  #dashboard .stat-card .label { font-size:13px !important; }
-  #dashboard .stat-card .value { font-size:22px !important; }
-}
-@media (max-width:900px) {
-  #dashboard > #adminTabs, #dashboard > #captainTabs {
-    position:static !important; width:100% !important; min-width:0 !important;
-    max-height:none !important; flex-direction:row !important; overflow-x:auto !important;
-  }
-  #dashboard > .tab-content { width:100% !important; margin-right:0 !important; }
-}
-
-
-/* =========================================================
-   واجهة مشوارك المنظمة - الإصدار النهائي
-   لا تغيّر هذا الجزء منطق Firebase أو Cloudinary
-   ========================================================= */
-:root {
-  --ui-white:#FFFFFF; --ui-bg:#F3F5F7; --ui-border:#D9DEE5;
-  --ui-text:#17202A; --ui-muted:#667085; --ui-yellow:#F2A900;
-  --ui-yellow-dark:#C98200; --ui-shadow:0 8px 24px rgba(16,24,40,.08);
-}
-body.light-mode { background:var(--ui-bg) !important; color:var(--ui-text) !important; }
-
-@media (min-width:901px) {
-  html, body { min-height:100%; width:100%; overflow-x:hidden; }
-  body { display:block !important; padding:0 !important; background:var(--ui-bg) !important; }
-  #dashboard {
-    display:grid !important;
-    grid-template-columns:minmax(0,1fr) 310px !important;
-    grid-template-rows:auto 1fr !important;
-    gap:24px !important;
-    width:100% !important; max-width:none !important; min-height:100vh !important;
-    margin:0 !important; padding:24px 28px !important;
-    border:0 !important; border-radius:0 !important; box-shadow:none !important;
-    background:var(--ui-bg) !important; direction:rtl !important;
-  }
-  #dashboard > .topbar {
-    grid-column:1 / -1 !important; grid-row:1 !important;
-    display:flex !important; align-items:center !important; justify-content:space-between !important;
-    min-height:78px !important; width:100% !important; margin:0 !important;
-    padding:16px 22px !important; background:var(--ui-white) !important;
-    border:1px solid var(--ui-border) !important; border-radius:16px !important;
-    box-shadow:var(--ui-shadow) !important; direction:rtl !important;
-  }
-  #dashboard > #adminTabs, #dashboard > #captainTabs {
-    grid-column:2 !important; grid-row:2 !important;
-    display:flex !important; position:static !important; align-self:start !important;
-    flex-direction:column !important; width:310px !important; min-width:310px !important;
-    max-height:none !important; overflow:visible !important; gap:7px !important;
-    margin:0 !important; padding:16px !important; background:var(--ui-white) !important;
-    border:1px solid var(--ui-border) !important; border-radius:18px !important;
-    box-shadow:var(--ui-shadow) !important; direction:rtl !important;
-  }
-  #dashboard > #adminTabs::before, #dashboard > #captainTabs::before {
-    content:'القائمة الرئيسية'; display:block; color:var(--ui-muted);
-    font-size:14px; font-weight:700; padding:0 6px 10px;
-    border-bottom:1px solid #EEF0F3; margin-bottom:3px;
-  }
-  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn {
-    display:flex !important; align-items:center !important; justify-content:flex-start !important;
-    flex:0 0 auto !important; width:100% !important; min-width:0 !important;
-    height:48px !important; min-height:48px !important; margin:0 !important;
-    padding:10px 14px !important; border:1px solid transparent !important;
-    border-radius:11px !important; background:transparent !important;
-    color:#3F4A56 !important; font-size:16px !important; font-weight:700 !important;
-    line-height:1.2 !important; text-align:right !important; white-space:nowrap !important;
-    cursor:pointer !important; transition:background .18s,color .18s,transform .18s !important;
-  }
-  #dashboard > #adminTabs .tab-btn:hover, #dashboard > #captainTabs .tab-btn:hover {
-    background:#FFF8E6 !important; color:var(--ui-yellow-dark) !important; transform:translateX(-2px) !important;
-  }
-  #dashboard > #adminTabs .tab-btn.active, #dashboard > #captainTabs .tab-btn.active {
-    background:linear-gradient(135deg,var(--ui-yellow),#E39100) !important;
-    color:#FFFFFF !important; border-color:#D88A00 !important;
-    box-shadow:0 5px 12px rgba(242,169,0,.22) !important; transform:none !important;
-  }
-  #dashboard > #adminTabs .sidebar-settings-btn, #dashboard > #captainTabs .sidebar-settings-btn {
-    display:flex !important; align-items:center !important; justify-content:flex-start !important;
-    width:100% !important; height:48px !important; min-height:48px !important;
-    margin:12px 0 0 !important; padding:10px 14px !important;
-    border:1px solid var(--ui-border) !important; border-radius:11px !important;
-    background:#F8FAFC !important; color:#3F4A56 !important; font-size:16px !important;
-    font-weight:700 !important; gap:9px !important; cursor:pointer !important;
-  }
-  #dashboard > .tab-content {
-    grid-column:1 !important; grid-row:2 !important; min-width:0 !important;
-    width:100% !important; margin:0 !important; direction:rtl !important;
-  }
-  #dashboard > .tab-content.active { display:block !important; animation:none !important; }
-  #dashboard h1 { font-size:26px !important; line-height:1.35 !important; }
-  #dashboard .topbar .user-info { font-size:15px !important; }
-  #dashboard .section-title { font-size:18px !important; line-height:1.5 !important; margin:20px 0 12px !important; }
-  #dashboard .form-group { margin-bottom:15px !important; }
-  #dashboard .form-group label { font-size:15px !important; line-height:1.5 !important; }
-  #dashboard .form-group input, #dashboard .form-group select, #dashboard .form-group textarea {
-    min-height:48px !important; padding:12px 14px !important; font-size:15px !important;
-    border-color:var(--ui-border) !important; color:var(--ui-text) !important;
-  }
-  #dashboard .btn { min-height:48px !important; font-size:16px !important; }
-  #dashboard .stat-card { min-height:100px !important; padding:18px 14px !important; }
-  #dashboard .stat-card .label { font-size:14px !important; }
-  #dashboard .stat-card .value { font-size:25px !important; }
-  #dashboard table { font-size:14px !important; }
-  #dashboard table th { font-size:14px !important; padding:13px 10px !important; }
-  #dashboard table td { font-size:14px !important; padding:13px 10px !important; }
-  #dashboard .badge { font-size:13px !important; }
-  #settingsPanel { justify-content:flex-start !important; align-items:stretch !important; padding:0 !important; }
-  #settingsBox { width:390px !important; max-width:390px !important; height:100% !important; max-height:none !important; border-radius:0 20px 20px 0 !important; }
-}
-
-@media (max-width:900px) {
-  body { padding:6px !important; background:var(--ui-bg) !important; }
-  #dashboard { display:block !important; width:100% !important; max-width:none !important; padding:12px !important; }
-  #dashboard > #adminTabs, #dashboard > #captainTabs {
-    display:flex !important; position:static !important; flex-direction:row !important;
-    width:100% !important; min-width:0 !important; max-height:none !important;
-    gap:6px !important; overflow-x:auto !important; padding:8px !important;
-  }
-  #dashboard > #adminTabs::before, #dashboard > #captainTabs::before { display:none !important; }
-  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn {
-    flex:0 0 auto !important; width:auto !important; min-height:44px !important;
-    height:44px !important; padding:9px 12px !important; font-size:13px !important;
-    white-space:nowrap !important;
-  }
-  #dashboard > #adminTabs .sidebar-settings-btn, #dashboard > #captainTabs .sidebar-settings-btn {
-    flex:0 0 auto !important; width:auto !important; min-height:44px !important;
-    height:44px !important; margin:0 !important; font-size:13px !important;
-  }
-  #dashboard > .tab-content { width:100% !important; margin:0 !important; }
-  #dashboard h1 { font-size:21px !important; }
-  #dashboard .section-title { font-size:16px !important; }
-  #dashboard .form-group label { font-size:14px !important; }
-  #dashboard .form-group input, #dashboard .form-group select, #dashboard .form-group textarea { font-size:14px !important; min-height:45px !important; }
-  #dashboard table th, #dashboard table td { font-size:12px !important; }
-}
-
+*{margin:0;padding:0;box-sizing:border-box;font-family:Tahoma,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f4f6f8;--card:#fff;--input:#fff;--text:#17202a;--muted:#667085;--strong:#344054;--gold:#eda400;--gold-dark:#c98200;--border:#d9dee5;--green:#16834b;--red:#c62828;--blue:#1d4ed8}
+html,body{width:100%;min-height:100%;overflow-x:hidden}body{background:var(--bg);color:var(--text);padding:0;display:block}body::before{display:none}
+#settingsBtn{position:fixed;right:20px;top:20px;width:44px;height:44px;border-radius:12px;border:1px solid #e5e7eb;background:#fff;color:#9a6700;font-size:20px;cursor:pointer;z-index:9999;box-shadow:0 5px 14px #10182812}
+#settingsPanel{position:fixed;inset:0;background:#10182866;z-index:9998;display:none;justify-content:flex-start;align-items:stretch;padding:0;overflow-y:auto}#settingsPanel.open{display:flex}
+#settingsBox{background:#fff;border:1px solid var(--border);border-radius:0 18px 18px 0;padding:24px;width:390px;max-width:92vw;min-height:100vh;box-shadow:12px 0 30px #10182820}#settingsBox h2{color:#b87800;font-size:20px;margin-bottom:18px;text-align:right}.settings-item{display:flex;justify-content:space-between;align-items:center;padding:13px;border-radius:11px;background:#f8fafc;border:1px solid var(--border);margin-bottom:10px;gap:10px}.settings-item span{color:var(--strong);font-size:14px;font-weight:700}.settings-item button{padding:9px 13px;border-radius:9px;border:0;font-size:13px;font-weight:700;cursor:pointer;background:var(--gold);color:#fff}
+#loginScreen{background:#fff;padding:36px 28px;border-radius:18px;width:100%;max-width:430px;box-shadow:0 16px 40px #10182814;border:1px solid var(--border);text-align:center;margin:40px auto 0}.logo-img{width:150px;height:150px;object-fit:contain;margin:0 auto 12px;display:block}.logo-text{font-size:32px;font-weight:900;color:#c98200;margin-bottom:6px}.subtitle{color:var(--muted);font-size:14px;margin-bottom:24px}.input-wrap{position:relative;margin:12px 0}.input-wrap input{width:100%;padding:14px 45px 14px 14px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:15px}.input-wrap input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #eda40020}.input-wrap .icon{position:absolute;top:50%;right:14px;transform:translateY(-50%);font-size:16px;color:var(--gold)}
+.btn{width:100%;padding:13px;margin-top:12px;border:0;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-1px)}.btn-gold{background:linear-gradient(135deg,#f5b51b,#d88d00);color:#fff}.btn-danger{background:#d63636;color:#fff}.btn-outline{background:#fff;color:#b87800;border:1px solid var(--gold)}.btn-small{width:auto;padding:7px 11px;font-size:12px;margin:0;border-radius:8px}.btn-gps{background:#198754;color:#fff;font-size:14px}.btn-gps.gps-done{background:#e8f7ef;color:#16834b;border:1px solid #79c99b}.btn-success{background:#16834b;color:#fff}.btn-blue{background:#1d4ed8;color:#fff}.error-msg{color:#c62828;font-size:13px;margin-top:8px;min-height:18px}.secure-note{margin-top:22px;font-size:12px;color:var(--muted);padding-top:16px;border-top:1px solid var(--border)}.secure-note span{color:#b87800}
+#dashboard{display:none;width:100%;max-width:none;min-height:100vh;background:var(--bg);padding:24px 28px;border:0;margin:0;direction:ltr}#dashboard>.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--border);border-radius:15px;padding:15px 20px;margin:0;direction:rtl;box-shadow:0 6px 18px #1018280b}.topbar .user-info{font-size:14px;color:var(--muted)}.topbar .user-info span{color:#b87800;font-weight:700}#dashboard h1{font-size:23px;color:#b87800;font-weight:900}
+.tabs{display:flex;gap:7px;margin:0;flex-wrap:wrap}.tab-btn{flex:1;min-width:90px;padding:11px 8px;background:transparent;color:#475467;border:1px solid transparent;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700}.tab-btn.active{background:linear-gradient(135deg,#f5b51b,#d88d00);color:#fff;border-color:#d88d00;box-shadow:0 5px 12px #eda4002e}.tab-content{display:none}.tab-content.active{display:block}.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}.stat-card{background:#fff;padding:18px 12px;border-radius:13px;border:1px solid var(--border);text-align:center;box-shadow:0 5px 16px #10182808}.stat-card .label{font-size:13px;color:var(--muted);margin-bottom:8px}.stat-card .value{font-size:23px;font-weight:900;color:#c98200}.stat-card.green .value{color:var(--green)}.stat-card.red .value{color:var(--red)}.stat-card.gold .value{color:#d88d00}
+.form-group{margin-bottom:14px}.form-group label{display:block;font-size:14px;color:var(--strong);margin-bottom:7px;font-weight:700}.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:14px;min-height:44px}.form-group input:focus,.form-group select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #eda40020}.form-group input[type=file]{padding:8px;color:#b87800}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.shift-picker,.system-picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}.shift-option,.system-option{padding:14px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--strong);text-align:center;cursor:pointer;font-weight:700;font-size:14px}.shift-option .emoji,.system-option .emoji{display:block;font-size:18px;margin-bottom:4px}.shift-option.selected,.system-option.selected{background:#f5b51b;color:#fff;border-color:#d88d00}
+.table-wrap{overflow-x:auto;border-radius:12px;margin-top:10px;border:1px solid var(--border);background:#fff}table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;min-width:500px}table th{background:#fff4d6;color:#b87800;padding:12px 9px;text-align:center;font-size:13px;border-bottom:1px solid #f0d58c}table td{padding:12px 9px;text-align:center;border-bottom:1px solid #eef0f3;color:var(--text)}.badge{display:inline-block;padding:4px 9px;border-radius:18px;font-size:11px;font-weight:700}.badge-fixed{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}.badge-third{background:#fff1df;color:#b65f00;border:1px solid #f2c28a}.badge-open{background:#e8f7ef;color:#16834b;border:1px solid #9ad8b5}.badge-closed{background:#f1f3f5;color:#667085;border:1px solid #d9dee5}.badge-pending{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}
+.section-title{color:#b87800;font-size:17px;margin:20px 0 12px;border-right:3px solid var(--gold);padding-right:10px;font-weight:800}.empty-msg{text-align:center;color:var(--muted);padding:24px;font-size:14px}.status-bar{display:flex;justify-content:space-between;align-items:center;background:#fffaf0;border:1px solid #f0d58c;border-radius:11px;padding:12px 14px;margin-bottom:14px;font-size:13px;flex-wrap:wrap;gap:7px}.status-bar .status-item{color:var(--strong)}.status-bar .status-item strong{color:#b87800}.loading-overlay{position:fixed;inset:0;background:#101828aa;z-index:99999;display:none;justify-content:center;align-items:center;flex-direction:column;gap:20px}.loading-overlay.active{display:flex}.loading-spinner{width:52px;height:52px;border:5px solid #f0d58c;border-top-color:#d88d00;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.loading-text{color:#f5b51b;font-size:16px;font-weight:700}.ocr-loading,.ocr-result{display:none}.realtime-badge{position:fixed;bottom:14px;right:14px;background:#16834b;color:#fff;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;z-index:9990;display:none}.realtime-badge.active{display:flex}
+@media(min-width:901px){#dashboard{display:grid!important;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:22px}#dashboard>#adminTabs,#dashboard>#captainTabs{grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:stretch;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px;gap:5px;direction:rtl;box-shadow:0 7px 20px #1018280b;height:max-content;position:sticky;top:24px}#dashboard>#adminTabs .tab-btn,#dashboard>#captainTabs .tab-btn{flex:none;width:100%;height:46px;text-align:right}#dashboard>.tab-content{grid-column:1;grid-row:2;min-width:0;direction:rtl}#dashboard>#captainTabs[style*="display: none"]{display:none!important}#dashboard>.tab-content.active{animation:none}}
+@media(max-width:900px){body{padding:7px}#dashboard{display:block!important;padding:12px;direction:rtl}#dashboard>.topbar{margin-bottom:12px}.tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}.tab-btn{flex:0 0 auto;white-space:nowrap;font-size:13px}.stats-grid{grid-template-columns:repeat(2,1fr);gap:9px}.form-row,.form-row-3{grid-template-columns:1fr}.section-title{font-size:16px}.table-wrap{margin-top:8px}}
 </style>
 </head>
 <body>
@@ -628,7 +84,6 @@ body.light-mode { background:var(--ui-bg) !important; color:var(--ui-text) !impo
     <h2>⚙️ الإعدادات</h2>
     <div class="settings-item"><span>🌓 الوضع الليلي / النهاري</span><button onclick="toggleTheme()" id="themeBtn">🌙 ليلي</button></div>
     <div class="settings-item"><span>📊 تصدير البيانات إلى Excel</span><button onclick="exportExcel()">📥 تصدير</button></div>
-    <div class="settings-item"><span>👤 تعديل اسمي وكلمة المرور</span><button onclick="editMyProfile()">✏️ تعديل</button></div>
     <div class="settings-item" id="adminOnly1" style="display:none;"><span>🔐 تغيير كلمة مرور الأدمن</span><button onclick="changeAdminPassword()">✏️ تغيير</button></div>
     <div class="settings-item" id="adminOnly2" style="display:none;"><span>👑 إضافة أدمن جديد</span><button onclick="addNewAdmin()">➕ إضافة</button></div>
     <button class="btn btn-danger" style="margin-top:14px;" onclick="toggleSettings()">إغلاق</button>
@@ -659,7 +114,6 @@ body.light-mode { background:var(--ui-bg) !important; color:var(--ui-text) !impo
     <button class="tab-btn" onclick="switchTab('tab-trans', this)">📋 الشيفتات</button>
     <button class="tab-btn" onclick="switchTab('tab-debts-admin', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-reports', this)">📈 التقارير</button>
-    <button class="sidebar-settings-btn" onclick="toggleSettings()"><span class="sidebar-icon">⚙️</span><span>الإعدادات</span></button>
   </div>
 
   <div id="captainTabs" class="tabs" style="display:none;">
@@ -668,7 +122,6 @@ body.light-mode { background:var(--ui-bg) !important; color:var(--ui-text) !impo
     <button class="tab-btn" onclick="switchTab('tab-closeshift', this)">🔒 إغلاق شيفت</button>
     <button class="tab-btn" onclick="switchTab('tab-debts', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-mytrans', this)">📋 سجلي</button>
-    <button class="sidebar-settings-btn" onclick="toggleSettings()"><span class="sidebar-icon">⚙️</span><span>الإعدادات</span></button>
   </div>
 
   <!-- ===== محتوى الأدمن ===== -->
@@ -701,9 +154,8 @@ body.light-mode { background:var(--ui-bg) !important; color:var(--ui-text) !impo
     </div>
     <div class="form-row">
       <div class="form-group"><label>نظام الشغل الأساسي</label><select id="capSystem"><option value="fixed">🔒 شيفت ثابت</option><option value="third">⚖️ التلت والتلتين</option></select></div>
-      <div class="form-group"><label>السيارة المخصصة</label><select id="capCar"><option value="">-- اختر سيارة --</option></select></div>
+      <div class="form-group"><label>السيارة المخصصة</label><select id="capCar"><option value="">-- بدون --</option></select></div>
     </div>
-    <div class="form-group"><label>الوردية الأساسية</label><select id="capShift"><option value="morning">🌅 صباحي</option><option value="evening">🌙 مسائي</option></select></div>
     <div id="fixedPricesBox" style="background:rgba(255,193,7,0.06);border:1px solid rgba(255,193,7,0.25);border-radius:12px;padding:12px;margin-bottom:12px;">
       <div style="color:#FFC107;font-weight:bold;font-size:13px;margin-bottom:10px;">💰 أسعار الشرائح (للشيفت الثابت)</div>
       <div class="form-row-3">
@@ -792,12 +244,13 @@ body.light-mode { background:var(--ui-bg) !important; color:var(--ui-text) !impo
     </div>
     <div class="section-title">📸 عداد البداية</div>
     <div class="form-group">
-      <label>أرفق صورة عداد البداية * (إثبات فقط)</label>
+      <label>ارفع صورة عداد البداية * (تصوير أو من المعرض)</label>
       <input type="file" id="startOdomImg" accept="image/*" onchange="handleImageUpload('start', this)">
-      <div class="image-note">📎 الصورة تُحفظ كإثبات فقط، اكتب العداد يدويًا في الخانة التالية.</div>
+      <div class="ocr-loading" id="startOcrLoading">🤖 جاري قراءة الأرقام من الصورة...</div>
+      <div class="ocr-result" id="startOcrResult"></div>
     </div>
     <div class="form-group">
-      <label>كيلوهات البداية * (إدخال يدوي)</label>
+      <label>كيلوهات البداية * (راجع الرقم وعدله لو غلط)</label>
       <input type="number" id="startOdoValue" placeholder="مثال: 45200" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;font-size:16px;">
     </div>
     <div class="form-group"><label>ملاحظات (اختياري)</label><input type="text" id="openNote" placeholder="أي ملاحظات"></div>
@@ -830,13 +283,14 @@ body.light-mode { background:var(--ui-bg) !important; color:var(--ui-text) !impo
       <div id="fixedForm" style="display:none;">
         <div class="section-title">📸 عداد النهاية</div>
         <div class="form-group">
-          <label>أرفق صورة عداد النهاية * (إثبات فقط)</label>
+          <label>ارفع صورة عداد النهاية *</label>
           <input type="file" id="endOdomImg" accept="image/*" onchange="handleImageUpload('end', this)">
-          <div class="image-note">📎 الصورة تُحفظ كإثبات فقط، اكتب العداد يدويًا.</div>
+          <div class="ocr-loading" id="endOcrLoading">🤖 جاري قراءة الأرقام...</div>
+          <div class="ocr-result" id="endOcrResult"></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>كيلوهات البداية</label><input type="number" id="fsKmStart" readonly style="background:rgba(255,255,255,0.05);"></div>
-          <div class="form-group"><label>كيلوهات النهاية * (إدخال يدوي)</label><input type="number" id="fsKmEnd" oninput="calcFixed()" placeholder="ادخل رقم العداد" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
+          <div class="form-group"><label>كيلوهات النهاية * (راجع وعدل)</label><input type="number" id="fsKmEnd" oninput="calcFixed()" placeholder="ادخل رقم العداد" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>المستهلك</label><input type="number" id="fsKmUsed" readonly style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
@@ -877,13 +331,14 @@ body.light-mode { background:var(--ui-bg) !important; color:var(--ui-text) !impo
       <div id="thirdForm" style="display:none;">
         <div class="section-title">📸 عداد النهاية</div>
         <div class="form-group">
-          <label>أرفق صورة عداد النهاية * (إثبات فقط)</label>
+          <label>ارفع صورة عداد النهاية *</label>
           <input type="file" id="tsEndOdomImg" accept="image/*" onchange="handleImageUpload('tsEnd', this)">
-          <div class="image-note">📎 الصورة تُحفظ كإثبات فقط، اكتب العداد يدويًا.</div>
+          <div class="ocr-loading" id="tsEndOcrLoading">🤖 جاري قراءة الأرقام...</div>
+          <div class="ocr-result" id="tsEndOcrResult"></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>كيلوهات البداية</label><input type="number" id="tsKmStart" readonly style="background:rgba(255,255,255,0.05);"></div>
-          <div class="form-group"><label>كيلوهات النهاية * (إدخال يدوي)</label><input type="number" id="tsKmEnd" oninput="calcThird()" placeholder="ادخل رقم العداد" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
+          <div class="form-group"><label>كيلوهات النهاية * (راجع وعدل)</label><input type="number" id="tsKmEnd" oninput="calcThird()" placeholder="ادخل رقم العداد" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
         </div>
         <div class="form-row"><div class="form-group"><label>المستهلك</label><input type="number" id="tsKmUsed" readonly style="background:rgba(255,193,7,0.1);"></div></div>
         <div class="section-title">💵 الإيرادات</div>
@@ -1089,8 +544,8 @@ function startRealtimeListeners() {
 /* ============================================================
    5. الثيم والإعدادات
    ============================================================ */
-function applyTheme() { const migrated = localStorage.getItem('mashwarak_theme_v2'); const t = migrated ? (localStorage.getItem('mashwarak_theme') || 'light') : 'light'; localStorage.setItem('mashwarak_theme_v2', '1'); localStorage.setItem('mashwarak_theme', t); document.body.classList.toggle('light-mode', t === 'light'); const b = document.getElementById('themeBtn'); if (b) b.textContent = t === 'light' ? '☀️ نهاري' : '🌙 ليلي'; }
-function toggleTheme() { const c = localStorage.getItem('mashwarak_theme') || 'light'; localStorage.setItem('mashwarak_theme', c === 'dark' ? 'light' : 'dark'); applyTheme(); }
+function applyTheme() { const t = localStorage.getItem('mashwarak_theme') || 'dark'; document.body.classList.toggle('light-mode', t === 'light'); const b = document.getElementById('themeBtn'); if (b) b.textContent = t === 'light' ? '☀️ نهاري' : '🌙 ليلي'; }
+function toggleTheme() { const c = localStorage.getItem('mashwarak_theme') || 'dark'; localStorage.setItem('mashwarak_theme', c === 'dark' ? 'light' : 'dark'); applyTheme(); }
 function toggleSettings() { document.getElementById('settingsPanel').classList.toggle('open'); const i = currentUser && currentUser.role === 'admin'; document.getElementById('adminOnly1').style.display = i ? 'flex' : 'none'; document.getElementById('adminOnly2').style.display = i ? 'flex' : 'none'; }
 
 /* ============================================================
@@ -1139,16 +594,16 @@ async function renderOverview() {
 }
 
 async function addCaptain() {
-  const name = document.getElementById('capName').value.trim(), phone = document.getElementById('capPhone').value.trim(), user = document.getElementById('capUser').value.trim(), pass = document.getElementById('capPass').value.trim(), system = document.getElementById('capSystem').value, shift = document.getElementById('capShift').value, carId = document.getElementById('capCar').value;
+  const name = document.getElementById('capName').value.trim(), phone = document.getElementById('capPhone').value.trim(), user = document.getElementById('capUser').value.trim(), pass = document.getElementById('capPass').value.trim(), system = document.getElementById('capSystem').value, carId = document.getElementById('capCar').value;
   const tier1 = parseFloat(document.getElementById('capTier1').value) || 0, tier2 = parseFloat(document.getElementById('capTier2').value) || 0, tier3 = parseFloat(document.getElementById('capTier3').value) || 0;
-  if (!name || !user || !pass || pass.length < 6 || !carId) { toast('أكمل البيانات واختر السيارة (كلمة المرور 6 أحرف)', 'error'); return; }
+  if (!name || !user || !pass || pass.length < 6) { toast('أكمل البيانات (كلمة المرور 6 أحرف)', 'error'); return; }
   if (!/^[a-zA-Z0-9_]+$/.test(user)) { toast('اليوزر إنجليزي وأرقام فقط', 'error'); return; }
   showLoading('جاري إنشاء حساب الكابتن...');
   try {
     if ((await getCaptains()).some(c => c.username === user)) { toast('اسم المستخدم موجود', 'error'); return; }
     const oldUser = auth.currentUser; const userCred = await auth.createUserWithEmailAndPassword(user + FAKE_DOMAIN, pass); const car = (await getCars()).find(c => c.id === carId);
-    await addCaptainDB({ name, phone, username:user, password: pass, system, shift, carId: carId || null, carPlate: car ? car.plate : '', tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: todayStr() });
-    await auth.updateCurrentUser(oldUser); ['capName','capPhone','capUser','capPass','capCar','capShift'].forEach(id => document.getElementById(id).value = ''); ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
+    await addCaptainDB({ name, phone, username:user, password: pass, system, carId: carId || null, carPlate: car ? car.plate : '', tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: todayStr() });
+    await auth.updateCurrentUser(oldUser); ['capName','capPhone','capUser','capPass','capCar'].forEach(id => document.getElementById(id).value = ''); ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
     toast('✅ تم إضافة الكابتن'); await renderAdmin();
   } catch (e) { toast('خطأ: ' + e.message, 'error'); } finally { hideLoading(); }
 }
@@ -1187,21 +642,8 @@ async function deleteCar(id) { if (!confirm('حذف السيارة؟')) return; 
 
 async function fillCarDropdowns() {
   const cars = await getCars();
-  const capSel = document.getElementById('capCar');
-  if (capSel) { const val = capSel.value; capSel.innerHTML = '<option value="">-- اختر سيارة --</option>'; cars.forEach(c => { capSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); capSel.value = val; }
-  const openSel = document.getElementById('openCar');
-  if (openSel) {
-    if (currentUser && currentUser.role === 'captain') {
-      const cap = (await getCaptains()).find(c => c.id === currentUser.id);
-      const car = cap && cap.carId ? cars.find(c => c.id === cap.carId) : null;
-      openSel.innerHTML = car ? `<option value="${car.id}">${car.plate} - ${car.model} (سيارتك المخصصة)</option>` : '<option value="">لا توجد سيارة مخصصة</option>';
-      openSel.value = car ? car.id : ''; openSel.disabled = true;
-      if (cap && cap.system) { selectedSystemForShift = cap.system; selectSystemForShift(cap.system); }
-      if (cap && cap.shift) { selectedShift = cap.shift; selectShift(cap.shift); }
-    } else {
-      const val = openSel.value; openSel.disabled = false; openSel.innerHTML = '<option value="">-- اختر السيارة --</option>'; cars.forEach(c => { openSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); openSel.value = val;
-    }
-  }
+  const capSel = document.getElementById('capCar'); if (capSel) { const val = capSel.value; capSel.innerHTML = '<option value="">-- بدون --</option>'; cars.forEach(c => { capSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); capSel.value = val; }
+  const openSel = document.getElementById('openCar'); if (openSel) { const val = openSel.value; openSel.innerHTML = '<option value="">-- اختر السيارة --</option>'; cars.forEach(c => { openSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); openSel.value = val; }
 }
 
 async function fillCaptainFilter() { const sel = document.getElementById('filterCaptain'); if (!sel) return; const val = sel.value || 'all'; sel.innerHTML = '<option value="all">الكل</option>'; (await getCaptains()).forEach(c => { sel.innerHTML += `<option value="${c.id}">${c.name}</option>`; }); sel.value = val; }
@@ -1248,16 +690,62 @@ async function changeSystemForClose(sys) {
 /* ============================================================
    9. قراءة الصورة (OCR) عند الرفع
    ============================================================ */
-function handleImageUpload(type, input) {
-  const file = input && input.files ? input.files[0] : null;
-  if (!file || !file.type.startsWith('image/')) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    if (type === 'start') window.capturedStartImage = e.target.result;
-    else if (type === 'end') window.capturedEndImage = e.target.result;
-    else if (type === 'tsEnd') window.capturedTsEndImage = e.target.result;
-  };
-  reader.readAsDataURL(file);
+async function handleImageUpload(type, input) {
+  const file = input.files[0]; if (!file) return;
+  let loadingId, resultId, targetInputId;
+  if (type === 'start') { loadingId = 'startOcrLoading'; resultId = 'startOcrResult'; targetInputId = 'startOdoValue'; }
+  else if (type === 'end') { loadingId = 'endOcrLoading'; resultId = 'endOcrResult'; targetInputId = 'fsKmEnd'; }
+  else if (type === 'tsEnd') { loadingId = 'tsEndOcrLoading'; resultId = 'tsEndOcrResult'; targetInputId = 'tsKmEnd'; }
+
+  const loadingEl = document.getElementById(loadingId), resultEl = document.getElementById(resultId);
+  loadingEl.classList.add('active'); resultEl.classList.remove('active'); document.getElementById(targetInputId).value = ''; document.getElementById(targetInputId).removeAttribute('readonly');
+
+  try {
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const base64 = e.target.result;
+      if (type === 'start') window.capturedStartImage = base64;
+      else if (type === 'end') window.capturedEndImage = base64;
+      else if (type === 'tsEnd') window.capturedTsEndImage = base64;
+
+      const img = new Image(); img.src = base64;
+      img.onload = async () => {
+        try {
+          const canvas = document.createElement('canvas');
+          let width = img.width, height = img.height;
+          if (width > 1200) { height = height * (1200 / width); width = 1200; }
+          canvas.width = width; canvas.height = height;
+          const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
+
+          if (!currentWorker) { currentWorker = Tesseract.createWorker('eng'); const w = await currentWorker; await w.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '7' }); }
+          const worker = await currentWorker; const ret = await worker.recognize(canvas);
+          
+          let text = ret.data.text.replace(/\s+/g, ''); 
+          let numbers = text.match(/\d{3,15}/g);
+
+          if (numbers && numbers.length > 0) {
+            const result = numbers.reduce((a, b) => a.length >= b.length ? a : b);
+            document.getElementById(targetInputId).value = result;
+            resultEl.innerHTML = `✅ الرقم المقروء: <strong>${result}</strong> (راجع الرقم وعدله يدوياً إذا كان غير صحيح)`;
+            resultEl.classList.add('active');
+            if (type === 'end') calcFixed(); if (type === 'tsEnd') calcThird();
+          } else { 
+            resultEl.innerHTML = `⚠️ لم نتمكن من قراءة الأرقام بوضوح. اكتب الرقم يدوياً في الخانة أدناه.`; 
+            resultEl.style.color = '#FFC107'; 
+            resultEl.classList.add('active'); 
+          }
+        } catch (err) { 
+          resultEl.innerHTML = `❌ خطأ أثناء القراءة. اكتب الرقم يدوياً.`; 
+          resultEl.classList.add('active'); 
+        } finally { loadingEl.classList.remove('active'); }
+      };
+    };
+    reader.readAsDataURL(file);
+  } catch (err) { 
+    loadingEl.classList.remove('active'); 
+    resultEl.innerHTML = `❌ خطأ في تحميل الصورة.`; 
+    resultEl.classList.add('active'); 
+  }
 }
 
 /* ============================================================
@@ -1278,15 +766,11 @@ function captureEndLocation() {
    11. بدء الشيفت
    ============================================================ */
 async function openShift() {
-  const cap = (await getCaptains()).find(c => c.id === currentUser.id);
-  if (cap?.shift) selectedShift = cap.shift;
-  if (cap?.system) selectedSystemForShift = cap.system;
-  const carId = cap?.carId || document.getElementById('openCar').value, startOdo = parseFloat(document.getElementById('startOdoValue').value), startImg = document.getElementById('startOdomImg').files[0];
+  const carId = document.getElementById('openCar').value, startOdo = parseFloat(document.getElementById('startOdoValue').value);
   if (!carId) { toast('اختر السيارة', 'error'); return; } 
   if (!selectedShift) { toast('اختر الوردية', 'error'); return; } 
   if (!selectedSystemForShift) { toast('اختر نظام اليوم', 'error'); return; } 
-  if (!startOdo || startOdo < 0) { toast('اكتب عداد البداية يدويًا', 'error'); return; }
-  if (!startImg) { toast('أرفق صورة عداد البداية', 'error'); return; } 
+  if (!startOdo) { toast('لم يتم قراءة العداد أو إدخاله', 'error'); return; } 
   if (!selectedStartLocation) { toast('أرسل موقع البداية', 'error'); return; }
   
   disableBtn('openShiftBtn', '⏳ جاري بدء الشيفت...'); showLoading('جاري بدء الشيفت...');
@@ -1295,7 +779,7 @@ async function openShift() {
     const car = (await getCars()).find(c => c.id === carId);
     
     let startOdoImgUrl = null;
-    if (startImg) { startOdoImgUrl = await uploadFile(startImg, 'odometers'); }
+    if (window.capturedStartImage) { const blob = await (await fetch(window.capturedStartImage)).blob(); const file = new File([blob], 'start_odometer.jpg', { type: 'image/jpeg' }); startOdoImgUrl = await uploadFile(file, 'odometers'); }
     
     const shift = { 
       captainId: currentUser.id, system: selectedSystemForShift, shift: selectedShift, 
@@ -1308,7 +792,7 @@ async function openShift() {
     window.capturedStartImage = null;
     
     ['startOdoValue','openCar','openNote','startGpsInfo'].forEach(id => { const el = document.getElementById(id); if (el.tagName === 'INPUT') el.value = ''; else el.textContent = ''; });
-    document.getElementById('startOdomImg').value = ''; window.capturedStartImage = null;
+    document.getElementById('startOcrResult').classList.remove('active'); 
     document.getElementById('shiftMorning').classList.remove('selected'); 
     document.getElementById('shiftEvening').classList.remove('selected'); 
     document.getElementById('sysFixed').classList.remove('selected'); 
@@ -1443,17 +927,16 @@ async function closeShift() {
     let updateData = { endLocation: selectedEndLocation, endTime: nowFull(), status: 'pending', closedAt: nowFull(), system: currentOpenShift.closeSystem };
     
     if (shift.system === 'fixed') {
-      const kmEnd = parseFloat(document.getElementById('fsKmEnd').value) || 0, kmStart = shift.startOdometer, endImgFile = document.getElementById('endOdomImg').files[0];
+      const kmEnd = parseFloat(document.getElementById('fsKmEnd').value) || 0, kmStart = shift.startOdometer;
       const transMethod = document.getElementById('fsTransferMethod').value, transImg = document.getElementById('fsTransferImg').files[0];
       
-      if (!endImgFile) { toast('أرفق صورة عداد النهاية', 'error'); return; }
       if (kmEnd <= kmStart) { toast('كيلوهات النهاية أكبر من البداية', 'error'); return; } 
       if (!transMethod) { toast('اختر طريقة التحويل', 'error'); return; } 
       if (transMethod !== 'كاش' && !transImg) { toast('صورة التحويل مطلوبة', 'error'); return; }
       
       showLoading('جاري رفع الصور...');
       let endOdoImgUrl = null;
-      if (endImgFile) { endOdoImgUrl = await uploadFile(endImgFile, 'odometers'); }
+      if (window.capturedEndImage) { const blob = await (await fetch(window.capturedEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); }
       
       const transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null; 
       const extraExp = getExtraExpensesTotal('fs');
@@ -1462,10 +945,9 @@ async function closeShift() {
       window.capturedEndImage = null;
       
     } else if (shift.system === 'third') {
-      const kmEnd = parseFloat(document.getElementById('tsKmEnd').value) || 0, kmStart = shift.startOdometer, endImgFile = document.getElementById('tsEndOdomImg').files[0];
+      const kmEnd = parseFloat(document.getElementById('tsKmEnd').value) || 0, kmStart = shift.startOdometer;
       const transMethod = document.getElementById('tsTransferMethod').value, transImg = document.getElementById('tsTransferImg').files[0];
       
-      if (!endImgFile) { toast('أرفق صورة عداد النهاية', 'error'); return; }
       if (kmEnd <= kmStart) { toast('كيلوهات النهاية أكبر من البداية', 'error'); return; } 
       if (!transMethod) { toast('اختر طريقة التحويل', 'error'); return; } 
       if (transMethod !== 'كاش' && !transImg) { toast('صورة التحويل مطلوبة', 'error'); return; }
@@ -1475,7 +957,7 @@ async function closeShift() {
       const gasUrls = await uploadFiles(document.getElementById('tsGasImgs').files, 'gas'), fuelUrls = await uploadFiles(document.getElementById('tsFuelImgs').files, 'fuel'), extraExp = getExtraExpensesTotal('ts');
       
       let endOdoImgUrl = null;
-      if (endImgFile) { endOdoImgUrl = await uploadFile(endImgFile, 'odometers'); }
+      if (window.capturedTsEndImage) { const blob = await (await fetch(window.capturedTsEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); }
       
       updateData = { ...updateData, revenue: parseFloat(document.getElementById('tsTotalRevenue').value) || 0, expense: (parseFloat(document.getElementById('tsGas').value)||0) + (parseFloat(document.getElementById('tsFuel').value)||0) + extraExp.total, kmEnd, kmUsed: kmEnd - kmStart, uber: parseFloat(document.getElementById('tsUber').value) || 0, didi: parseFloat(document.getElementById('tsDidi').value) || 0, indriver: parseFloat(document.getElementById('tsIndriver').value) || 0, external: parseFloat(document.getElementById('tsExternal').value) || 0, travel: parseFloat(document.getElementById('tsTravel').value) || 0, privateTrips: parseFloat(document.getElementById('tsPrivate').value) || 0, schoolTrips: parseFloat(document.getElementById('tsSchools').value) || 0, employeeTrips: parseFloat(document.getElementById('tsEmployees').value) || 0, gas: parseFloat(document.getElementById('tsGas').value) || 0, fuel: parseFloat(document.getElementById('tsFuel').value) || 0, captainShare: parseFloat(document.getElementById('tsCaptainShare').value) || 0, carShare: parseFloat(document.getElementById('tsCarShare').value) || 0, transferred: parseFloat(document.getElementById('tsTransferred').value) || 0, remaining: parseFloat(document.getElementById('tsRemaining').value) || 0, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraExp.list.filter(e => e.name && e.amount > 0), extraExpenseTotal: extraExp.total, extraFuel: extraExp.fuel, extraGas: extraExp.gas };
       window.capturedTsEndImage = null;
@@ -1497,8 +979,6 @@ function resetCloseForms() {
   ['tsUber','tsDidi','tsIndriver','tsExternal','tsGas','tsFuel','tsTravel','tsPrivate','tsSchools','tsEmployees','tsExtraFuel','tsExtraGas'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
   document.getElementById('tsTransferMethod').value = ''; document.getElementById('tsTransferImgBox').style.display = 'block'; ['tsTransferImg','tsGasImgs','tsFuelImgs'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('tsGasPreview').innerHTML = ''; document.getElementById('tsFuelPreview').innerHTML = '';
-  ['endOdomImg','tsEndOdomImg'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
-  window.capturedEndImage = null; window.capturedTsEndImage = null;
   fsExtraExpenses = []; tsExtraExpenses = []; renderExtraExpenses('fs'); renderExtraExpenses('ts'); selectedEndLocation = null;
 }
 
@@ -1688,32 +1168,6 @@ async function exportExcel() {
   } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); } 
 }
 
-async function editMyProfile() {
-  if (!currentUser || !auth.currentUser) { toast('يجب تسجيل الدخول أولاً', 'error'); return; }
-  const newName = prompt('الاسم الجديد:', currentUser.name || '');
-  if (newName === null || !newName.trim()) { toast('اكتب اسمًا صحيحًا', 'error'); return; }
-  const currentPass = prompt('اكتب كلمة المرور الحالية للتأكيد:');
-  if (!currentPass) return;
-  const newPass = prompt('كلمة المرور الجديدة (اتركها فارغة إذا لا تريد تغييرها):');
-  if (newPass !== null && newPass !== '' && newPass.length < 6) { toast('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل', 'error'); return; }
-  showLoading('جاري حفظ بيانات الحساب...');
-  try {
-    const credential = firebase.auth.EmailAuthProvider.credential(currentUser.username + FAKE_DOMAIN, currentPass);
-    await auth.currentUser.reauthenticateWithCredential(credential);
-    const data = { name: newName.trim() };
-    if (newPass) { await auth.currentUser.updatePassword(newPass); data.password = newPass; }
-    if (currentUser.role === 'admin') await updateAdminDB(currentUser.adminId, data);
-    else await updateCaptainDB(currentUser.id, data);
-    currentUser.name = newName.trim();
-    localStorage.setItem('mashwarak_session', JSON.stringify(currentUser));
-    const nameEl = document.getElementById('currentUserName'); if (nameEl) nameEl.textContent = currentUser.name;
-    toast(newPass ? '✅ تم تغيير الاسم وكلمة المرور' : '✅ تم تغيير الاسم');
-    toggleSettings();
-  } catch (e) {
-    console.error(e);
-    toast('❌ كلمة المرور الحالية غير صحيحة أو تعذر الحفظ', 'error');
-  } finally { hideLoading(); }
-}
 async function changeAdminPassword() { 
   if (!currentUser || currentUser.role !== 'admin') return; 
   const oldPass = prompt('كلمة المرور الحالية:'); if (!oldPass) return; 
@@ -1778,7 +1232,6 @@ document.getElementById('loginUser').addEventListener('keypress', function(e) { 
 document.addEventListener('input', function(e) { if (e.target.type === 'number' && parseFloat(e.target.value) < 0) e.target.value = 0; });
 window.addEventListener('load', function() { console.log('🚗 مشوارك — v18.0'); setTimeout(hideLoading, 800); });
 setTimeout(hideLoading, 1500);
-
 </script>
 </body>
 </html>
