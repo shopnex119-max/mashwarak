@@ -330,6 +330,65 @@ table { background:var(--bg-card); }
   .sidebar-settings-btn { flex:0 0 auto; width:auto; min-height:42px; margin-top:0; padding:9px 12px; white-space:nowrap; }
 }
 
+
+/* التخطيط النهائي للشاشات الكبيرة: ملء الشاشة + قائمة جانبية حقيقية */
+@media (min-width:901px) {
+  html, body { width:100%; min-width:100%; min-height:100%; overflow-x:hidden; }
+  body { display:block; padding:0; background:#F8FAFC; }
+  #dashboard {
+    display:grid !important; grid-template-columns:250px minmax(0,1fr) !important;
+    grid-template-rows:auto 1fr !important; gap:18px !important;
+    width:100vw !important; max-width:none !important; min-height:100vh !important;
+    margin:0 !important; padding:20px 24px !important; border:0 !important;
+    border-radius:0 !important; box-shadow:none !important; direction:ltr !important;
+    background:#F8FAFC !important;
+  }
+  #dashboard > .topbar {
+    grid-column:1 / -1 !important; grid-row:1 !important; width:100% !important;
+    min-height:68px; margin:0 !important; padding:12px 18px !important;
+    background:#FFFFFF !important; border:1px solid #E5E7EB; border-radius:14px;
+  }
+  #dashboard > #adminTabs, #dashboard > #captainTabs {
+    grid-column:1 !important; grid-row:2 !important; align-self:start !important;
+    width:250px !important; min-width:250px !important; height:max-content !important;
+    margin:0 !important; padding:10px !important; gap:5px !important;
+    flex-direction:column !important; direction:rtl !important; position:sticky !important;
+    top:20px !important; background:#FFFFFF !important; border:1px solid #E5E7EB !important;
+    border-radius:14px !important; box-shadow:0 8px 22px rgba(15,23,42,.07) !important;
+  }
+  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn {
+    width:100% !important; min-width:0 !important; height:40px !important; min-height:40px !important;
+    flex:none !important; padding:8px 11px !important; margin:0 !important;
+    text-align:right !important; font-size:13px !important; line-height:1.2 !important;
+    border-radius:9px !important; background:transparent; color:#4B5563;
+  }
+  #dashboard > #adminTabs .tab-btn.active, #dashboard > #captainTabs .tab-btn.active {
+    background:#F59E0B !important; color:#FFFFFF !important; box-shadow:0 4px 10px rgba(217,119,6,.18) !important;
+  }
+  #dashboard > #adminTabs .tab-btn:hover, #dashboard > #captainTabs .tab-btn:hover {
+    background:#FFFBEB; color:#B45309; transform:none;
+  }
+  #dashboard > #adminTabs .sidebar-settings-btn, #dashboard > #captainTabs .sidebar-settings-btn {
+    width:100% !important; height:40px !important; min-height:40px !important;
+    margin:8px 0 0 !important; padding:8px 11px !important; font-size:13px !important;
+    border-radius:9px !important; gap:8px !important;
+  }
+  #dashboard > .tab-content {
+    grid-column:2 !important; grid-row:2 !important; width:100% !important;
+    min-width:0 !important; margin:0 !important; direction:rtl !important;
+  }
+  #dashboard > .tab-content.active { animation:sideFade .2s ease; }
+  #dashboard h1 { font-size:20px !important; }
+  #dashboard .section-title { font-size:15px !important; }
+  #dashboard .form-group label { font-size:13px !important; }
+  #dashboard .form-group input, #dashboard .form-group select, #dashboard .form-group textarea { font-size:14px !important; }
+  #dashboard .stat-card .value { font-size:20px !important; }
+}
+@media (max-width:900px) {
+  body { padding:6px !important; }
+  #dashboard { width:100% !important; max-width:none !important; }
+}
+
 </style>
 </head>
 <body>
