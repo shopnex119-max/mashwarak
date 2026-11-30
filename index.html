@@ -104,7 +104,7 @@ body::before {
 body.light-mode::before { opacity:0.15; }
 @keyframes starMove { 0% { background-position:0% 0%; } 100% { background-position:100% 100%; } }
 
-#settingsBtn {
+#settingsBtn { display:none !important;
   position:fixed; top:14px; left:14px; width:48px; height:48px; border-radius:50%;
   background:linear-gradient(135deg,var(--gold),var(--gold-dark)); color:#0A0A0A; border:none;
   font-size:24px; cursor:pointer; z-index:9999; box-shadow:0 0 25px var(--shadow);
@@ -220,7 +220,7 @@ table td { padding:10px 8px; text-align:center; border-bottom:1px solid var(--bo
 
 @media (max-width:520px) {
   body { padding:8px; }
-  #settingsBtn { width:42px; height:42px; top:10px; left:10px; }
+  #settingsBtn { display:none !important; width:42px; height:42px; top:10px; left:10px; }
   #loginScreen { padding:22px 16px; }
   .logo-img { width:140px; height:140px; }
   .logo-text { font-size:26px; }
@@ -267,6 +267,69 @@ table { background:var(--bg-card); }
 #loginScreen .logo-text { background:linear-gradient(90deg,#B45309,#F59E0B,#B45309); -webkit-background-clip:text; }
 @media (max-width:650px) { #loginScreen { padding:28px 18px; margin-top:12px; } }
 
+
+/* تخطيط جديد: قائمة الخيارات على يسار الشاشة */
+@media (min-width:900px) {
+  #dashboard { display:grid; grid-template-columns:230px minmax(0,1fr); gap:22px; align-items:start; direction:ltr; }
+  #dashboard > .topbar { grid-column:1 / -1; direction:rtl; margin-bottom:0; }
+  #dashboard > #adminTabs, #dashboard > #captainTabs {
+    grid-column:1; grid-row:2; direction:rtl; display:flex; flex-direction:column;
+    align-items:stretch; gap:8px; margin:0; padding:14px; position:sticky; top:18px;
+    background:#FFFFFF; border:1px solid #E5E7EB; border-radius:18px;
+    box-shadow:0 12px 30px rgba(17,24,39,.08);
+  }
+  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn {
+    flex:none; width:100%; min-width:0; min-height:46px; padding:12px 14px; text-align:right;
+    border:1px solid transparent; border-radius:12px; background:transparent; color:#4B5563;
+    transition:all .2s ease; font-size:13px;
+  }
+  #dashboard > #adminTabs .tab-btn:hover, #dashboard > #captainTabs .tab-btn:hover {
+    background:#FFFBEB; color:#B45309; border-color:#FDE68A; transform:translateX(-2px);
+  }
+  #dashboard > #adminTabs .tab-btn.active, #dashboard > #captainTabs .tab-btn.active {
+    background:linear-gradient(135deg,#F59E0B,#D97706); color:#FFFFFF; border-color:#D97706;
+    box-shadow:0 7px 16px rgba(217,119,6,.22); transform:none;
+  }
+  #dashboard > .tab-content { grid-column:2; grid-row:2; direction:rtl; min-width:0; }
+  #dashboard > .tab-content.active { animation:sideFade .25s ease; }
+  @keyframes sideFade { from { opacity:.3; transform:translateX(8px); } to { opacity:1; transform:translateX(0); } }
+  #dashboard .section-title { margin-top:4px; }
+}
+@media (max-width:899px) {
+  #dashboard { display:block; direction:rtl; }
+  #dashboard > #adminTabs, #dashboard > #captainTabs { display:flex; flex-direction:row; overflow-x:auto; padding-bottom:4px; }
+  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn { flex:1 0 auto; white-space:nowrap; }
+}
+/* تحسينات عامة للمظهر */
+#dashboard { box-shadow:0 16px 45px rgba(17,24,39,.10); }
+.topbar { background:#FFFFFF; border-radius:14px; padding:14px 16px; }
+.stat-card { background:#FFFFFF; border:1px solid #E5E7EB; box-shadow:0 5px 16px rgba(17,24,39,.05); }
+.section-title { letter-spacing:.1px; }
+.form-group input, .form-group select, .form-group textarea { box-shadow:0 2px 8px rgba(17,24,39,.03); }
+@media (max-width:650px) {
+  #dashboard > #adminTabs, #dashboard > #captainTabs { gap:6px; }
+  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn { min-height:42px; padding:10px 9px; font-size:11px; }
+}
+
+
+/* الإعدادات داخل القائمة الجانبية */
+.sidebar-settings-btn {
+  display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%;
+  min-height:46px; padding:11px 14px; margin-top:8px; border:1px solid #E5E7EB;
+  border-radius:12px; background:#F9FAFB; color:#4B5563; cursor:pointer; font:inherit;
+  font-size:13px; transition:all .2s ease;
+}
+.sidebar-settings-btn:hover { background:#FFFBEB; color:#B45309; border-color:#FCD34D; transform:translateX(-2px); }
+.sidebar-icon { font-size:20px; line-height:1; }
+@media (min-width:900px) {
+  #settingsPanel { justify-content:flex-start; align-items:stretch; padding:0; background:rgba(17,24,39,.38); }
+  #settingsBox { max-width:360px; height:100%; max-height:none; overflow-y:auto; border-radius:0 20px 20px 0; padding:26px 20px; box-shadow:12px 0 35px rgba(17,24,39,.16); }
+  #settingsBox h2 { text-align:right; padding-bottom:12px; border-bottom:1px solid #E5E7EB; }
+}
+@media (max-width:899px) {
+  .sidebar-settings-btn { flex:0 0 auto; width:auto; min-height:42px; margin-top:0; padding:9px 12px; white-space:nowrap; }
+}
+
 </style>
 </head>
 <body>
@@ -279,6 +342,7 @@ table { background:var(--bg-card); }
     <h2>⚙️ الإعدادات</h2>
     <div class="settings-item"><span>🌓 الوضع الليلي / النهاري</span><button onclick="toggleTheme()" id="themeBtn">🌙 ليلي</button></div>
     <div class="settings-item"><span>📊 تصدير البيانات إلى Excel</span><button onclick="exportExcel()">📥 تصدير</button></div>
+    <div class="settings-item"><span>👤 تعديل اسمي وكلمة المرور</span><button onclick="editMyProfile()">✏️ تعديل</button></div>
     <div class="settings-item" id="adminOnly1" style="display:none;"><span>🔐 تغيير كلمة مرور الأدمن</span><button onclick="changeAdminPassword()">✏️ تغيير</button></div>
     <div class="settings-item" id="adminOnly2" style="display:none;"><span>👑 إضافة أدمن جديد</span><button onclick="addNewAdmin()">➕ إضافة</button></div>
     <button class="btn btn-danger" style="margin-top:14px;" onclick="toggleSettings()">إغلاق</button>
@@ -309,6 +373,7 @@ table { background:var(--bg-card); }
     <button class="tab-btn" onclick="switchTab('tab-trans', this)">📋 الشيفتات</button>
     <button class="tab-btn" onclick="switchTab('tab-debts-admin', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-reports', this)">📈 التقارير</button>
+    <button class="sidebar-settings-btn" onclick="toggleSettings()"><span class="sidebar-icon">⚙️</span><span>الإعدادات</span></button>
   </div>
 
   <div id="captainTabs" class="tabs" style="display:none;">
@@ -317,6 +382,7 @@ table { background:var(--bg-card); }
     <button class="tab-btn" onclick="switchTab('tab-closeshift', this)">🔒 إغلاق شيفت</button>
     <button class="tab-btn" onclick="switchTab('tab-debts', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-mytrans', this)">📋 سجلي</button>
+    <button class="sidebar-settings-btn" onclick="toggleSettings()"><span class="sidebar-icon">⚙️</span><span>الإعدادات</span></button>
   </div>
 
   <!-- ===== محتوى الأدمن ===== -->
@@ -1336,6 +1402,32 @@ async function exportExcel() {
   } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); } 
 }
 
+async function editMyProfile() {
+  if (!currentUser || !auth.currentUser) { toast('يجب تسجيل الدخول أولاً', 'error'); return; }
+  const newName = prompt('الاسم الجديد:', currentUser.name || '');
+  if (newName === null || !newName.trim()) { toast('اكتب اسمًا صحيحًا', 'error'); return; }
+  const currentPass = prompt('اكتب كلمة المرور الحالية للتأكيد:');
+  if (!currentPass) return;
+  const newPass = prompt('كلمة المرور الجديدة (اتركها فارغة إذا لا تريد تغييرها):');
+  if (newPass !== null && newPass !== '' && newPass.length < 6) { toast('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل', 'error'); return; }
+  showLoading('جاري حفظ بيانات الحساب...');
+  try {
+    const credential = firebase.auth.EmailAuthProvider.credential(currentUser.username + FAKE_DOMAIN, currentPass);
+    await auth.currentUser.reauthenticateWithCredential(credential);
+    const data = { name: newName.trim() };
+    if (newPass) { await auth.currentUser.updatePassword(newPass); data.password = newPass; }
+    if (currentUser.role === 'admin') await updateAdminDB(currentUser.adminId, data);
+    else await updateCaptainDB(currentUser.id, data);
+    currentUser.name = newName.trim();
+    localStorage.setItem('mashwarak_session', JSON.stringify(currentUser));
+    const nameEl = document.getElementById('currentUserName'); if (nameEl) nameEl.textContent = currentUser.name;
+    toast(newPass ? '✅ تم تغيير الاسم وكلمة المرور' : '✅ تم تغيير الاسم');
+    toggleSettings();
+  } catch (e) {
+    console.error(e);
+    toast('❌ كلمة المرور الحالية غير صحيحة أو تعذر الحفظ', 'error');
+  } finally { hideLoading(); }
+}
 async function changeAdminPassword() { 
   if (!currentUser || currentUser.role !== 'admin') return; 
   const oldPass = prompt('كلمة المرور الحالية:'); if (!oldPass) return; 
