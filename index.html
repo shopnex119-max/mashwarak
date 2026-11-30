@@ -322,8 +322,8 @@ table { background:var(--bg-card); }
 .sidebar-settings-btn:hover { background:#FFFBEB; color:#B45309; border-color:#FCD34D; transform:translateX(-2px); }
 .sidebar-icon { font-size:20px; line-height:1; }
 @media (min-width:900px) {
-  #settingsPanel { justify-content:flex-start; align-items:stretch; padding:0; background:rgba(17,24,39,.38); }
-  #settingsBox { max-width:360px; height:100%; max-height:none; overflow-y:auto; border-radius:0 20px 20px 0; padding:26px 20px; box-shadow:12px 0 35px rgba(17,24,39,.16); }
+  #settingsPanel { justify-content:flex-end; align-items:stretch; padding:0; background:rgba(17,24,39,.38); }
+  #settingsBox { max-width:380px; height:100%; max-height:none; overflow-y:auto; border-radius:20px 0 0 20px; padding:26px 20px; box-shadow:-12px 0 35px rgba(17,24,39,.16); }
   #settingsBox h2 { text-align:right; padding-bottom:12px; border-bottom:1px solid #E5E7EB; }
 }
 @media (max-width:899px) {
@@ -387,6 +387,47 @@ table { background:var(--bg-card); }
 @media (max-width:900px) {
   body { padding:6px !important; }
   #dashboard { width:100% !important; max-width:none !important; }
+}
+
+
+/* التحديث الأخير: القائمة الجانبية على اليمين ونصوص أوضح */
+@media (min-width:901px) {
+  #dashboard {
+    grid-template-columns:minmax(0,1fr) 270px !important;
+    direction:rtl !important;
+    gap:22px !important;
+  }
+  #dashboard > #adminTabs, #dashboard > #captainTabs {
+    grid-column:2 !important;
+    grid-row:2 !important;
+    width:270px !important;
+    min-width:270px !important;
+    direction:rtl !important;
+  }
+  #dashboard > .tab-content {
+    grid-column:1 !important;
+    grid-row:2 !important;
+    direction:rtl !important;
+  }
+  #dashboard > #adminTabs .tab-btn, #dashboard > #captainTabs .tab-btn,
+  #dashboard > #adminTabs .sidebar-settings-btn, #dashboard > #captainTabs .sidebar-settings-btn {
+    font-size:15px !important;
+    min-height:44px !important;
+    height:44px !important;
+    padding:9px 13px !important;
+  }
+  #dashboard > #adminTabs .sidebar-icon, #dashboard > #captainTabs .sidebar-icon {
+    font-size:18px !important;
+  }
+  #dashboard h1 { font-size:23px !important; }
+  #dashboard .section-title { font-size:17px !important; }
+  #dashboard .form-group label { font-size:14px !important; }
+  #dashboard .form-group input, #dashboard .form-group select, #dashboard .form-group textarea { font-size:15px !important; }
+  #dashboard table { font-size:14px !important; }
+  #dashboard table th { font-size:13px !important; }
+  #dashboard table td { font-size:14px !important; }
+  #dashboard .stat-card .label { font-size:13px !important; }
+  #dashboard .stat-card .value { font-size:22px !important; }
 }
 
 </style>
