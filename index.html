@@ -18,8 +18,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
-<!-- Tesseract.js (قراءة الأرقام) -->
-<script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
 
 <script>
 const firebaseConfig = {
@@ -54,7 +52,6 @@ let currentReviewShiftId = null;
 let capturedStartImage = null;
 let capturedEndImage = null;
 let capturedTsEndImage = null;
-let currentWorker = null;
 </script>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; font-family:'Tahoma','Segoe UI',sans-serif; -webkit-tap-highlight-color:transparent; }
@@ -234,6 +231,42 @@ table td { padding:10px 8px; text-align:center; border-bottom:1px solid var(--bo
   .btn { font-size:15px; }
   .system-picker { grid-template-columns:1fr; }
 }
+
+/* تحديث الواجهة: أبيض أولاً، أسود ورمادي للنص، وأصفر للتأكيد */
+:root {
+  --bg:#FFFFFF; --bg-card:#FFFFFF; --bg-input:#FFFFFF;
+  --text:#111827; --text-mute:#6B7280; --text-strong:#374151;
+  --gold:#D97706; --gold-light:#F59E0B; --gold-dark:#B45309;
+  --border:#E5E7EB; --border-strong:#D1D5DB; --shadow:rgba(217,119,6,.18);
+  --green:#15803D; --red:#B91C1C; --blue:#1D4ED8;
+}
+body.light-mode { --bg:#FFFFFF; --bg-card:#FFFFFF; --bg-input:#FFFFFF; --text:#111827; --text-mute:#6B7280; --text-strong:#374151; --gold:#D97706; --gold-light:#F59E0B; --gold-dark:#B45309; --border:#E5E7EB; --border-strong:#D1D5DB; --shadow:rgba(217,119,6,.18); --green:#15803D; --red:#B91C1C; }
+body:not(.light-mode) { --bg:#111827; --bg-card:#1F2937; --bg-input:#111827; --text:#F9FAFB; --text-mute:#9CA3AF; --text-strong:#E5E7EB; --gold:#F59E0B; --gold-light:#FBBF24; --gold-dark:#D97706; --border:#4B5563; --border-strong:#6B7280; --shadow:rgba(245,158,11,.22); --green:#4ADE80; --red:#F87171; }
+body { padding:clamp(8px,2vw,24px); background:var(--bg); }
+#dashboard { max-width:1280px; min-height:calc(100vh - 30px); background:var(--bg-card); }
+.form-group input, .form-group select, .form-group textarea { min-height:44px; }
+table { background:var(--bg-card); }
+.table-wrap { background:var(--bg-card); }
+#detailsModal > div { background:var(--bg-card) !important; }
+@media (min-width:1100px) { #dashboard { padding:28px; border-radius:18px; } .stats-grid { grid-template-columns:repeat(4,1fr); } }
+@media (max-width:650px) { body { padding:6px; } #dashboard { margin-top:8px; padding:12px; border-radius:14px; } .topbar { align-items:flex-start; } .tabs { display:grid; grid-template-columns:repeat(2,1fr); } .tab-btn { min-width:0; } .status-bar { display:grid; grid-template-columns:1fr 1fr; } .form-row, .form-row-3 { grid-template-columns:1fr; } .btn { min-height:44px; } }
+
+.image-note{margin-top:6px;padding:9px;border-radius:9px;background:#FFFBEB;border:1px solid #FCD34D;color:#6B7280;font-size:12px;}
+
+/* شاشة الدخول: تصميم أبيض واضح على الكمبيوتر والموبايل */
+#loginScreen {
+  background:#FFFFFF !important; color:#111827 !important; border:1px solid #E5E7EB !important;
+  box-shadow:0 18px 55px rgba(17,24,39,.14) !important; max-width:520px; padding:40px 32px;
+}
+#loginScreen .subtitle { color:#6B7280 !important; }
+#loginScreen .input-wrap input { background:#FFFFFF !important; color:#111827 !important; border:1px solid #D1D5DB !important; }
+#loginScreen .input-wrap input::placeholder { color:#9CA3AF !important; }
+#loginScreen .input-wrap input:focus { border-color:#F59E0B !important; box-shadow:0 0 0 3px rgba(245,158,11,.14); }
+#loginScreen .secure-note { color:#6B7280 !important; border-top-color:#E5E7EB !important; }
+#loginScreen .secure-note span { color:#D97706 !important; }
+#loginScreen .logo-text { background:linear-gradient(90deg,#B45309,#F59E0B,#B45309); -webkit-background-clip:text; }
+@media (max-width:650px) { #loginScreen { padding:28px 18px; margin-top:12px; } }
+
 </style>
 </head>
 <body>
@@ -316,8 +349,9 @@ table td { padding:10px 8px; text-align:center; border-bottom:1px solid var(--bo
     </div>
     <div class="form-row">
       <div class="form-group"><label>نظام الشغل الأساسي</label><select id="capSystem"><option value="fixed">🔒 شيفت ثابت</option><option value="third">⚖️ التلت والتلتين</option></select></div>
-      <div class="form-group"><label>السيارة المخصصة</label><select id="capCar"><option value="">-- بدون --</option></select></div>
+      <div class="form-group"><label>السيارة المخصصة</label><select id="capCar"><option value="">-- اختر سيارة --</option></select></div>
     </div>
+    <div class="form-group"><label>الوردية الأساسية</label><select id="capShift"><option value="morning">🌅 صباحي</option><option value="evening">🌙 مسائي</option></select></div>
     <div id="fixedPricesBox" style="background:rgba(255,193,7,0.06);border:1px solid rgba(255,193,7,0.25);border-radius:12px;padding:12px;margin-bottom:12px;">
       <div style="color:#FFC107;font-weight:bold;font-size:13px;margin-bottom:10px;">💰 أسعار الشرائح (للشيفت الثابت)</div>
       <div class="form-row-3">
@@ -406,13 +440,12 @@ table td { padding:10px 8px; text-align:center; border-bottom:1px solid var(--bo
     </div>
     <div class="section-title">📸 عداد البداية</div>
     <div class="form-group">
-      <label>ارفع صورة عداد البداية * (تصوير أو من المعرض)</label>
+      <label>أرفق صورة عداد البداية * (إثبات فقط)</label>
       <input type="file" id="startOdomImg" accept="image/*" onchange="handleImageUpload('start', this)">
-      <div class="ocr-loading" id="startOcrLoading">🤖 جاري قراءة الأرقام من الصورة...</div>
-      <div class="ocr-result" id="startOcrResult"></div>
+      <div class="image-note">📎 الصورة تُحفظ كإثبات فقط، اكتب العداد يدويًا في الخانة التالية.</div>
     </div>
     <div class="form-group">
-      <label>كيلوهات البداية * (راجع الرقم وعدله لو غلط)</label>
+      <label>كيلوهات البداية * (إدخال يدوي)</label>
       <input type="number" id="startOdoValue" placeholder="مثال: 45200" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;font-size:16px;">
     </div>
     <div class="form-group"><label>ملاحظات (اختياري)</label><input type="text" id="openNote" placeholder="أي ملاحظات"></div>
@@ -445,14 +478,13 @@ table td { padding:10px 8px; text-align:center; border-bottom:1px solid var(--bo
       <div id="fixedForm" style="display:none;">
         <div class="section-title">📸 عداد النهاية</div>
         <div class="form-group">
-          <label>ارفع صورة عداد النهاية *</label>
+          <label>أرفق صورة عداد النهاية * (إثبات فقط)</label>
           <input type="file" id="endOdomImg" accept="image/*" onchange="handleImageUpload('end', this)">
-          <div class="ocr-loading" id="endOcrLoading">🤖 جاري قراءة الأرقام...</div>
-          <div class="ocr-result" id="endOcrResult"></div>
+          <div class="image-note">📎 الصورة تُحفظ كإثبات فقط، اكتب العداد يدويًا.</div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>كيلوهات البداية</label><input type="number" id="fsKmStart" readonly style="background:rgba(255,255,255,0.05);"></div>
-          <div class="form-group"><label>كيلوهات النهاية * (راجع وعدل)</label><input type="number" id="fsKmEnd" oninput="calcFixed()" placeholder="ادخل رقم العداد" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
+          <div class="form-group"><label>كيلوهات النهاية * (إدخال يدوي)</label><input type="number" id="fsKmEnd" oninput="calcFixed()" placeholder="ادخل رقم العداد" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>المستهلك</label><input type="number" id="fsKmUsed" readonly style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
@@ -493,14 +525,13 @@ table td { padding:10px 8px; text-align:center; border-bottom:1px solid var(--bo
       <div id="thirdForm" style="display:none;">
         <div class="section-title">📸 عداد النهاية</div>
         <div class="form-group">
-          <label>ارفع صورة عداد النهاية *</label>
+          <label>أرفق صورة عداد النهاية * (إثبات فقط)</label>
           <input type="file" id="tsEndOdomImg" accept="image/*" onchange="handleImageUpload('tsEnd', this)">
-          <div class="ocr-loading" id="tsEndOcrLoading">🤖 جاري قراءة الأرقام...</div>
-          <div class="ocr-result" id="tsEndOcrResult"></div>
+          <div class="image-note">📎 الصورة تُحفظ كإثبات فقط، اكتب العداد يدويًا.</div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>كيلوهات البداية</label><input type="number" id="tsKmStart" readonly style="background:rgba(255,255,255,0.05);"></div>
-          <div class="form-group"><label>كيلوهات النهاية * (راجع وعدل)</label><input type="number" id="tsKmEnd" oninput="calcThird()" placeholder="ادخل رقم العداد" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
+          <div class="form-group"><label>كيلوهات النهاية * (إدخال يدوي)</label><input type="number" id="tsKmEnd" oninput="calcThird()" placeholder="ادخل رقم العداد" style="background:rgba(255,193,7,0.1);color:#FFC107;font-weight:bold;"></div>
         </div>
         <div class="form-row"><div class="form-group"><label>المستهلك</label><input type="number" id="tsKmUsed" readonly style="background:rgba(255,193,7,0.1);"></div></div>
         <div class="section-title">💵 الإيرادات</div>
@@ -706,8 +737,8 @@ function startRealtimeListeners() {
 /* ============================================================
    5. الثيم والإعدادات
    ============================================================ */
-function applyTheme() { const t = localStorage.getItem('mashwarak_theme') || 'dark'; document.body.classList.toggle('light-mode', t === 'light'); const b = document.getElementById('themeBtn'); if (b) b.textContent = t === 'light' ? '☀️ نهاري' : '🌙 ليلي'; }
-function toggleTheme() { const c = localStorage.getItem('mashwarak_theme') || 'dark'; localStorage.setItem('mashwarak_theme', c === 'dark' ? 'light' : 'dark'); applyTheme(); }
+function applyTheme() { const migrated = localStorage.getItem('mashwarak_theme_v2'); const t = migrated ? (localStorage.getItem('mashwarak_theme') || 'light') : 'light'; localStorage.setItem('mashwarak_theme_v2', '1'); localStorage.setItem('mashwarak_theme', t); document.body.classList.toggle('light-mode', t === 'light'); const b = document.getElementById('themeBtn'); if (b) b.textContent = t === 'light' ? '☀️ نهاري' : '🌙 ليلي'; }
+function toggleTheme() { const c = localStorage.getItem('mashwarak_theme') || 'light'; localStorage.setItem('mashwarak_theme', c === 'dark' ? 'light' : 'dark'); applyTheme(); }
 function toggleSettings() { document.getElementById('settingsPanel').classList.toggle('open'); const i = currentUser && currentUser.role === 'admin'; document.getElementById('adminOnly1').style.display = i ? 'flex' : 'none'; document.getElementById('adminOnly2').style.display = i ? 'flex' : 'none'; }
 
 /* ============================================================
@@ -756,16 +787,16 @@ async function renderOverview() {
 }
 
 async function addCaptain() {
-  const name = document.getElementById('capName').value.trim(), phone = document.getElementById('capPhone').value.trim(), user = document.getElementById('capUser').value.trim(), pass = document.getElementById('capPass').value.trim(), system = document.getElementById('capSystem').value, carId = document.getElementById('capCar').value;
+  const name = document.getElementById('capName').value.trim(), phone = document.getElementById('capPhone').value.trim(), user = document.getElementById('capUser').value.trim(), pass = document.getElementById('capPass').value.trim(), system = document.getElementById('capSystem').value, shift = document.getElementById('capShift').value, carId = document.getElementById('capCar').value;
   const tier1 = parseFloat(document.getElementById('capTier1').value) || 0, tier2 = parseFloat(document.getElementById('capTier2').value) || 0, tier3 = parseFloat(document.getElementById('capTier3').value) || 0;
-  if (!name || !user || !pass || pass.length < 6) { toast('أكمل البيانات (كلمة المرور 6 أحرف)', 'error'); return; }
+  if (!name || !user || !pass || pass.length < 6 || !carId) { toast('أكمل البيانات واختر السيارة (كلمة المرور 6 أحرف)', 'error'); return; }
   if (!/^[a-zA-Z0-9_]+$/.test(user)) { toast('اليوزر إنجليزي وأرقام فقط', 'error'); return; }
   showLoading('جاري إنشاء حساب الكابتن...');
   try {
     if ((await getCaptains()).some(c => c.username === user)) { toast('اسم المستخدم موجود', 'error'); return; }
     const oldUser = auth.currentUser; const userCred = await auth.createUserWithEmailAndPassword(user + FAKE_DOMAIN, pass); const car = (await getCars()).find(c => c.id === carId);
-    await addCaptainDB({ name, phone, username:user, password: pass, system, carId: carId || null, carPlate: car ? car.plate : '', tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: todayStr() });
-    await auth.updateCurrentUser(oldUser); ['capName','capPhone','capUser','capPass','capCar'].forEach(id => document.getElementById(id).value = ''); ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
+    await addCaptainDB({ name, phone, username:user, password: pass, system, shift, carId: carId || null, carPlate: car ? car.plate : '', tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: todayStr() });
+    await auth.updateCurrentUser(oldUser); ['capName','capPhone','capUser','capPass','capCar','capShift'].forEach(id => document.getElementById(id).value = ''); ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
     toast('✅ تم إضافة الكابتن'); await renderAdmin();
   } catch (e) { toast('خطأ: ' + e.message, 'error'); } finally { hideLoading(); }
 }
@@ -804,8 +835,21 @@ async function deleteCar(id) { if (!confirm('حذف السيارة؟')) return; 
 
 async function fillCarDropdowns() {
   const cars = await getCars();
-  const capSel = document.getElementById('capCar'); if (capSel) { const val = capSel.value; capSel.innerHTML = '<option value="">-- بدون --</option>'; cars.forEach(c => { capSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); capSel.value = val; }
-  const openSel = document.getElementById('openCar'); if (openSel) { const val = openSel.value; openSel.innerHTML = '<option value="">-- اختر السيارة --</option>'; cars.forEach(c => { openSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); openSel.value = val; }
+  const capSel = document.getElementById('capCar');
+  if (capSel) { const val = capSel.value; capSel.innerHTML = '<option value="">-- اختر سيارة --</option>'; cars.forEach(c => { capSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); capSel.value = val; }
+  const openSel = document.getElementById('openCar');
+  if (openSel) {
+    if (currentUser && currentUser.role === 'captain') {
+      const cap = (await getCaptains()).find(c => c.id === currentUser.id);
+      const car = cap && cap.carId ? cars.find(c => c.id === cap.carId) : null;
+      openSel.innerHTML = car ? `<option value="${car.id}">${car.plate} - ${car.model} (سيارتك المخصصة)</option>` : '<option value="">لا توجد سيارة مخصصة</option>';
+      openSel.value = car ? car.id : ''; openSel.disabled = true;
+      if (cap && cap.system) { selectedSystemForShift = cap.system; selectSystemForShift(cap.system); }
+      if (cap && cap.shift) { selectedShift = cap.shift; selectShift(cap.shift); }
+    } else {
+      const val = openSel.value; openSel.disabled = false; openSel.innerHTML = '<option value="">-- اختر السيارة --</option>'; cars.forEach(c => { openSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); openSel.value = val;
+    }
+  }
 }
 
 async function fillCaptainFilter() { const sel = document.getElementById('filterCaptain'); if (!sel) return; const val = sel.value || 'all'; sel.innerHTML = '<option value="all">الكل</option>'; (await getCaptains()).forEach(c => { sel.innerHTML += `<option value="${c.id}">${c.name}</option>`; }); sel.value = val; }
@@ -852,62 +896,16 @@ async function changeSystemForClose(sys) {
 /* ============================================================
    9. قراءة الصورة (OCR) عند الرفع
    ============================================================ */
-async function handleImageUpload(type, input) {
-  const file = input.files[0]; if (!file) return;
-  let loadingId, resultId, targetInputId;
-  if (type === 'start') { loadingId = 'startOcrLoading'; resultId = 'startOcrResult'; targetInputId = 'startOdoValue'; }
-  else if (type === 'end') { loadingId = 'endOcrLoading'; resultId = 'endOcrResult'; targetInputId = 'fsKmEnd'; }
-  else if (type === 'tsEnd') { loadingId = 'tsEndOcrLoading'; resultId = 'tsEndOcrResult'; targetInputId = 'tsKmEnd'; }
-
-  const loadingEl = document.getElementById(loadingId), resultEl = document.getElementById(resultId);
-  loadingEl.classList.add('active'); resultEl.classList.remove('active'); document.getElementById(targetInputId).value = ''; document.getElementById(targetInputId).removeAttribute('readonly');
-
-  try {
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const base64 = e.target.result;
-      if (type === 'start') window.capturedStartImage = base64;
-      else if (type === 'end') window.capturedEndImage = base64;
-      else if (type === 'tsEnd') window.capturedTsEndImage = base64;
-
-      const img = new Image(); img.src = base64;
-      img.onload = async () => {
-        try {
-          const canvas = document.createElement('canvas');
-          let width = img.width, height = img.height;
-          if (width > 1200) { height = height * (1200 / width); width = 1200; }
-          canvas.width = width; canvas.height = height;
-          const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, width, height);
-
-          if (!currentWorker) { currentWorker = Tesseract.createWorker('eng'); const w = await currentWorker; await w.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '7' }); }
-          const worker = await currentWorker; const ret = await worker.recognize(canvas);
-          
-          let text = ret.data.text.replace(/\s+/g, ''); 
-          let numbers = text.match(/\d{3,15}/g);
-
-          if (numbers && numbers.length > 0) {
-            const result = numbers.reduce((a, b) => a.length >= b.length ? a : b);
-            document.getElementById(targetInputId).value = result;
-            resultEl.innerHTML = `✅ الرقم المقروء: <strong>${result}</strong> (راجع الرقم وعدله يدوياً إذا كان غير صحيح)`;
-            resultEl.classList.add('active');
-            if (type === 'end') calcFixed(); if (type === 'tsEnd') calcThird();
-          } else { 
-            resultEl.innerHTML = `⚠️ لم نتمكن من قراءة الأرقام بوضوح. اكتب الرقم يدوياً في الخانة أدناه.`; 
-            resultEl.style.color = '#FFC107'; 
-            resultEl.classList.add('active'); 
-          }
-        } catch (err) { 
-          resultEl.innerHTML = `❌ خطأ أثناء القراءة. اكتب الرقم يدوياً.`; 
-          resultEl.classList.add('active'); 
-        } finally { loadingEl.classList.remove('active'); }
-      };
-    };
-    reader.readAsDataURL(file);
-  } catch (err) { 
-    loadingEl.classList.remove('active'); 
-    resultEl.innerHTML = `❌ خطأ في تحميل الصورة.`; 
-    resultEl.classList.add('active'); 
-  }
+function handleImageUpload(type, input) {
+  const file = input && input.files ? input.files[0] : null;
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    if (type === 'start') window.capturedStartImage = e.target.result;
+    else if (type === 'end') window.capturedEndImage = e.target.result;
+    else if (type === 'tsEnd') window.capturedTsEndImage = e.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 /* ============================================================
@@ -928,11 +926,15 @@ function captureEndLocation() {
    11. بدء الشيفت
    ============================================================ */
 async function openShift() {
-  const carId = document.getElementById('openCar').value, startOdo = parseFloat(document.getElementById('startOdoValue').value);
+  const cap = (await getCaptains()).find(c => c.id === currentUser.id);
+  if (cap?.shift) selectedShift = cap.shift;
+  if (cap?.system) selectedSystemForShift = cap.system;
+  const carId = cap?.carId || document.getElementById('openCar').value, startOdo = parseFloat(document.getElementById('startOdoValue').value), startImg = document.getElementById('startOdomImg').files[0];
   if (!carId) { toast('اختر السيارة', 'error'); return; } 
   if (!selectedShift) { toast('اختر الوردية', 'error'); return; } 
   if (!selectedSystemForShift) { toast('اختر نظام اليوم', 'error'); return; } 
-  if (!startOdo) { toast('لم يتم قراءة العداد أو إدخاله', 'error'); return; } 
+  if (!startOdo || startOdo < 0) { toast('اكتب عداد البداية يدويًا', 'error'); return; }
+  if (!startImg) { toast('أرفق صورة عداد البداية', 'error'); return; } 
   if (!selectedStartLocation) { toast('أرسل موقع البداية', 'error'); return; }
   
   disableBtn('openShiftBtn', '⏳ جاري بدء الشيفت...'); showLoading('جاري بدء الشيفت...');
@@ -941,7 +943,7 @@ async function openShift() {
     const car = (await getCars()).find(c => c.id === carId);
     
     let startOdoImgUrl = null;
-    if (window.capturedStartImage) { const blob = await (await fetch(window.capturedStartImage)).blob(); const file = new File([blob], 'start_odometer.jpg', { type: 'image/jpeg' }); startOdoImgUrl = await uploadFile(file, 'odometers'); }
+    if (startImg) { startOdoImgUrl = await uploadFile(startImg, 'odometers'); }
     
     const shift = { 
       captainId: currentUser.id, system: selectedSystemForShift, shift: selectedShift, 
@@ -954,7 +956,7 @@ async function openShift() {
     window.capturedStartImage = null;
     
     ['startOdoValue','openCar','openNote','startGpsInfo'].forEach(id => { const el = document.getElementById(id); if (el.tagName === 'INPUT') el.value = ''; else el.textContent = ''; });
-    document.getElementById('startOcrResult').classList.remove('active'); 
+    document.getElementById('startOdomImg').value = ''; window.capturedStartImage = null;
     document.getElementById('shiftMorning').classList.remove('selected'); 
     document.getElementById('shiftEvening').classList.remove('selected'); 
     document.getElementById('sysFixed').classList.remove('selected'); 
@@ -1089,16 +1091,17 @@ async function closeShift() {
     let updateData = { endLocation: selectedEndLocation, endTime: nowFull(), status: 'pending', closedAt: nowFull(), system: currentOpenShift.closeSystem };
     
     if (shift.system === 'fixed') {
-      const kmEnd = parseFloat(document.getElementById('fsKmEnd').value) || 0, kmStart = shift.startOdometer;
+      const kmEnd = parseFloat(document.getElementById('fsKmEnd').value) || 0, kmStart = shift.startOdometer, endImgFile = document.getElementById('endOdomImg').files[0];
       const transMethod = document.getElementById('fsTransferMethod').value, transImg = document.getElementById('fsTransferImg').files[0];
       
+      if (!endImgFile) { toast('أرفق صورة عداد النهاية', 'error'); return; }
       if (kmEnd <= kmStart) { toast('كيلوهات النهاية أكبر من البداية', 'error'); return; } 
       if (!transMethod) { toast('اختر طريقة التحويل', 'error'); return; } 
       if (transMethod !== 'كاش' && !transImg) { toast('صورة التحويل مطلوبة', 'error'); return; }
       
       showLoading('جاري رفع الصور...');
       let endOdoImgUrl = null;
-      if (window.capturedEndImage) { const blob = await (await fetch(window.capturedEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); }
+      if (endImgFile) { endOdoImgUrl = await uploadFile(endImgFile, 'odometers'); }
       
       const transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null; 
       const extraExp = getExtraExpensesTotal('fs');
@@ -1107,9 +1110,10 @@ async function closeShift() {
       window.capturedEndImage = null;
       
     } else if (shift.system === 'third') {
-      const kmEnd = parseFloat(document.getElementById('tsKmEnd').value) || 0, kmStart = shift.startOdometer;
+      const kmEnd = parseFloat(document.getElementById('tsKmEnd').value) || 0, kmStart = shift.startOdometer, endImgFile = document.getElementById('tsEndOdomImg').files[0];
       const transMethod = document.getElementById('tsTransferMethod').value, transImg = document.getElementById('tsTransferImg').files[0];
       
+      if (!endImgFile) { toast('أرفق صورة عداد النهاية', 'error'); return; }
       if (kmEnd <= kmStart) { toast('كيلوهات النهاية أكبر من البداية', 'error'); return; } 
       if (!transMethod) { toast('اختر طريقة التحويل', 'error'); return; } 
       if (transMethod !== 'كاش' && !transImg) { toast('صورة التحويل مطلوبة', 'error'); return; }
@@ -1119,7 +1123,7 @@ async function closeShift() {
       const gasUrls = await uploadFiles(document.getElementById('tsGasImgs').files, 'gas'), fuelUrls = await uploadFiles(document.getElementById('tsFuelImgs').files, 'fuel'), extraExp = getExtraExpensesTotal('ts');
       
       let endOdoImgUrl = null;
-      if (window.capturedTsEndImage) { const blob = await (await fetch(window.capturedTsEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); }
+      if (endImgFile) { endOdoImgUrl = await uploadFile(endImgFile, 'odometers'); }
       
       updateData = { ...updateData, revenue: parseFloat(document.getElementById('tsTotalRevenue').value) || 0, expense: (parseFloat(document.getElementById('tsGas').value)||0) + (parseFloat(document.getElementById('tsFuel').value)||0) + extraExp.total, kmEnd, kmUsed: kmEnd - kmStart, uber: parseFloat(document.getElementById('tsUber').value) || 0, didi: parseFloat(document.getElementById('tsDidi').value) || 0, indriver: parseFloat(document.getElementById('tsIndriver').value) || 0, external: parseFloat(document.getElementById('tsExternal').value) || 0, travel: parseFloat(document.getElementById('tsTravel').value) || 0, privateTrips: parseFloat(document.getElementById('tsPrivate').value) || 0, schoolTrips: parseFloat(document.getElementById('tsSchools').value) || 0, employeeTrips: parseFloat(document.getElementById('tsEmployees').value) || 0, gas: parseFloat(document.getElementById('tsGas').value) || 0, fuel: parseFloat(document.getElementById('tsFuel').value) || 0, captainShare: parseFloat(document.getElementById('tsCaptainShare').value) || 0, carShare: parseFloat(document.getElementById('tsCarShare').value) || 0, transferred: parseFloat(document.getElementById('tsTransferred').value) || 0, remaining: parseFloat(document.getElementById('tsRemaining').value) || 0, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraExp.list.filter(e => e.name && e.amount > 0), extraExpenseTotal: extraExp.total, extraFuel: extraExp.fuel, extraGas: extraExp.gas };
       window.capturedTsEndImage = null;
@@ -1141,6 +1145,8 @@ function resetCloseForms() {
   ['tsUber','tsDidi','tsIndriver','tsExternal','tsGas','tsFuel','tsTravel','tsPrivate','tsSchools','tsEmployees','tsExtraFuel','tsExtraGas'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
   document.getElementById('tsTransferMethod').value = ''; document.getElementById('tsTransferImgBox').style.display = 'block'; ['tsTransferImg','tsGasImgs','tsFuelImgs'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('tsGasPreview').innerHTML = ''; document.getElementById('tsFuelPreview').innerHTML = '';
+  ['endOdomImg','tsEndOdomImg'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+  window.capturedEndImage = null; window.capturedTsEndImage = null;
   fsExtraExpenses = []; tsExtraExpenses = []; renderExtraExpenses('fs'); renderExtraExpenses('ts'); selectedEndLocation = null;
 }
 
@@ -1395,3 +1401,6 @@ document.addEventListener('input', function(e) { if (e.target.type === 'number' 
 window.addEventListener('load', function() { console.log('🚗 مشوارك — v18.0'); setTimeout(hideLoading, 800); });
 setTimeout(hideLoading, 1500);
 
+</script>
+</body>
+</html>
