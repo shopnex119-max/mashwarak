@@ -60,9 +60,6 @@ let currentWorker = null;
 *{margin:0;padding:0;box-sizing:border-box;font-family:Tahoma,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
 :root{--bg:#f4f6f8;--card:#fff;--input:#fff;--text:#17202a;--muted:#667085;--strong:#344054;--gold:#eda400;--gold-dark:#c98200;--border:#d9dee5;--green:#16834b;--red:#c62828;--blue:#1d4ed8}
 html,body{width:100%;min-height:100%;overflow-x:hidden}body{background:var(--bg);color:var(--text);padding:0;display:block}body::before{display:none}
-#settingsBtn{position:fixed;right:20px;top:20px;width:44px;height:44px;border-radius:12px;border:1px solid #e5e7eb;background:#fff;color:#9a6700;font-size:20px;cursor:pointer;z-index:9999;box-shadow:0 5px 14px #10182812}
-#settingsPanel{position:fixed;inset:0;background:#10182866;z-index:9998;display:none;justify-content:flex-start;align-items:stretch;padding:0;overflow-y:auto}#settingsPanel.open{display:flex}
-#settingsBox{background:#fff;border:1px solid var(--border);border-radius:0 18px 18px 0;padding:24px;width:390px;max-width:92vw;min-height:100vh;box-shadow:12px 0 30px #10182820}#settingsBox h2{color:#b87800;font-size:20px;margin-bottom:18px;text-align:right}.settings-item{display:flex;justify-content:space-between;align-items:center;padding:13px;border-radius:11px;background:#f8fafc;border:1px solid var(--border);margin-bottom:10px;gap:10px}.settings-item span{color:var(--strong);font-size:14px;font-weight:700}.settings-item button{padding:9px 13px;border-radius:9px;border:0;font-size:13px;font-weight:700;cursor:pointer;background:var(--gold);color:#fff}
 #loginScreen{background:#fff;padding:36px 28px;border-radius:18px;width:100%;max-width:430px;box-shadow:0 16px 40px #10182814;border:1px solid var(--border);text-align:center;margin:40px auto 0}.logo-img{width:150px;height:150px;object-fit:contain;margin:0 auto 12px;display:block}.logo-text{font-size:32px;font-weight:900;color:#c98200;margin-bottom:6px}.subtitle{color:var(--muted);font-size:14px;margin-bottom:24px}.input-wrap{position:relative;margin:12px 0}.input-wrap input{width:100%;padding:14px 45px 14px 14px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:15px}.input-wrap input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #eda40020}.input-wrap .icon{position:absolute;top:50%;right:14px;transform:translateY(-50%);font-size:16px;color:var(--gold)}
 .btn{width:100%;padding:13px;margin-top:12px;border:0;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-1px)}.btn-gold{background:linear-gradient(135deg,#f5b51b,#d88d00);color:#fff}.btn-danger{background:#d63636;color:#fff}.btn-outline{background:#fff;color:#b87800;border:1px solid var(--gold)}.btn-small{width:auto;padding:7px 11px;font-size:12px;margin:0;border-radius:8px}.btn-gps{background:#198754;color:#fff;font-size:14px}.btn-gps.gps-done{background:#e8f7ef;color:#16834b;border:1px solid #79c99b}.btn-success{background:#16834b;color:#fff}.btn-blue{background:#1d4ed8;color:#fff}.error-msg{color:#c62828;font-size:13px;margin-top:8px;min-height:18px}.secure-note{margin-top:22px;font-size:12px;color:var(--muted);padding-top:16px;border-top:1px solid var(--border)}.secure-note span{color:#b87800}
 #dashboard{display:none;width:100%;max-width:none;min-height:100vh;background:var(--bg);padding:24px 28px;border:0;margin:0;direction:ltr}#dashboard>.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--border);border-radius:15px;padding:15px 20px;margin:0;direction:rtl;box-shadow:0 6px 18px #1018280b}.topbar .user-info{font-size:14px;color:var(--muted)}.topbar .user-info span{color:#b87800;font-weight:700}#dashboard h1{font-size:23px;color:#b87800;font-weight:900}
@@ -111,24 +108,17 @@ body{font-size:16px;line-height:1.55}
 .assigned-control{background:#f8fafc!important;border-color:#d9dee5!important;color:#667085!important;cursor:not-allowed!important}
 .assignment-note{display:block;margin-top:6px;color:#b87800;font-size:13px;font-weight:700}
 .locked-choice{opacity:.78;cursor:not-allowed!important;filter:saturate(.75)}
+
+.sidebar-settings{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);width:100%;direction:rtl}
+.sidebar-settings-title{color:#b87800;font-size:14px;font-weight:900;margin:0 4px 9px;text-align:right}
+.sidebar-action{width:100%;padding:10px 11px;margin:4px 0;border:1px solid #f0d58c;border-radius:10px;background:#fffaf0;color:#9a6700;font-size:13px;font-weight:700;text-align:right;cursor:pointer;transition:.2s}
+.sidebar-action:hover{background:#fff1c7;transform:translateY(-1px)}
+@media(max-width:900px){.sidebar-settings{margin-top:8px;padding-top:10px}.sidebar-settings-title{font-size:13px}.sidebar-action{width:auto;display:inline-block;margin:3px;padding:9px 10px;font-size:12px}}
 </style>
 </head>
 <body>
 <div id="realtimeBadge" class="realtime-badge"><span class="dot"></span><span>مباشر</span></div>
 <div id="loadingOverlay" class="loading-overlay"><div class="loading-spinner"></div><div class="loading-text" id="loadingText">جاري التحميل...</div></div>
-<button id="settingsBtn" onclick="toggleSettings()">⚙️</button>
-
-<div id="settingsPanel" onclick="if(event.target===this) toggleSettings()">
-  <div id="settingsBox">
-    <h2>⚙️ الإعدادات</h2>
-    <div class="settings-item"><span>🌓 الوضع الليلي / النهاري</span><button onclick="toggleTheme()" id="themeBtn">🌙 ليلي</button></div>
-    <div class="settings-item"><span>📊 تصدير البيانات إلى Excel</span><button onclick="exportExcel()">📥 تصدير</button></div>
-    <div class="settings-item" id="adminOnly1" style="display:none;"><span>🔐 تغيير كلمة مرور الأدمن</span><button onclick="changeAdminPassword()">✏️ تغيير</button></div>
-    <div class="settings-item" id="adminOnly2" style="display:none;"><span>👑 إضافة أدمن جديد</span><button onclick="addNewAdmin()">➕ إضافة</button></div>
-    <button class="btn btn-danger" style="margin-top:14px;" onclick="toggleSettings()">إغلاق</button>
-  </div>
-</div>
-
 <div id="loginScreen">
   <img src="logo.png" alt="مشوارك" class="logo-img" onerror="this.style.display='none'">
   <div class="logo-text">مشوارك</div>
@@ -153,6 +143,12 @@ body{font-size:16px;line-height:1.55}
     <button class="tab-btn" onclick="switchTab('tab-trans', this)">📋 الشيفتات</button>
     <button class="tab-btn" onclick="switchTab('tab-debts-admin', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-reports', this)">📈 التقارير</button>
+    <div class="sidebar-settings">
+      <div class="sidebar-settings-title">⚙️ إعدادات الأدمن</div>
+      <button class="sidebar-action" onclick="exportExcel()">📊 تصدير البيانات إلى Excel</button>
+      <button class="sidebar-action" onclick="changeAdminPassword()">🔐 تغيير كلمة مرور الأدمن</button>
+      <button class="sidebar-action" onclick="addNewAdmin()">👑 إضافة أدمن جديد</button>
+    </div>
   </div>
 
   <div id="captainTabs" class="tabs" style="display:none;">
@@ -161,6 +157,10 @@ body{font-size:16px;line-height:1.55}
     <button class="tab-btn" onclick="switchTab('tab-closeshift', this)">🔒 إغلاق شيفت</button>
     <button class="tab-btn" onclick="switchTab('tab-debts', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-mytrans', this)">📋 سجلي</button>
+    <div class="sidebar-settings">
+      <div class="sidebar-settings-title">⚙️ الإعدادات</div>
+      <button class="sidebar-action" onclick="exportExcel()">📊 تصدير البيانات إلى Excel</button>
+    </div>
   </div>
 
   <!-- ===== محتوى الأدمن ===== -->
@@ -216,15 +216,16 @@ body{font-size:16px;line-height:1.55}
     <div class="section-title">➕ إضافة سيارة جديدة</div>
     <div class="form-row">
       <div class="form-group"><label>رقم اللوحة</label><input type="text" id="carPlate" placeholder="1234 أ ب ج"></div>
-      <div class="form-group"><label>الموديل</label><input type="text" id="carModel" placeholder="تويوتا"></div>
+      <div class="form-group"><label>رقم الشاسيه</label><input type="text" id="carChassis" placeholder="رقم الشاسيه" autocomplete="off"></div>
     </div>
     <div class="form-row">
+      <div class="form-group"><label>الموديل</label><input type="text" id="carModel" placeholder="تويوتا"></div>
       <div class="form-group"><label>النوع</label><select id="carType"><option value="سيدان">🚗 سيدان</option><option value="SUV">🚙 SUV</option><option value="ميكروباص">🚐 ميكروباص</option></select></div>
       <div class="form-group"><label>اللون</label><input type="text" id="carColor" placeholder="أبيض"></div>
     </div>
     <button class="btn btn-gold" onclick="addCar()">➕ إضافة السيارة</button>
     <div class="section-title">قائمة السيارات</div>
-    <div class="table-wrap"><table><thead><tr><th>اللوحة</th><th>الموديل</th><th>النوع</th><th>اللون</th><th>إجراءات</th></tr></thead><tbody id="carsTable"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>اللوحة</th><th>رقم الشاسيه</th><th>الموديل</th><th>النوع</th><th>اللون</th><th>إجراءات</th></tr></thead><tbody id="carsTable"></tbody></table></div>
   </div>
 
   <div id="tab-trans" class="tab-content">
@@ -588,9 +589,7 @@ function startRealtimeListeners() {
 /* ============================================================
    5. الثيم والإعدادات
    ============================================================ */
-function applyTheme() { const t = localStorage.getItem('mashwarak_theme') || 'dark'; document.body.classList.toggle('light-mode', t === 'light'); const b = document.getElementById('themeBtn'); if (b) b.textContent = t === 'light' ? '☀️ نهاري' : '🌙 ليلي'; }
-function toggleTheme() { const c = localStorage.getItem('mashwarak_theme') || 'dark'; localStorage.setItem('mashwarak_theme', c === 'dark' ? 'light' : 'dark'); applyTheme(); }
-function toggleSettings() { document.getElementById('settingsPanel').classList.toggle('open'); const i = currentUser && currentUser.role === 'admin'; document.getElementById('adminOnly1').style.display = i ? 'flex' : 'none'; document.getElementById('adminOnly2').style.display = i ? 'flex' : 'none'; }
+
 
 /* ============================================================
    6. الدخول والخروج
@@ -671,15 +670,22 @@ async function editCaptain(id) {
 }
 
 async function addCar() {
-  const plate = document.getElementById('carPlate').value.trim(), model = document.getElementById('carModel').value.trim();
-  if (!plate || !model) { toast('أكمل البيانات', 'error'); return; } showLoading('جاري الإضافة...');
-  try { if ((await getCars()).some(c => c.plate === plate)) { toast('اللوحة موجودة', 'error'); return; } await addCarDB({ plate, model, type: document.getElementById('carType').value, color: document.getElementById('carColor').value.trim(), createdAt: todayStr() }); document.getElementById('carPlate').value = ''; document.getElementById('carModel').value = ''; toast('✅ تم إضافة السيارة'); await renderAdmin(); } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); }
+  const plate = document.getElementById('carPlate').value.trim(), chassis = document.getElementById('carChassis').value.trim(), model = document.getElementById('carModel').value.trim();
+  if (!plate || !chassis || !model) { toast('أكمل رقم اللوحة ورقم الشاسيه والموديل', 'error'); return; } showLoading('جاري الإضافة...');
+  try {
+    const cars = await getCars();
+    if (cars.some(c => c.plate === plate)) { toast('اللوحة موجودة', 'error'); return; }
+    if (cars.some(c => c.chassis === chassis)) { toast('رقم الشاسيه موجود بالفعل', 'error'); return; }
+    await addCarDB({ plate, chassis, model, type: document.getElementById('carType').value, color: document.getElementById('carColor').value.trim(), createdAt: todayStr() });
+    ['carPlate','carChassis','carModel','carColor'].forEach(id => document.getElementById(id).value = '');
+    toast('✅ تم إضافة السيارة'); await renderAdmin();
+  } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); }
 }
 
 async function renderCarsTable() {
   const cars = await getCars(), tbody = document.getElementById('carsTable'); tbody.innerHTML = '';
-  if (cars.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="empty-msg">لا توجد سيارات</td></tr>'; return; }
-  cars.forEach(c => { tbody.innerHTML += `<tr><td>${c.plate}</td><td>${c.model}</td><td>${c.type}</td><td>${c.color || '-'}</td><td><button class="btn btn-danger btn-small" onclick="deleteCar('${c.id}')">حذف</button></td></tr>`; });
+  if (cars.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد سيارات</td></tr>'; return; }
+  cars.forEach(c => { tbody.innerHTML += `<tr><td>${c.plate}</td><td>${c.chassis || '-'}</td><td>${c.model}</td><td>${c.type}</td><td>${c.color || '-'}</td><td><button class="btn btn-danger btn-small" onclick="deleteCar('${c.id}')">حذف</button></td></tr>`; });
 }
 
 async function deleteCar(id) { if (!confirm('حذف السيارة؟')) return; showLoading('جاري الحذف...'); try { await deleteCarDB(id); toast('🗑️ تم الحذف'); await renderAdmin(); } finally { hideLoading(); } }
@@ -1264,8 +1270,6 @@ async function addNewAdmin() {
 /* ============================================================
    21. التشغيل النهائي والأحداث
    ============================================================ */
-applyTheme();
-
 auth.onAuthStateChanged(async function(firebaseUser) {
   if (firebaseUser) { 
     const saved = localStorage.getItem('mashwarak_session'); 
