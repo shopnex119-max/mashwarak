@@ -546,6 +546,7 @@ async function updateCaptainDB(id, data) { await db.collection(COL_CAPTAINS).doc
 async function deleteCaptainDB(id) { await db.collection(COL_CAPTAINS).doc(id).delete(); }
 async function getCars() { const snap = await db.collection(COL_CARS).get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); }
 async function addCarDB(data) { const ref = await db.collection(COL_CARS).add(data); return ref.id; }
+async function updateCarDB(id, data) { await db.collection(COL_CARS).doc(id).update(data); }
 async function deleteCarDB(id) { await db.collection(COL_CARS).doc(id).delete(); }
 async function getTransactions() { const snap = await db.collection(COL_TRANS).orderBy('createdAt', 'desc').get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); }
 async function addTransactionDB(data) { const ref = await db.collection(COL_TRANS).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
@@ -685,7 +686,33 @@ async function addCar() {
 async function renderCarsTable() {
   const cars = await getCars(), tbody = document.getElementById('carsTable'); tbody.innerHTML = '';
   if (cars.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد سيارات</td></tr>'; return; }
-  cars.forEach(c => { tbody.innerHTML += `<tr><td>${c.plate}</td><td>${c.chassis || '-'}</td><td>${c.model}</td><td>${c.type}</td><td>${c.color || '-'}</td><td><button class="btn btn-danger btn-small" onclick="deleteCar('${c.id}')">حذف</button></td></tr>`; });
+  cars.forEach(c => { tbody.innerHTML += `<tr><td>${c.plate}</td><td>${c.chassis || '-'}</td><td>${c.model}</td><td>${c.type}</td><td>${c.color || '-'}</td><td><button class="btn btn-outline btn-small" onclick="editCar('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCar('${c.id}')">حذف</button></td></tr>`; });
+}
+
+async function editCar(id) {
+  const cars = await getCars(), car = cars.find(c => c.id === id);
+  if (!car) { toast('السيارة غير موجودة', 'error'); return; }
+  const plate = prompt('رقم اللوحة:', car.plate || ''); if (plate === null) return;
+  const chassis = prompt('رقم الشاسيه:', car.chassis || ''); if (chassis === null) return;
+  const model = prompt('الموديل:', car.model || ''); if (model === null) return;
+  const type = prompt('النوع (سيدان / SUV / ميكروباص):', car.type || 'سيدان'); if (type === null) return;
+  const color = prompt('اللون:', car.color || ''); if (color === null) return;
+  const clean = { plate: plate.trim(), chassis: chassis.trim(), model: model.trim(), type: type.trim() || 'سيدان', color: color.trim() };
+  if (!clean.plate || !clean.chassis || !clean.model) { toast('رقم اللوحة والشاسيه والموديل مطلوبة', 'error'); return; }
+  if (cars.some(c => c.id !== id && c.plate === clean.plate)) { toast('رقم اللوحة مستخدم لسيارة أخرى', 'error'); return; }
+  if (cars.some(c => c.id !== id && c.chassis === clean.chassis)) { toast('رقم الشاسيه مستخدم لسيارة أخرى', 'error'); return; }
+  showLoading('جاري تحديث بيانات السيارة...');
+  try {
+    await updateCarDB(id, clean);
+    // تحديث بيانات السيارة الظاهرة للكابتن المخصص له هذه السيارة.
+    const captains = await getCaptains();
+    for (const cap of captains.filter(c => c.carId === id)) {
+      await updateCaptainDB(cap.id, { carPlate: clean.plate, carModel: clean.model, carChassis: clean.chassis });
+    }
+    toast('✅ تم تعديل بيانات السيارة بالكامل');
+    await renderAdmin();
+  } catch (e) { toast('خطأ أثناء تعديل السيارة: ' + e.message, 'error'); }
+  finally { hideLoading(); }
 }
 
 async function deleteCar(id) { if (!confirm('حذف السيارة؟')) return; showLoading('جاري الحذف...'); try { await deleteCarDB(id); toast('🗑️ تم الحذف'); await renderAdmin(); } finally { hideLoading(); } }
