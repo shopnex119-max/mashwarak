@@ -34,6 +34,9 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
+// جلسة منفصلة لإنشاء حسابات الكباتن بدون تسجيل خروج الأدمن من النظام.
+const captainApp = firebase.initializeApp(firebaseConfig, 'captainAccountCreator');
+const captainAuth = captainApp.auth();
 
 const CLOUDINARY_CLOUD_NAME = 'majzvjb2';
 const CLOUDINARY_UPLOAD_PRESET = 'mashwarak_preset';
@@ -649,11 +652,18 @@ async function addCaptain() {
   showLoading('جاري إنشاء حساب الكابتن...');
   try {
     if ((await getCaptains()).some(c => c.username === user)) { toast('اسم المستخدم موجود', 'error'); return; }
-    const oldUser = auth.currentUser; const userCred = await auth.createUserWithEmailAndPassword(user + FAKE_DOMAIN, pass); const car = (await getCars()).find(c => c.id === carId);
-    await addCaptainDB({ name, phone, username:user, password: pass, system, carId: carId || null, carPlate: car ? car.plate : '', route, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: todayStr() });
-    await auth.updateCurrentUser(oldUser); ['capName','capPhone','capUser','capPass','capCar','capRoute','capShift'].forEach(id => document.getElementById(id).value = ''); ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
-    toast('✅ تم إضافة الكابتن'); await renderAdmin();
-  } catch (e) { toast('خطأ: ' + e.message, 'error'); } finally { hideLoading(); }
+    // لا نستخدم auth الأساسي هنا؛ حتى تظل جلسة الأدمن مفتوحة.
+    const userCred = await captainAuth.createUserWithEmailAndPassword(user + FAKE_DOMAIN, pass);
+    const car = (await getCars()).find(c => c.id === carId);
+    await addCaptainDB({ name, phone, username:user, password: pass, system, carId: carId || null, carPlate: car ? car.plate : '', carModel: car ? car.model : '', carChassis: car ? (car.chassis || '') : '', route, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: todayStr() });
+    await captainAuth.signOut();
+    ['capName','capPhone','capUser','capPass','capCar','capRoute','capShift'].forEach(id => document.getElementById(id).value = ''); ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
+    toast('✅ تم إضافة الكابتن بنجاح'); await renderAdmin();
+  } catch (e) {
+    try { await captainAuth.signOut(); } catch (_) {}
+    const msg = e.code === 'auth/email-already-in-use' ? 'اسم المستخدم موجود بالفعل' : e.code === 'auth/invalid-email' ? 'اسم المستخدم غير صحيح' : e.code === 'auth/weak-password' ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : e.message;
+    toast('❌ لم تتم إضافة الكابتن: ' + msg, 'error');
+  } finally { hideLoading(); }
 }
 
 async function renderCaptainsTable() {
