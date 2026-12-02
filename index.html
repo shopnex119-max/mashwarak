@@ -58,15 +58,15 @@ let currentWorker = null;
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Tahoma,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
-:root{--bg:#f4f6f8;--card:#fff;--input:#fff;--text:#17202a;--muted:#667085;--strong:#344054;--gold:#eda400;--gold-dark:#c98200;--border:#d9dee5;--green:#16834b;--red:#c62828;--blue:#1d4ed8}
+:root{--bg:#f4f6f8;--card:#fff;--input:#fff;--text:#17202a;--muted:#667085;--strong:#344054;--gold:#eda400;--gold-dark:#c98200;--border:#d9dee5;--green:#d88d00;--red:#c62828;--blue:#1d4ed8}
 html,body{width:100%;min-height:100%;overflow-x:hidden}body{background:var(--bg);color:var(--text);padding:0;display:block}body::before{display:none}
 #loginScreen{background:#fff;padding:36px 28px;border-radius:18px;width:100%;max-width:430px;box-shadow:0 16px 40px #10182814;border:1px solid var(--border);text-align:center;margin:40px auto 0}.logo-img{width:150px;height:150px;object-fit:contain;margin:0 auto 12px;display:block}.logo-text{font-size:32px;font-weight:900;color:#c98200;margin-bottom:6px}.subtitle{color:var(--muted);font-size:14px;margin-bottom:24px}.input-wrap{position:relative;margin:12px 0}.input-wrap input{width:100%;padding:14px 45px 14px 14px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:15px}.input-wrap input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #eda40020}.input-wrap .icon{position:absolute;top:50%;right:14px;transform:translateY(-50%);font-size:16px;color:var(--gold)}
-.btn{width:100%;padding:13px;margin-top:12px;border:0;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-1px)}.btn-gold{background:linear-gradient(135deg,#f5b51b,#d88d00);color:#fff}.btn-danger{background:#d63636;color:#fff}.btn-outline{background:#fff;color:#b87800;border:1px solid var(--gold)}.btn-small{width:auto;padding:7px 11px;font-size:12px;margin:0;border-radius:8px}.btn-gps{background:#198754;color:#fff;font-size:14px}.btn-gps.gps-done{background:#e8f7ef;color:#16834b;border:1px solid #79c99b}.btn-success{background:#16834b;color:#fff}.btn-blue{background:#1d4ed8;color:#fff}.error-msg{color:#c62828;font-size:13px;margin-top:8px;min-height:18px}.secure-note{margin-top:22px;font-size:12px;color:var(--muted);padding-top:16px;border-top:1px solid var(--border)}.secure-note span{color:#b87800}
+.btn{width:100%;padding:13px;margin-top:12px;border:0;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-1px)}.btn-gold{background:linear-gradient(135deg,#f5b51b,#d88d00);color:#fff}.btn-danger{background:#d63636;color:#fff}.btn-outline{background:#fff;color:#b87800;border:1px solid var(--gold)}.btn-small{width:auto;padding:7px 11px;font-size:12px;margin:0;border-radius:8px}.btn-gps{background:#d88d00;color:#fff;font-size:14px}.btn-gps.gps-done{background:#fff4d6;color:#d88d00;border:1px solid #79c99b}.btn-success{background:#d88d00;color:#fff}.btn-blue{background:#1d4ed8;color:#fff}.error-msg{color:#c62828;font-size:13px;margin-top:8px;min-height:18px}.secure-note{margin-top:22px;font-size:12px;color:var(--muted);padding-top:16px;border-top:1px solid var(--border)}.secure-note span{color:#b87800}
 #dashboard{display:none;width:100%;max-width:none;min-height:100vh;background:var(--bg);padding:24px 28px;border:0;margin:0;direction:ltr}#dashboard>.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--border);border-radius:15px;padding:15px 20px;margin:0;direction:rtl;box-shadow:0 6px 18px #1018280b}.topbar .user-info{font-size:14px;color:var(--muted)}.topbar .user-info span{color:#b87800;font-weight:700}#dashboard h1{font-size:23px;color:#b87800;font-weight:900}
 .tabs{display:flex;gap:7px;margin:0;flex-wrap:wrap}.tab-btn{flex:1;min-width:90px;padding:11px 8px;background:transparent;color:#475467;border:1px solid transparent;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700}.tab-btn.active{background:linear-gradient(135deg,#f5b51b,#d88d00);color:#fff;border-color:#d88d00;box-shadow:0 5px 12px #eda4002e}.tab-content{display:none}.tab-content.active{display:block}.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}.stat-card{background:#fff;padding:18px 12px;border-radius:13px;border:1px solid var(--border);text-align:center;box-shadow:0 5px 16px #10182808}.stat-card .label{font-size:13px;color:var(--muted);margin-bottom:8px}.stat-card .value{font-size:23px;font-weight:900;color:#c98200}.stat-card.green .value{color:var(--green)}.stat-card.red .value{color:var(--red)}.stat-card.gold .value{color:#d88d00}
 .form-group{margin-bottom:14px}.form-group label{display:block;font-size:14px;color:var(--strong);margin-bottom:7px;font-weight:700}.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:14px;min-height:44px}.form-group input:focus,.form-group select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #eda40020}.form-group input[type=file]{padding:8px;color:#b87800}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.shift-picker,.system-picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}.shift-option,.system-option{padding:14px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--strong);text-align:center;cursor:pointer;font-weight:700;font-size:14px}.shift-option .emoji,.system-option .emoji{display:block;font-size:18px;margin-bottom:4px}.shift-option.selected,.system-option.selected{background:#f5b51b;color:#fff;border-color:#d88d00}
-.table-wrap{overflow-x:auto;border-radius:12px;margin-top:10px;border:1px solid var(--border);background:#fff}table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;min-width:500px}table th{background:#fff4d6;color:#b87800;padding:12px 9px;text-align:center;font-size:13px;border-bottom:1px solid #f0d58c}table td{padding:12px 9px;text-align:center;border-bottom:1px solid #eef0f3;color:var(--text)}.badge{display:inline-block;padding:4px 9px;border-radius:18px;font-size:11px;font-weight:700}.badge-fixed{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}.badge-third{background:#fff1df;color:#b65f00;border:1px solid #f2c28a}.badge-open{background:#e8f7ef;color:#16834b;border:1px solid #9ad8b5}.badge-closed{background:#f1f3f5;color:#667085;border:1px solid #d9dee5}.badge-pending{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}
-.section-title{color:#b87800;font-size:17px;margin:20px 0 12px;border-right:3px solid var(--gold);padding-right:10px;font-weight:800}.empty-msg{text-align:center;color:var(--muted);padding:24px;font-size:14px}.status-bar{display:flex;justify-content:space-between;align-items:center;background:#fffaf0;border:1px solid #f0d58c;border-radius:11px;padding:12px 14px;margin-bottom:14px;font-size:13px;flex-wrap:wrap;gap:7px}.status-bar .status-item{color:var(--strong)}.status-bar .status-item strong{color:#b87800}.loading-overlay{position:fixed;inset:0;background:#101828aa;z-index:99999;display:none;justify-content:center;align-items:center;flex-direction:column;gap:20px}.loading-overlay.active{display:flex}.loading-spinner{width:52px;height:52px;border:5px solid #f0d58c;border-top-color:#d88d00;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.loading-text{color:#f5b51b;font-size:16px;font-weight:700}.ocr-loading,.ocr-result{display:none}.realtime-badge{position:fixed;bottom:14px;right:14px;background:#16834b;color:#fff;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;z-index:9990;display:none}.realtime-badge.active{display:flex}
+.table-wrap{overflow-x:auto;border-radius:12px;margin-top:10px;border:1px solid var(--border);background:#fff}table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;min-width:500px}table th{background:#fff4d6;color:#b87800;padding:12px 9px;text-align:center;font-size:13px;border-bottom:1px solid #f0d58c}table td{padding:12px 9px;text-align:center;border-bottom:1px solid #eef0f3;color:var(--text)}.badge{display:inline-block;padding:4px 9px;border-radius:18px;font-size:11px;font-weight:700}.badge-fixed{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}.badge-third{background:#fff1df;color:#b87800;border:1px solid #f0d58c}.badge-open{background:#fff4d6;color:#d88d00;border:1px solid #f0d58c}.badge-closed{background:#f1f3f5;color:#667085;border:1px solid #d9dee5}.badge-pending{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}
+.section-title{color:#b87800;font-size:17px;margin:20px 0 12px;border-right:3px solid var(--gold);padding-right:10px;font-weight:800}.empty-msg{text-align:center;color:var(--muted);padding:24px;font-size:14px}.status-bar{display:flex;justify-content:space-between;align-items:center;background:#fffaf0;border:1px solid #f0d58c;border-radius:11px;padding:12px 14px;margin-bottom:14px;font-size:13px;flex-wrap:wrap;gap:7px}.status-bar .status-item{color:var(--strong)}.status-bar .status-item strong{color:#b87800}.loading-overlay{position:fixed;inset:0;background:#101828aa;z-index:99999;display:none;justify-content:center;align-items:center;flex-direction:column;gap:20px}.loading-overlay.active{display:flex}.loading-spinner{width:52px;height:52px;border:5px solid #f0d58c;border-top-color:#d88d00;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.loading-text{color:#f5b51b;font-size:16px;font-weight:700}.ocr-loading,.ocr-result{display:none}.realtime-badge{position:fixed;bottom:14px;right:14px;background:#d88d00;color:#fff;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;z-index:9990;display:none}.realtime-badge.active{display:flex}
 @media(min-width:901px){#dashboard:not([style*="display: none"]){display:grid!important;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:22px}#dashboard>#adminTabs,#dashboard>#captainTabs{grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:stretch;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px;gap:5px;direction:rtl;box-shadow:0 7px 20px #1018280b;height:max-content;position:sticky;top:24px}#dashboard>#adminTabs .tab-btn,#dashboard>#captainTabs .tab-btn{flex:none;width:100%;height:46px;text-align:right}#dashboard>.tab-content{grid-column:1;grid-row:2;min-width:0;direction:rtl}#dashboard>#captainTabs[style*="display: none"]{display:none!important}#dashboard>.tab-content.active{animation:none}}
 @media(max-width:900px){body{padding:7px}#dashboard:not([style*="display: none"]){display:block!important;padding:12px;direction:rtl}#dashboard>.topbar{margin-bottom:12px}.tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}.tab-btn{flex:0 0 auto;white-space:nowrap;font-size:13px}.stats-grid{grid-template-columns:repeat(2,1fr);gap:9px}.form-row,.form-row-3{grid-template-columns:1fr}.section-title{font-size:16px}.table-wrap{margin-top:8px}}
 
@@ -114,6 +114,10 @@ body{font-size:16px;line-height:1.55}
 .sidebar-action{width:100%;padding:10px 11px;margin:4px 0;border:1px solid #f0d58c;border-radius:10px;background:#fffaf0;color:#9a6700;font-size:13px;font-weight:700;text-align:right;cursor:pointer;transition:.2s}
 .sidebar-action:hover{background:#fff1c7;transform:translateY(-1px)}
 @media(max-width:900px){.sidebar-settings{margin-top:8px;padding-top:10px}.sidebar-settings-title{font-size:13px}.sidebar-action{width:auto;display:inline-block;margin:3px;padding:9px 10px;font-size:12px}}
+
+.extra-expense-input{background:#fff!important;color:#000!important;border:1px solid #d9dee5!important}
+.extra-expense-input::placeholder{color:#667085!important;opacity:1}
+.extra-expense-input:focus{background:#fff!important;color:#000!important;border-color:#eda400!important;box-shadow:0 0 0 3px rgba(255,193,7,.2)!important;outline:none}
 </style>
 </head>
 <body>
@@ -174,7 +178,7 @@ body{font-size:16px;line-height:1.55}
     <div class="stats-grid">
       <div class="stat-card gold"><div class="label">🔒 شيفت ثابت</div><div class="value" id="ovFixed">0</div></div>
       <div class="stat-card gold"><div class="label">⚖️ التلت والتلتين</div><div class="value" id="ovThird">0</div></div>
-      <div class="stat-card"><div class="label">🟢 شيفتات مفتوحة</div><div class="value" id="ovOpen">0</div></div>
+      <div class="stat-card"><div class="label">🟡 شيفتات مفتوحة</div><div class="value" id="ovOpen">0</div></div>
       <div class="stat-card red"><div class="label">💰 إجمالي المديونيات</div><div class="value" id="ovDebts">0</div></div>
     </div>
     <div class="section-title">آخر الشيفتات</div>
@@ -233,7 +237,7 @@ body{font-size:16px;line-height:1.55}
     <div class="form-row-3">
       <div class="form-group"><label>فلترة الكابتن</label><select id="filterCaptain" onchange="renderAllTransactions()"><option value="all">الكل</option></select></div>
       <div class="form-group"><label>فلترة النظام</label><select id="filterSystem" onchange="renderAllTransactions()"><option value="all">الكل</option><option value="fixed">🔒 ثابت</option><option value="third">⚖️ تلت</option></select></div>
-      <div class="form-group"><label>فلترة الحالة</label><select id="filterStatus" onchange="renderAllTransactions()"><option value="all">الكل</option><option value="open">🟢 مفتوح</option><option value="pending">🟡 معلق</option><option value="closed">🔴 مغلق</option></select></div>
+      <div class="form-group"><label>فلترة الحالة</label><select id="filterStatus" onchange="renderAllTransactions()"><option value="all">الكل</option><option value="open">🟡 مفتوح</option><option value="pending">🟡 معلق</option><option value="closed">🔴 مغلق</option></select></div>
     </div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>النظام</th><th>التاريخ</th><th>الإيراد</th><th>الصافي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="allTransTable"></tbody></table></div>
   </div>
@@ -350,11 +354,11 @@ body{font-size:16px;line-height:1.55}
         <div class="form-group"><label>موظفيين</label><input type="number" id="fsEmployees" value="0" oninput="calcFixed()"></div>
         <div class="form-row">
           <div class="form-group"><label>قيمة الشريحة</label><input type="number" id="fsTierValue" readonly style="background:rgba(255,193,7,0.1);"></div>
-          <div class="form-group"><label>إجمالي الإيراد</label><input type="number" id="fsRevenue" readonly style="background:rgba(0,230,118,0.1);color:#00E676;"></div>
+          <div class="form-group"><label>إجمالي الإيراد</label><input type="number" id="fsRevenue" readonly style="background:rgba(255,193,7,0.1);color:#FFC107;"></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>المبلغ المحول *</label><input type="number" id="fsTransferred" placeholder="1000" oninput="calcFixed()"></div>
-          <div class="form-group"><label>المتبقي (تلقائي)</label><input type="number" id="fsRemaining" readonly style="background:rgba(0,230,118,0.1);"></div>
+          <div class="form-group"><label>المتبقي (تلقائي)</label><input type="number" id="fsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
         </div>
         <div class="section-title">💸 مصروفات إضافية</div>
         <div class="form-row">
@@ -395,7 +399,7 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>إندرايفر</label><input type="number" id="tsIndriver" value="0" oninput="calcThird()"></div>
           <div class="form-group"><label>مشوار خارجي</label><input type="number" id="tsExternal" value="0" oninput="calcThird()"></div>
         </div>
-        <div class="form-group"><label>إجمالي الإيراد (تلقائي)</label><input type="number" id="tsTotalRevenue" readonly style="background:rgba(0,230,118,0.1);"></div>
+        <div class="form-group"><label>إجمالي الإيراد (تلقائي)</label><input type="number" id="tsTotalRevenue" readonly style="background:rgba(255,193,7,0.1);"></div>
         <div class="section-title">🚗 مشاوير إضافية</div>
         <div class="form-row-3">
           <div class="form-group"><label>سفر</label><input type="number" id="tsTravel" value="0" oninput="calcThird()"></div>
@@ -430,7 +434,7 @@ body{font-size:16px;line-height:1.55}
         <div class="section-title">💳 التحويل</div>
         <div class="form-row">
           <div class="form-group"><label>المبلغ المحول *</label><input type="number" id="tsTransferred" placeholder="1000" oninput="calcThird()"></div>
-          <div class="form-group"><label>المتبقي (تلقائي)</label><input type="number" id="tsRemaining" readonly style="background:rgba(0,230,118,0.1);"></div>
+          <div class="form-group"><label>المتبقي (تلقائي)</label><input type="number" id="tsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>طريقة التحويل</label><select id="tsTransferMethod" onchange="toggleTransferImg('ts')"><option value="">-- اختر --</option><option value="محفظة">محفظة</option><option value="انستاباي">انستاباي</option><option value="تحويل بنكي">تحويل بنكي</option><option value="كاش">كاش</option></select></div>
@@ -454,7 +458,7 @@ body{font-size:16px;line-height:1.55}
       <div class="stat-card green"><div class="label">إجمالي المسدد</div><div class="value" id="debtTotalPaid">0</div></div>
     </div>
     <div class="section-title">💳 تسديد مديونية</div>
-    <div style="background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.3);border-radius:14px;padding:14px;margin-bottom:16px;">
+    <div style="background:rgba(255,193,7,0.06);border:1px solid rgba(255,193,7,0.3);border-radius:14px;padding:14px;margin-bottom:16px;">
       <div class="form-row">
         <div class="form-group"><label>المبلغ المدفوع *</label><input type="number" id="payAmount" placeholder="300" oninput="validatePayAmount()"></div>
         <div class="form-group"><label>طريقة الدفع *</label><select id="payMethod"><option value="">-- اختر --</option><option value="محفظة">محفظة</option><option value="انستاباي">انستاباي</option><option value="تحويل بنكي">تحويل بنكي</option><option value="كاش">كاش</option></select></div>
@@ -489,11 +493,11 @@ body{font-size:16px;line-height:1.55}
     <div id="adminReviewControls" style="display:none;margin-top:20px;padding-top:20px;border-top:2px dashed rgba(255,193,7,0.3);">
       <div style="color:#FFC107;font-weight:bold;margin-bottom:12px;font-size:16px;">⚖️ إجراءات المراجعة:</div>
       <div style="background:rgba(255,255,255,0.05);padding:12px;border-radius:12px;margin-bottom:15px;">
-        <div class="form-group"><label style="color:#00E676;">تعديل الكيلوهات</label>
+        <div class="form-group"><label style="color:#FFC107;">تعديل الكيلوهات</label>
           <div class="form-row"><input type="number" id="editKmStart" placeholder="بداية"><input type="number" id="editKmEnd" placeholder="نهاية"></div>
         </div>
-        <div class="form-group"><label style="color:#00E676;">تعديل المبلغ المحول</label><input type="number" id="editTransferred" placeholder="المبلغ"></div>
-        <div class="form-group"><label style="color:#00E676;">المتبقي بعد التعديل</label><input type="number" id="editRemaining" readonly style="background:rgba(0,0,0,0.5);"></div>
+        <div class="form-group"><label style="color:#FFC107;">تعديل المبلغ المحول</label><input type="number" id="editTransferred" placeholder="المبلغ"></div>
+        <div class="form-group"><label style="color:#FFC107;">المتبقي بعد التعديل</label><input type="number" id="editRemaining" readonly style="background:rgba(0,0,0,0.5);"></div>
         <button class="btn btn-blue btn-small" onclick="saveAdminEdit()" style="width:100%;">💾 حفظ التعديلات</button>
       </div>
       <div style="display:flex;gap:10px;">
@@ -516,7 +520,7 @@ function nowFull() { const d = new Date(); const days = ['الأحد','الإث�
 function shiftName(s) { return s === 'morning' ? 'صباحي' : (s === 'evening' ? 'مسائي' : '-'); }
 function systemName(sys) { return sys === 'fixed' ? '🔒 شيفت ثابت' : (sys === 'third' ? '⚖️ التلت والتلتين' : '-'); }
 function systemBadge(sys) { return sys === 'fixed' ? '<span class="badge badge-fixed">🔒 ثابت</span>' : '<span class="badge badge-third">⚖️ تلت</span>'; }
-function statusBadge(st) { if (st === 'open') return '<span class="badge badge-open">🟢 مفتوح</span>'; if (st === 'pending') return '<span class="badge badge-pending">🟡 معلق</span>'; return '<span class="badge badge-closed">🔴 مغلق</span>'; }
+function statusBadge(st) { if (st === 'open') return '<span class="badge badge-open">🟡 مفتوح</span>'; if (st === 'pending') return '<span class="badge badge-pending">🟡 معلق</span>'; return '<span class="badge badge-closed">🔴 مغلق</span>'; }
 function toast(msg, type) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'show' + (type === 'error' ? ' error' : (type === 'warn' ? ' warn' : '')); setTimeout(() => { t.className = ''; }, 3500); }
 function showLoading(text) { document.getElementById('loadingText').textContent = text || 'جاري التحميل...'; document.getElementById('loadingOverlay').classList.add('active'); }
 function hideLoading() { document.getElementById('loadingOverlay').classList.remove('active'); }
@@ -634,7 +638,7 @@ async function renderOverview() {
   document.getElementById('ovFixed').textContent = fixedCount; document.getElementById('ovThird').textContent = thirdCount; document.getElementById('ovOpen').textContent = openCount; document.getElementById('ovDebts').textContent = Math.max(0, totalDebts);
   const tbody = document.getElementById('ovRecentTable'); tbody.innerHTML = ''; const recent = shifts.slice(0, 6);
   if (recent.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد عمليات</td></tr>'; return; }
-  recent.forEach(s => { const cap = captains.find(c => c.id === s.captainId); tbody.innerHTML += `<tr><td>${cap ? cap.name : 'محذوف'}</td><td>${systemBadge(s.system)}</td><td>${s.carPlate || '-'}</td><td style="color:#00E676;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue || 0) - (s.expense || 0)}</td><td>${statusBadge(s.status)}</td></tr>`; });
+  recent.forEach(s => { const cap = captains.find(c => c.id === s.captainId); tbody.innerHTML += `<tr><td>${cap ? cap.name : 'محذوف'}</td><td>${systemBadge(s.system)}</td><td>${s.carPlate || '-'}</td><td style="color:#FFC107;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue || 0) - (s.expense || 0)}</td><td>${statusBadge(s.status)}</td></tr>`; });
 }
 
 async function addCaptain() {
@@ -658,16 +662,36 @@ async function renderCaptainsTable() {
   for (const c of captains) {
     const shifts = (await getTransactions()).filter(t => t.captainId === c.id && t.status === 'closed');
     const rev = shifts.reduce((s, x) => s + (x.revenue || 0), 0), exp = shifts.reduce((s, x) => s + (x.expense || 0), 0), d = await captainDebtBalance(c.id);
-    tbody.innerHTML += `<tr><td>${c.name}</td><td>${c.username}</td><td>${systemBadge(c.system)}</td><td>${c.route || '-'}</td><td>${shiftName(c.defaultShift || c.shift)}</td><td>${c.carPlate || '-'}</td><td style="color:#00E676;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#00E676'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="editCaptain('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${c.id}')">حذف</button></td></tr>`;
+    tbody.innerHTML += `<tr><td>${c.name}</td><td>${c.username}</td><td>${systemBadge(c.system)}</td><td>${c.route || '-'}</td><td>${shiftName(c.defaultShift || c.shift)}</td><td>${c.carPlate || '-'}</td><td style="color:#FFC107;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="editCaptain('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${c.id}')">حذف</button></td></tr>`;
   }
 }
 
 async function deleteCaptain(id) { if (!confirm('حذف الكابتن وكل بياناته؟')) return; showLoading('جاري الحذف...'); try { await deleteCaptainFull(id); toast('🗑️ تم الحذف'); await renderAdmin(); } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); } }
 
 async function editCaptain(id) {
-  const c = (await getCaptains()).find(x => x.id === id); if (!c) return;
-  const n = prompt('الاسم:', c.name); if (n === null) return; const t1 = prompt('سعر الشريحة 1:', c.tiers?.t1 || 0); if (t1 === null) return; const t2 = prompt('سعر الشريحة 2:', c.tiers?.t2 || 0); if (t2 === null) return; const t3 = prompt('سعر الشريحة 3:', c.tiers?.t3 || 0); if (t3 === null) return;
-  showLoading('جاري التعديل...'); try { await updateCaptainDB(id, { name: n.trim() || c.name, tiers: { t1: parseFloat(t1)||0, t2: parseFloat(t2)||0, t3: parseFloat(t3)||0 } }); toast('✏️ تم التعديل'); await renderAdmin(); } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); }
+  const captains = await getCaptains(), c = captains.find(x => x.id === id); if (!c) return;
+  const cars = await getCars();
+  const n = prompt('اسم الكابتن:', c.name || ''); if (n === null) return;
+  const phone = prompt('رقم الهاتف:', c.phone || ''); if (phone === null) return;
+  const system = prompt('نظام الشغل (fixed للشيفت الثابت أو third للتلت والتلتين):', c.system || 'fixed'); if (system === null) return;
+  if (!['fixed','third'].includes(system.trim())) { toast('اكتب fixed أو third فقط', 'error'); return; }
+  const carText = cars.map((car, i) => `${i + 1}) ${car.plate} - ${car.model}${car.chassis ? ' - شاسيه: ' + car.chassis : ''}`).join('\n');
+  const carAnswer = prompt(`رقم السيارة المخصصة من القائمة، أو 0 لإلغاء التخصيص:
+${carText || 'لا توجد سيارات'}`, c.carId ? String(Math.max(1, cars.findIndex(x => x.id === c.carId) + 1)) : '0');
+  if (carAnswer === null) return;
+  const carIndex = parseInt(carAnswer, 10), car = carIndex > 0 ? cars[carIndex - 1] : null;
+  if (carIndex > cars.length) { toast('اختيار السيارة غير صحيح', 'error'); return; }
+  const route = prompt('طريق العمل الثابت:', c.route || ''); if (route === null) return;
+  const defaultShift = prompt('الوردية (morning صباحي / evening مسائي / فارغ بدون):', c.defaultShift || c.shift || ''); if (defaultShift === null) return;
+  if (defaultShift.trim() && !['morning','evening'].includes(defaultShift.trim())) { toast('اكتب morning أو evening فقط', 'error'); return; }
+  const t1 = prompt('سعر الشريحة 1:', c.tiers?.t1 || 0); if (t1 === null) return;
+  const t2 = prompt('سعر الشريحة 2:', c.tiers?.t2 || 0); if (t2 === null) return;
+  const t3 = prompt('سعر الشريحة 3:', c.tiers?.t3 || 0); if (t3 === null) return;
+  const data = { name: n.trim() || c.name, phone: phone.trim(), system: system.trim(), carId: car ? car.id : null, carPlate: car ? car.plate : '', carModel: car ? car.model : '', carChassis: car ? (car.chassis || '') : '', route: route.trim(), defaultShift: defaultShift.trim(), tiers: { t1: parseFloat(t1) || 0, t2: parseFloat(t2) || 0, t3: parseFloat(t3) || 0 } };
+  showLoading('جاري تحديث كل بيانات الكابتن...');
+  try { await updateCaptainDB(id, data); toast('✅ تم تعديل جميع بيانات الكابتن والسيارة المخصصة'); await renderAdmin(); }
+  catch (e) { toast('خطأ أثناء تعديل الكابتن: ' + e.message, 'error'); }
+  finally { hideLoading(); }
 }
 
 async function addCar() {
@@ -730,23 +754,23 @@ async function renderAllTransactions() {
   let shifts = await getTransactions(); if (filterCap !== 'all') shifts = shifts.filter(s => s.captainId === filterCap); if (filterSystem !== 'all') shifts = shifts.filter(s => s.system === filterSystem); if (filterStatus !== 'all') shifts = shifts.filter(s => s.status === filterStatus);
   const captains = await getCaptains(), tbody = document.getElementById('allTransTable'); tbody.innerHTML = '';
   if (shifts.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">لا توجد عمليات</td></tr>'; return; }
-  shifts.forEach(s => { const cap = captains.find(c => c.id === s.captainId); tbody.innerHTML += `<tr><td>${cap ? cap.name : 'محذوف'}</td><td>${systemBadge(s.system)}</td><td>${s.date || '-'}</td><td style="color:#00E676;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue||0) - (s.expense||0)}</td><td>${statusBadge(s.status)}</td><td><button class="btn btn-outline btn-small" onclick="showDetails('${s.id}')">${s.status === 'pending' ? '🔍 مراجعة' : 'عرض'}</button> <button class="btn btn-danger btn-small" onclick="deleteTrans('${s.id}')">حذف</button></td></tr>`; });
+  shifts.forEach(s => { const cap = captains.find(c => c.id === s.captainId); tbody.innerHTML += `<tr><td>${cap ? cap.name : 'محذوف'}</td><td>${systemBadge(s.system)}</td><td>${s.date || '-'}</td><td style="color:#FFC107;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue||0) - (s.expense||0)}</td><td>${statusBadge(s.status)}</td><td><button class="btn btn-outline btn-small" onclick="showDetails('${s.id}')">${s.status === 'pending' ? '🔍 مراجعة' : 'عرض'}</button> <button class="btn btn-danger btn-small" onclick="deleteTrans('${s.id}')">حذف</button></td></tr>`; });
 }
 
 async function deleteTrans(id) { if (!confirm('حذف الشيفت نهائياً؟')) return; showLoading('جاري الحذف...'); try { await deleteTransactionDB(id); toast('🗑️ تم الحذف'); await renderAdmin(); } finally { hideLoading(); } }
 
 async function renderDebtsAdmin() {
   const captains = await getCaptains(), tbody = document.getElementById('debtsAdminTable'); tbody.innerHTML = '';
-  for (const c of captains) { const d = await captainDebtBalance(c.id); tbody.innerHTML += `<tr><td>${c.name}</td><td style="color:#FFC107;">${d.totalAdd}</td><td style="color:#00E676;">${d.totalPaid}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#00E676'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="showCaptainDebts('${c.id}')">تفاصيل</button></td></tr>`; }
+  for (const c of captains) { const d = await captainDebtBalance(c.id); tbody.innerHTML += `<tr><td>${c.name}</td><td style="color:#FFC107;">${d.totalAdd}</td><td style="color:#FFC107;">${d.totalPaid}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="showCaptainDebts('${c.id}')">تفاصيل</button></td></tr>`; }
   const payTbody = document.getElementById('allPaymentsTable'); payTbody.innerHTML = '';
-  const payments = await getPayments(); payments.forEach(p => { const cap = captains.find(c => c.id === p.captainId); payTbody.innerHTML += `<tr><td>${cap?.name || 'محذوف'}</td><td>${p.date}</td><td style="color:#00E676;font-weight:bold;">${p.amount}</td><td>${p.method}</td><td>${p.note || '-'}</td></tr>`; });
+  const payments = await getPayments(); payments.forEach(p => { const cap = captains.find(c => c.id === p.captainId); payTbody.innerHTML += `<tr><td>${cap?.name || 'محذوف'}</td><td>${p.date}</td><td style="color:#FFC107;font-weight:bold;">${p.amount}</td><td>${p.method}</td><td>${p.note || '-'}</td></tr>`; });
 }
 
 async function showCaptainDebts(capId) { const cap = (await getCaptains()).find(c => c.id === capId), bal = await captainDebtBalance(capId); alert(`💰 مديونيات ${cap.name}\n\nالتراكم: ${bal.totalAdd} ج\nالمسدد: ${bal.totalPaid} ج\nالرصيد: ${bal.balance} ج`); }
 
 async function renderReports() {
   const tbody = document.getElementById('reportTable'); tbody.innerHTML = ''; const captains = await getCaptains();
-  for (const c of captains) { const shifts = (await getTransactions()).filter(t => t.captainId === c.id && t.status === 'closed'); const rev = shifts.reduce((s, x) => s + (x.revenue || 0), 0), exp = shifts.reduce((s, x) => s + (x.expense || 0), 0), d = await captainDebtBalance(c.id); tbody.innerHTML += `<tr><td>${c.name}</td><td>${systemBadge(c.system)}</td><td>${shifts.length}</td><td style="color:#00E676;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#00E676'};font-weight:bold;">${d.balance}</td></tr>`; }
+  for (const c of captains) { const shifts = (await getTransactions()).filter(t => t.captainId === c.id && t.status === 'closed'); const rev = shifts.reduce((s, x) => s + (x.revenue || 0), 0), exp = shifts.reduce((s, x) => s + (x.expense || 0), 0), d = await captainDebtBalance(c.id); tbody.innerHTML += `<tr><td>${c.name}</td><td>${systemBadge(c.system)}</td><td>${shifts.length}</td><td style="color:#FFC107;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td></tr>`; }
 }
 </script>
 <script>
@@ -1007,7 +1031,7 @@ function updateExtraExpense(prefix, index, field, value) { const list = prefix =
 function renderExtraExpenses(prefix) {
   const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses, container = document.getElementById(prefix + 'ExtraExpensesList'); if (!container) return;
   if (list.length === 0) { container.innerHTML = '<div style="color:#9E9E9E;font-size:12px;text-align:center;">لا توجد مصروفات إضافية</div>'; return; }
-  container.innerHTML = list.map((item, i) => `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;"><input type="text" value="${item.name}" placeholder="اسم المصروف" onchange="updateExtraExpense('${prefix}', ${i}, 'name', this.value)" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:rgba(20,20,20,0.9);color:#fff;font-size:12px;"><input type="number" value="${item.amount}" placeholder="0" onchange="updateExtraExpense('${prefix}', ${i}, 'amount', this.value)" style="width:80px;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:rgba(20,20,20,0.9);color:#fff;font-size:12px;"><button type="button" onclick="removeExtraExpense('${prefix}', ${i})" style="background:#EF5350;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;">🗑️</button></div>`).join('');
+  container.innerHTML = list.map((item, i) => `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;"><input class="extra-expense-input" type="text" value="${item.name}" placeholder="اسم المصروف" onchange="updateExtraExpense('${prefix}', ${i}, 'name', this.value)" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><input class="extra-expense-input" type="number" value="${item.amount}" placeholder="0" onchange="updateExtraExpense('${prefix}', ${i}, 'amount', this.value)" style="width:80px;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><button type="button" onclick="removeExtraExpense('${prefix}', ${i})" style="background:#EF5350;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;">🗑️</button></div>`).join('');
 }
 function getExtraExpensesTotal(prefix) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; const manual = list.reduce((s, e) => s + (e.amount || 0), 0), fuel = parseFloat(document.getElementById(prefix + 'ExtraFuel')?.value) || 0, gas = parseFloat(document.getElementById(prefix + 'ExtraGas')?.value) || 0; return { manual, fuel, gas, total: manual + fuel + gas, list }; }
 function toggleTransferImg(prefix) { const m = document.getElementById(prefix + 'TransferMethod'), b = document.getElementById(prefix + 'TransferImgBox'), i = document.getElementById(prefix + 'TransferImg'); if (!m || !b) return; if (m.value === 'كاش') { b.style.display = 'none'; if (i) i.value = ''; } else b.style.display = 'block'; }
@@ -1094,10 +1118,10 @@ async function renderMyHome() {
   
   const cap = (await getCaptains()).find(c => c.id === currentUser.id); 
   document.getElementById('mySystem').textContent = cap ? systemName(cap.system) : '-'; 
-  document.getElementById('myCar').textContent = cap ? (cap.carPlate || '-') : '-';
+  document.getElementById('myCar').textContent = cap ? `${cap.carPlate || '-'}${cap.carChassis ? ' - شاسيه: ' + cap.carChassis : ''}` : '-';
   
   const openShift = allTrans.find(t => t.captainId === currentUser.id && t.status === 'open'), pendingShift = allTrans.find(t => t.captainId === currentUser.id && t.status === 'pending'); 
-  let sT = '🔴 مغلق'; if (openShift) sT = '🟢 مفتوح'; if (pendingShift) sT = '🟡 معلق'; 
+  let sT = '🔴 مغلق'; if (openShift) sT = '🟡 مفتوح'; if (pendingShift) sT = '🟡 معلق'; 
   document.getElementById('myShiftStatus').textContent = sT; 
   document.getElementById('myLastShift').textContent = shifts.length > 0 ? shifts[shifts.length - 1].date : '-';
   document.getElementById('myDebtTotal').textContent = (await captainDebtBalance(currentUser.id)).balance;
@@ -1105,13 +1129,13 @@ async function renderMyHome() {
   const tbody = document.getElementById('myRecentTable'); tbody.innerHTML = ''; 
   const recent = allTrans.filter(t => t.captainId === currentUser.id).slice(0, 5); 
   if (recent.length === 0) { tbody.innerHTML = '<tr><td colspan="5" class="empty-msg">لا توجد شيفتات</td></tr>'; return; }
-  recent.forEach(s => { tbody.innerHTML += `<tr><td>${s.date}</td><td>${systemBadge(s.system)}</td><td style="color:#00E676;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue||0) - (s.expense||0)}</td><td>${statusBadge(s.status)}</td></tr>`; });
+  recent.forEach(s => { tbody.innerHTML += `<tr><td>${s.date}</td><td>${systemBadge(s.system)}</td><td style="color:#FFC107;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue||0) - (s.expense||0)}</td><td>${statusBadge(s.status)}</td></tr>`; });
 }
 
 async function renderMyTransactions() {
   const shifts = (await getTransactions()).filter(t => t.captainId === currentUser.id), tbody = document.getElementById('myAllTable'); tbody.innerHTML = ''; 
   if (shifts.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">لا توجد شيفتات</td></tr>'; return; }
-  shifts.forEach(s => { tbody.innerHTML += `<tr><td>${s.date}</td><td>${systemBadge(s.system)}</td><td>${s.carPlate || '-'}</td><td style="color:#00E676;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue||0) - (s.expense||0)}</td><td>${statusBadge(s.status)}</td><td><button class="btn btn-outline btn-small" onclick="showDetails('${s.id}')">عرض</button></td></tr>`; });
+  shifts.forEach(s => { tbody.innerHTML += `<tr><td>${s.date}</td><td>${systemBadge(s.system)}</td><td>${s.carPlate || '-'}</td><td style="color:#FFC107;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue||0) - (s.expense||0)}</td><td>${statusBadge(s.status)}</td><td><button class="btn btn-outline btn-small" onclick="showDetails('${s.id}')">عرض</button></td></tr>`; });
 }
 
 async function renderMyDebts() {
@@ -1121,15 +1145,15 @@ async function renderMyDebts() {
   document.getElementById('debtTotalPaid').textContent = bal.totalPaid;
   
   const payTbody = document.getElementById('paymentsTable'); payTbody.innerHTML = ''; 
-  (await getPayments()).filter(p => p.captainId === currentUser.id).forEach(p => { payTbody.innerHTML += `<tr><td>${p.date}</td><td style="color:#00E676;font-weight:bold;">${p.amount}</td><td>${p.method}</td><td>${p.note || '-'}</td><td>${p.img ? `<img src="${p.img}" style="width:40px;height:40px;border-radius:6px;" onclick="window.open('${p.img}')">` : '-'}</td></tr>`; });
+  (await getPayments()).filter(p => p.captainId === currentUser.id).forEach(p => { payTbody.innerHTML += `<tr><td>${p.date}</td><td style="color:#FFC107;font-weight:bold;">${p.amount}</td><td>${p.method}</td><td>${p.note || '-'}</td><td>${p.img ? `<img src="${p.img}" style="width:40px;height:40px;border-radius:6px;" onclick="window.open('${p.img}')">` : '-'}</td></tr>`; });
   
   const debtTbody = document.getElementById('debtsTable'); debtTbody.innerHTML = ''; 
   (await getDebts()).filter(d => d.captainId === currentUser.id).forEach(d => { debtTbody.innerHTML += `<tr><td>${d.date}</td><td>${systemBadge(d.system)}</td><td style="color:#EF5350;font-weight:bold;">+${d.amount}</td><td style="color:#FFC107;">${d.balanceAfter}</td></tr>`; });
   updatePayHint();
 }
 
-async function updatePayHint() { const bal = (await captainDebtBalance(currentUser.id)).balance, hint = document.getElementById('payHint'); if (bal <= 0) hint.innerHTML = '<span style="color:#00E676;">✅ لا يوجد مديونية</span>'; else hint.innerHTML = `💰 المديونية: <strong style="color:#EF5350;">${bal} ج</strong>`; }
-async function validatePayAmount() { const bal = (await captainDebtBalance(currentUser.id)).balance, amount = parseFloat(document.getElementById('payAmount').value) || 0, hint = document.getElementById('payHint'); if (amount > bal) hint.innerHTML = `<span style="color:#EF5350;">❌ أكبر من المديونية (${bal})</span>`; else if (amount > 0) hint.innerHTML = `<span style="color:#00E676;">✅ صحيح</span>`; else updatePayHint(); }
+async function updatePayHint() { const bal = (await captainDebtBalance(currentUser.id)).balance, hint = document.getElementById('payHint'); if (bal <= 0) hint.innerHTML = '<span style="color:#FFC107;">✅ لا يوجد مديونية</span>'; else hint.innerHTML = `💰 المديونية: <strong style="color:#EF5350;">${bal} ج</strong>`; }
+async function validatePayAmount() { const bal = (await captainDebtBalance(currentUser.id)).balance, amount = parseFloat(document.getElementById('payAmount').value) || 0, hint = document.getElementById('payHint'); if (amount > bal) hint.innerHTML = `<span style="color:#EF5350;">❌ أكبر من المديونية (${bal})</span>`; else if (amount > 0) hint.innerHTML = `<span style="color:#FFC107;">✅ صحيح</span>`; else updatePayHint(); }
 
 async function submitPayment() {
   const amount = parseFloat(document.getElementById('payAmount').value) || 0, method = document.getElementById('payMethod').value, note = document.getElementById('payNote').value.trim(), imgFile = document.getElementById('payImg').files[0], bal = (await captainDebtBalance(currentUser.id)).balance;
@@ -1163,7 +1187,7 @@ async function showDetails(id) {
     <div><strong style="color:#FFC107;">الوردية:</strong> ${shiftName(s.shift)}</div>
     <div><strong style="color:#FFC107;">الحالة:</strong> ${statusBadge(s.status)}</div>
     <hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;">
-    <div><strong style="color:#00E676;">الإيراد:</strong> ${s.revenue || 0} ج</div>
+    <div><strong style="color:#FFC107;">الإيراد:</strong> ${s.revenue || 0} ج</div>
     <div><strong style="color:#EF5350;">المصروف:</strong> ${s.expense || 0} ج</div>
     <div><strong style="color:#FFC107;">الصافي:</strong> ${(s.revenue||0) - (s.expense||0)} ج</div>
     <div><strong style="color:#FFC107;">المحول:</strong> ${s.transferred || 0} ج</div>
@@ -1189,10 +1213,10 @@ async function showDetails(id) {
   const endImg = s.endOdometerImg || '';
   const transferImg = s.transferImg || '';
   const renderReviewImage = (label, url, value, accent) => url
-    ? `<div style="background:rgba(255,255,255,0.04);border:1px solid ${accent};border-radius:14px;padding:10px;text-align:center;"><div style="color:#FFC107;font-size:13px;font-weight:bold;margin-bottom:8px;">${label}</div><div style="color:#BDBDBD;font-size:12px;margin-bottom:8px;">القراءة المسجلة: <strong style="color:#00E676;font-size:16px;">${value || 0}</strong></div><img src="${url}" alt="${label}" loading="lazy" style="display:block;width:100%;max-width:360px;max-height:260px;object-fit:contain;margin:auto;border-radius:10px;background:#000;border:1px solid ${accent};cursor:zoom-in;" onclick="window.open(this.src,'_blank')"><button type="button" onclick="window.open('${url}','_blank')" style="margin-top:8px;background:#2196F3;color:white;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;">🔍 فتح الصورة بالحجم الكامل</button></div>`
+    ? `<div style="background:rgba(255,255,255,0.04);border:1px solid ${accent};border-radius:14px;padding:10px;text-align:center;"><div style="color:#FFC107;font-size:13px;font-weight:bold;margin-bottom:8px;">${label}</div><div style="color:#BDBDBD;font-size:12px;margin-bottom:8px;">القراءة المسجلة: <strong style="color:#FFC107;font-size:16px;">${value || 0}</strong></div><img src="${url}" alt="${label}" loading="lazy" style="display:block;width:100%;max-width:360px;max-height:260px;object-fit:contain;margin:auto;border-radius:10px;background:#000;border:1px solid ${accent};cursor:zoom-in;" onclick="window.open(this.src,'_blank')"><button type="button" onclick="window.open('${url}','_blank')" style="margin-top:8px;background:#2196F3;color:white;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;">🔍 فتح الصورة بالحجم الكامل</button></div>`
     : `<div style="background:rgba(239,83,80,0.08);border:1px dashed rgba(239,83,80,0.55);border-radius:14px;padding:18px;text-align:center;color:#EF5350;"><div style="font-weight:bold;margin-bottom:6px;">${label}</div><div style="font-size:12px;">لم يتم حفظ صورة العداد</div></div>`;
   
-  const meterImagesHtml = `<hr style="border-color:rgba(255,193,7,0.35);margin:16px 0 10px;"><div style="color:#FFC107;font-weight:bold;font-size:15px;margin-bottom:10px;">📷 صور العداد للمراجعة</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">${renderReviewImage('📸 عداد البداية', startImg, s.startOdometer, 'rgba(0,230,118,0.55)')}${renderReviewImage('📸 عداد النهاية', endImg, s.kmEnd, 'rgba(33,150,243,0.65)')}</div>`;
+  const meterImagesHtml = `<hr style="border-color:rgba(255,193,7,0.35);margin:16px 0 10px;"><div style="color:#FFC107;font-weight:bold;font-size:15px;margin-bottom:10px;">📷 صور العداد للمراجعة</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">${renderReviewImage('📸 عداد البداية', startImg, s.startOdometer, 'rgba(255,193,7,0.55)')}${renderReviewImage('📸 عداد النهاية', endImg, s.kmEnd, 'rgba(33,150,243,0.65)')}</div>`;
   html += meterImagesHtml;
   if (transferImg) html += `<div style="margin-top:12px;">${renderReviewImage('📄 صورة التحويل', transferImg, s.transferred, 'rgba(255,193,7,0.4)')}</div>`;
   
