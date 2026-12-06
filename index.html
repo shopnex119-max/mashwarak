@@ -214,7 +214,10 @@ body{font-size:16px;line-height:1.55}
         <div class="form-group"><label>الشريحة 3</label><input type="number" id="capTier3" value="0"></div>
       </div>
     </div>
-    <button class="btn btn-gold" onclick="addCaptain()">➕ إضافة الكابتن</button>
+    <div class="form-row" style="margin-top:8px;">
+      <button class="btn btn-gold" onclick="addCaptain()">➕ إضافة الكابتن</button>
+      <button class="btn btn-danger" type="button" onclick="resetAllCaptains()">🗑️ تصفير الكباتن فقط</button>
+    </div>
     <div class="section-title">قائمة الكباتن</div>
     <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>اليوزر</th><th>النظام</th><th>طريق العمل</th><th>الوردية</th><th>السيارة</th><th>إيرادات</th><th>مصروفات</th><th>الصافي</th><th>مديونية</th><th>إجراءات</th></tr></thead><tbody id="captainsTable"></tbody></table></div>
   </div>
@@ -230,7 +233,10 @@ body{font-size:16px;line-height:1.55}
       <div class="form-group"><label>النوع</label><select id="carType"><option value="سيدان">🚗 سيدان</option><option value="SUV">🚙 SUV</option><option value="ميكروباص">🚐 ميكروباص</option></select></div>
       <div class="form-group"><label>اللون</label><input type="text" id="carColor" placeholder="أبيض"></div>
     </div>
-    <button class="btn btn-gold" onclick="addCar()">➕ إضافة السيارة</button>
+    <div class="form-row" style="margin-top:8px;">
+      <button class="btn btn-gold" onclick="addCar()">➕ إضافة السيارة</button>
+      <button class="btn btn-danger" type="button" onclick="resetAllCars()">🗑️ تصفير السيارات فقط</button>
+    </div>
     <div class="section-title">قائمة السيارات</div>
     <div class="table-wrap"><table><thead><tr><th>اللوحة</th><th>رقم الشاسيه</th><th>الموديل</th><th>النوع</th><th>اللون</th><th>إجراءات</th></tr></thead><tbody id="carsTable"></tbody></table></div>
   </div>
@@ -672,7 +678,8 @@ async function addCaptain() {
   showLoading('جاري إنشاء وحفظ حساب الكابتن...');
   let secondarySignedIn = false;
   try {
-    if ((await getCaptains()).some(c => c.username === user)) { toast('هذا اليوزر مسجل بالفعل في قائمة الكباتن', 'error'); return; }
+    const existingCaptains = await getCaptains();
+    const existingCaptain = existingCaptains.find(c => String(c.username || '').trim().toLowerCase() === user.toLowerCase());
     const email = user + FAKE_DOMAIN;
     let userCred;
     try {
@@ -685,22 +692,27 @@ async function addCaptain() {
       secondarySignedIn = true;
     }
     const car = (await getCars()).find(c => c.id === carId);
-    const captainData = { name, phone, username:user, password: pass, system, carId: carId || null, carPlate: car ? car.plate : '', carModel: car ? car.model : '', carChassis: car ? (car.chassis || '') : '', route, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: todayStr() };
-    const newCaptainId = await addCaptainDB(captainData);
-    // تأكيد أن السجل أصبح قابلًا للقراءة قبل إظهار رسالة النجاح.
-    const savedCaptain = (await getCaptains()).find(c => c.id === newCaptainId);
-    if (!savedCaptain) throw new Error('تم إنشاء الحساب لكن لم يظهر سجل الكابتن في Firestore');
+    const captainData = { name, phone, username: existingCaptain ? existingCaptain.username : user, password: existingCaptain ? (existingCaptain.password || pass) : pass, system, carId: carId || null, carPlate: car ? car.plate : '', carModel: car ? car.model : '', carChassis: car ? (car.chassis || '') : '', route, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: existingCaptain ? (existingCaptain.createdAt || todayStr()) : todayStr() };
+    let savedCaptainId;
+    if (existingCaptain) {
+      // سجل قديم موجود لكنه لم يكن ظاهرًا؛ نعيد تحديثه وإظهاره بدل رفض العملية.
+      await updateCaptainDB(existingCaptain.id, captainData);
+      savedCaptainId = existingCaptain.id;
+    } else {
+      savedCaptainId = await addCaptainDB(captainData);
+    }
+    const savedCaptain = (await getCaptains()).find(c => c.id === savedCaptainId);
+    if (!savedCaptain) throw new Error('تم الحفظ لكن لم يظهر سجل الكابتن في Firestore');
     await captainAuth.signOut(); secondarySignedIn = false;
     ['capName','capPhone','capUser','capPass','capCar','capRoute','capShift'].forEach(id => document.getElementById(id).value = '');
     ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
-    // تحديث القائمة نفسها أولًا، ثم بقية أقسام لوحة الإدارة بشكل مستقل.
     await renderCaptainsTable();
-    toast('✅ تم إضافة الكابتن وظهر في قائمة الكباتن');
+    toast(existingCaptain ? '✅ تم استعادة وتحديث الكابتن في القائمة' : '✅ تم إضافة الكابتن وظهر في قائمة الكباتن');
     await renderAdmin();
   } catch (e) {
     if (secondarySignedIn) { try { await captainAuth.signOut(); } catch (_) {} }
     console.error('addCaptain failed:', e);
-    const msg = e.code === 'auth/email-already-in-use' ? 'الحساب موجود، وكلمة المرور المدخلة ليست كلمة الحساب السابقة' : e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' ? 'الحساب موجود لكن كلمة المرور غير صحيحة' : e.code === 'auth/invalid-email' ? 'اسم المستخدم غير صحيح' : e.code === 'auth/weak-password' ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : e.code === 'permission-denied' ? 'صلاحيات Firestore لا تسمح بالحفظ' : e.message;
+    const msg = e.code === 'auth/email-already-in-use' ? 'حساب الدخول موجود بالفعل؛ استخدم كلمة مروره القديمة لاستعادته أو احذف الحساب القديم من Firebase Authentication' : e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' ? 'الحساب موجود لكن كلمة المرور غير صحيحة' : e.code === 'auth/invalid-email' ? 'اسم المستخدم غير صحيح' : e.code === 'auth/weak-password' ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : e.code === 'permission-denied' ? 'صلاحيات Firestore لا تسمح بالحفظ' : e.message;
     toast('❌ لم تتم إضافة الكابتن: ' + msg, 'error');
     alert('لم تتم إضافة الكابتن\n\n' + msg);
   } finally { hideLoading(); }
@@ -757,6 +769,41 @@ ${carText || 'لا توجد سيارات'}`, c.carId ? String(Math.max(1, cars.f
   showLoading('جاري تحديث كل بيانات الكابتن...');
   try { await updateCaptainDB(id, data); toast('✅ تم تعديل جميع بيانات الكابتن والسيارة المخصصة'); await renderAdmin(); }
   catch (e) { toast('خطأ أثناء تعديل الكابتن: ' + e.message, 'error'); }
+  finally { hideLoading(); }
+}
+
+async function resetAllCaptains() {
+  if (!currentUser || currentUser.role !== 'admin') { toast('هذه العملية للأدمن فقط', 'error'); return; }
+  const captains = await getCaptains();
+  if (!captains.length) { toast('لا توجد كباتن للتصفير', 'warn'); return; }
+  if (!confirm(`تحذير: سيتم حذف ${captains.length} كابتن وكل شيفتاتهم ومديونياتهم ومدفوعاتهم وحسابات دخولهم. السيارات والأدمن لن يتم حذفهم. هل تريد المتابعة؟`)) return;
+  if (!confirm('تأكيد نهائي: لا يمكن التراجع عن تصفير الكباتن. هل أنت متأكد؟')) return;
+  showLoading('جاري تصفير الكباتن وبياناتهم...');
+  let authFailed = 0;
+  try {
+    for (const cap of captains) { const authDeleted = await deleteCaptainFull(cap.id); if (!authDeleted) authFailed++; }
+    await renderAdmin();
+    toast(authFailed ? `تم حذف البيانات، وتعذر حذف ${authFailed} حساب دخول قديم` : '✅ تم تصفير الكباتن بالكامل');
+  } catch (e) { console.error(e); toast('خطأ أثناء تصفير الكباتن: ' + e.message, 'error'); }
+  finally { hideLoading(); }
+}
+
+async function resetAllCars() {
+  if (!currentUser || currentUser.role !== 'admin') { toast('هذه العملية للأدمن فقط', 'error'); return; }
+  const cars = await getCars();
+  if (!cars.length) { toast('لا توجد سيارات للتصفير', 'warn'); return; }
+  if (!confirm(`سيتم حذف ${cars.length} سيارة فقط. لن يتم حذف الكباتن أو الشيفتات أو المديونيات. هل تريد المتابعة؟`)) return;
+  if (!confirm('تأكيد نهائي: سيتم فك ربط السيارات من الكباتن وحذفها نهائيًا. هل أنت متأكد؟')) return;
+  showLoading('جاري تصفير السيارات...');
+  try {
+    for (const car of cars) await deleteCarDB(car.id);
+    const captains = await getCaptains();
+    for (const cap of captains.filter(c => c.carId && cars.some(car => car.id === c.carId))) {
+      await updateCaptainDB(cap.id, { carId: null, carPlate: '', carModel: '', carChassis: '' });
+    }
+    await renderAdmin();
+    toast('✅ تم تصفير السيارات وفك ربطها من الكباتن');
+  } catch (e) { console.error(e); toast('خطأ أثناء تصفير السيارات: ' + e.message, 'error'); }
   finally { hideLoading(); }
 }
 
