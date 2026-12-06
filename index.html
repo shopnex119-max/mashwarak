@@ -630,7 +630,10 @@ async function switchTab(tabId, btn) {
 /* ============================================================
    7. وظائف الأدمن
    ============================================================ */
-async function renderAdmin() { try { await renderOverview(); await renderCaptainsTable(); await renderCarsTable(); await renderAllTransactions(); await renderReports(); await renderDebtsAdmin(); await fillCaptainFilter(); await fillCarDropdowns(); } catch (e) {} }
+async function renderAdmin() {
+  const tasks = [renderOverview, renderCaptainsTable, renderCarsTable, renderAllTransactions, renderReports, renderDebtsAdmin, fillCaptainFilter, fillCarDropdowns];
+  for (const task of tasks) { try { await task(); } catch (e) { console.error('خطأ في تحديث قسم الإدارة:', task.name, e); } }
+}
 
 async function renderOverview() {
   const shifts = await getTransactions(), captains = await getCaptains();
@@ -647,32 +650,59 @@ async function renderOverview() {
 async function addCaptain() {
   const name = document.getElementById('capName').value.trim(), phone = document.getElementById('capPhone').value.trim(), user = document.getElementById('capUser').value.trim(), pass = document.getElementById('capPass').value.trim(), system = document.getElementById('capSystem').value, carId = document.getElementById('capCar').value, route = document.getElementById('capRoute').value.trim(), defaultShift = document.getElementById('capShift').value;
   const tier1 = parseFloat(document.getElementById('capTier1').value) || 0, tier2 = parseFloat(document.getElementById('capTier2').value) || 0, tier3 = parseFloat(document.getElementById('capTier3').value) || 0;
-  if (!name || !user || !pass || pass.length < 6) { toast('أكمل البيانات (كلمة المرور 6 أحرف)', 'error'); return; }
-  if (!/^[a-zA-Z0-9_]+$/.test(user)) { toast('اليوزر إنجليزي وأرقام فقط', 'error'); return; }
-  showLoading('جاري إنشاء حساب الكابتن...');
+  if (!name || !user || !pass || pass.length < 6) { toast('أكمل الاسم واليوزر وكلمة المرور (6 أحرف على الأقل)', 'error'); return; }
+  if (!/^[a-zA-Z0-9_]+$/.test(user)) { toast('اليوزر إنجليزي وأرقام و _ فقط', 'error'); return; }
+  showLoading('جاري إنشاء وحفظ حساب الكابتن...');
+  let secondarySignedIn = false;
   try {
-    if ((await getCaptains()).some(c => c.username === user)) { toast('اسم المستخدم موجود', 'error'); return; }
-    // لا نستخدم auth الأساسي هنا؛ حتى تظل جلسة الأدمن مفتوحة.
-    const userCred = await captainAuth.createUserWithEmailAndPassword(user + FAKE_DOMAIN, pass);
+    if ((await getCaptains()).some(c => c.username === user)) { toast('هذا اليوزر مسجل بالفعل في قائمة الكباتن', 'error'); return; }
+    const email = user + FAKE_DOMAIN;
+    let userCred;
+    try {
+      userCred = await captainAuth.createUserWithEmailAndPassword(email, pass);
+      secondarySignedIn = true;
+    } catch (createError) {
+      // إذا كانت محاولة قديمة أنشأت حساب Firebase فقط، نستعيده ونكمل حفظ بياناته.
+      if (createError.code !== 'auth/email-already-in-use') throw createError;
+      userCred = await captainAuth.signInWithEmailAndPassword(email, pass);
+      secondarySignedIn = true;
+    }
     const car = (await getCars()).find(c => c.id === carId);
-    await addCaptainDB({ name, phone, username:user, password: pass, system, carId: carId || null, carPlate: car ? car.plate : '', carModel: car ? car.model : '', carChassis: car ? (car.chassis || '') : '', route, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: todayStr() });
-    await captainAuth.signOut();
-    ['capName','capPhone','capUser','capPass','capCar','capRoute','capShift'].forEach(id => document.getElementById(id).value = ''); ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
-    toast('✅ تم إضافة الكابتن بنجاح'); await renderAdmin();
+    const captainData = { name, phone, username:user, password: pass, system, carId: carId || null, carPlate: car ? car.plate : '', carModel: car ? car.model : '', carChassis: car ? (car.chassis || '') : '', route, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, authUid: userCred.user.uid, createdAt: todayStr() };
+    const newCaptainId = await addCaptainDB(captainData);
+    // تأكيد أن السجل أصبح قابلًا للقراءة قبل إظهار رسالة النجاح.
+    const savedCaptain = (await getCaptains()).find(c => c.id === newCaptainId);
+    if (!savedCaptain) throw new Error('تم إنشاء الحساب لكن لم يظهر سجل الكابتن في Firestore');
+    await captainAuth.signOut(); secondarySignedIn = false;
+    ['capName','capPhone','capUser','capPass','capCar','capRoute','capShift'].forEach(id => document.getElementById(id).value = '');
+    ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
+    // تحديث القائمة نفسها أولًا، ثم بقية أقسام لوحة الإدارة بشكل مستقل.
+    await renderCaptainsTable();
+    toast('✅ تم إضافة الكابتن وظهر في قائمة الكباتن');
+    await renderAdmin();
   } catch (e) {
-    try { await captainAuth.signOut(); } catch (_) {}
-    const msg = e.code === 'auth/email-already-in-use' ? 'اسم المستخدم موجود بالفعل' : e.code === 'auth/invalid-email' ? 'اسم المستخدم غير صحيح' : e.code === 'auth/weak-password' ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : e.message;
+    if (secondarySignedIn) { try { await captainAuth.signOut(); } catch (_) {} }
+    console.error('addCaptain failed:', e);
+    const msg = e.code === 'auth/email-already-in-use' ? 'الحساب موجود، وكلمة المرور المدخلة ليست كلمة الحساب السابقة' : e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' ? 'الحساب موجود لكن كلمة المرور غير صحيحة' : e.code === 'auth/invalid-email' ? 'اسم المستخدم غير صحيح' : e.code === 'auth/weak-password' ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : e.code === 'permission-denied' ? 'صلاحيات Firestore لا تسمح بالحفظ' : e.message;
     toast('❌ لم تتم إضافة الكابتن: ' + msg, 'error');
+    alert('لم تتم إضافة الكابتن\n\n' + msg);
   } finally { hideLoading(); }
 }
 
 async function renderCaptainsTable() {
-  const captains = await getCaptains(), tbody = document.getElementById('captainsTable'); tbody.innerHTML = '';
+  const captains = await getCaptains(), tbody = document.getElementById('captainsTable');
+  if (!tbody) return;
+  tbody.innerHTML = '';
   if (captains.length === 0) { tbody.innerHTML = '<tr><td colspan="11" class="empty-msg">لا يوجد كباتن</td></tr>'; return; }
+  let allShifts = [];
+  try { allShifts = await getTransactions(); } catch (e) { console.error('تعذر قراءة الشيفتات أثناء عرض الكباتن:', e); }
   for (const c of captains) {
-    const shifts = (await getTransactions()).filter(t => t.captainId === c.id && t.status === 'closed');
-    const rev = shifts.reduce((s, x) => s + (x.revenue || 0), 0), exp = shifts.reduce((s, x) => s + (x.expense || 0), 0), d = await captainDebtBalance(c.id);
-    tbody.innerHTML += `<tr><td>${c.name}</td><td>${c.username}</td><td>${systemBadge(c.system)}</td><td>${c.route || '-'}</td><td>${shiftName(c.defaultShift || c.shift)}</td><td>${c.carPlate || '-'}</td><td style="color:#FFC107;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="editCaptain('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${c.id}')">حذف</button></td></tr>`;
+    try {
+      const shifts = allShifts.filter(t => t.captainId === c.id && t.status === 'closed');
+      const rev = shifts.reduce((sum, x) => sum + (x.revenue || 0), 0), exp = shifts.reduce((sum, x) => sum + (x.expense || 0), 0);
+      let d = { balance: 0 }; try { d = await captainDebtBalance(c.id); } catch (e) { console.error('تعذر قراءة مديونية الكابتن:', c.id, e); }
+      tbody.innerHTML += `<tr><td>${c.name || '-'}</td><td>${c.username || '-'}</td><td>${systemBadge(c.system)}</td><td>${c.route || '-'}</td><td>${shiftName(c.defaultShift || c.shift)}</td><td>${c.carPlate || '-'}</td><td style="color:#FFC107;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="editCaptain('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${c.id}')">حذف</button></td></tr>`;
+    } catch (e) { console.error('تعذر عرض الكابتن:', c.id, e); }
   }
 }
 
