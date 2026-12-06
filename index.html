@@ -568,10 +568,27 @@ async function getPayments() { const snap = await db.collection(COL_PAYMENTS).or
 async function addPaymentDB(data) { const ref = await db.collection(COL_PAYMENTS).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
 
 async function deleteCaptainFull(id) {
+  const captain = (await getCaptains()).find(c => c.id === id);
+  if (!captain) throw new Error('الكابتن غير موجود');
   const trans = await getTransactions(); for (const t of trans.filter(x => x.captainId === id)) await deleteTransactionDB(t.id);
   const debts = await getDebts(); for (const d of debts.filter(x => x.captainId === id)) await db.collection(COL_DEBTS).doc(d.id).delete();
   const pays = await getPayments(); for (const p of pays.filter(x => x.captainId === id)) await db.collection(COL_PAYMENTS).doc(p.id).delete();
+  // حذف حساب الدخول نفسه من Firebase باستخدام الجلسة المنفصلة، بدون التأثير على الأدمن.
+  let authDeleted = false;
+  if (captain.username && captain.password) {
+    try {
+      const email = captain.username + FAKE_DOMAIN;
+      await captainAuth.signInWithEmailAndPassword(email, captain.password);
+      const signedCaptain = captainAuth.currentUser;
+      if (signedCaptain) await signedCaptain.delete();
+      authDeleted = true;
+    } catch (authError) {
+      console.error('تعذر حذف حساب دخول الكابتن:', authError);
+      try { await captainAuth.signOut(); } catch (_) {}
+    }
+  }
   await deleteCaptainDB(id);
+  return authDeleted;
 }
 async function captainDebtBalance(capId) {
   const debts = await getDebts(); const payments = await getPayments();
@@ -706,7 +723,16 @@ async function renderCaptainsTable() {
   }
 }
 
-async function deleteCaptain(id) { if (!confirm('حذف الكابتن وكل بياناته؟')) return; showLoading('جاري الحذف...'); try { await deleteCaptainFull(id); toast('🗑️ تم الحذف'); await renderAdmin(); } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); } }
+async function deleteCaptain(id) {
+  if (!confirm('حذف الكابتن وكل بياناته وحساب الدخول نهائياً؟')) return;
+  showLoading('جاري حذف كل بيانات الكابتن وحساب الدخول...');
+  try {
+    const authDeleted = await deleteCaptainFull(id);
+    toast(authDeleted ? '🗑️ تم حذف الكابتن وكل بياناته وحساب الدخول' : '🗑️ تم حذف البيانات، لكن تعذر حذف حساب الدخول القديم');
+    await renderAdmin();
+  } catch (e) { console.error(e); toast('خطأ أثناء الحذف: ' + e.message, 'error'); }
+  finally { hideLoading(); }
+}
 
 async function editCaptain(id) {
   const captains = await getCaptains(), c = captains.find(x => x.id === id); if (!c) return;
