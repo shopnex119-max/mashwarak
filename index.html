@@ -370,10 +370,6 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>المتبقي (تلقائي)</label><input type="number" id="fsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
         </div>
         <div class="section-title">💸 مصروفات إضافية</div>
-        <div class="form-row">
-          <div class="form-group"><label>بنزين</label><input type="number" id="fsExtraFuel" value="0" oninput="calcFixed()"></div>
-          <div class="form-group"><label>غاز</label><input type="number" id="fsExtraGas" value="0" oninput="calcFixed()"></div>
-        </div>
         <div style="background:rgba(239,83,80,0.05);border:1px solid rgba(239,83,80,0.2);border-radius:12px;padding:12px;margin-bottom:12px;">
           <div style="color:#EF5350;font-weight:bold;font-size:13px;margin-bottom:8px;">➕ مصروفات أخرى</div>
           <div id="fsExtraExpensesList"></div>
@@ -430,10 +426,6 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>نصيب السيارة (⅔)</label><input type="number" id="tsCarShare" readonly style="background:rgba(255,193,7,0.1);"></div>
         </div>
         <div class="section-title">💸 مصروفات إضافية</div>
-        <div class="form-row">
-          <div class="form-group"><label>بنزين إضافي</label><input type="number" id="tsExtraFuel" value="0" oninput="calcThird()"></div>
-          <div class="form-group"><label>غاز إضافي</label><input type="number" id="tsExtraGas" value="0" oninput="calcThird()"></div>
-        </div>
         <div style="background:rgba(239,83,80,0.05);border:1px solid rgba(239,83,80,0.2);border-radius:12px;padding:12px;margin-bottom:12px;">
           <div style="color:#EF5350;font-weight:bold;font-size:13px;margin-bottom:8px;">➕ مصروفات أخرى</div>
           <div id="tsExtraExpensesList"></div>
@@ -1146,7 +1138,7 @@ function renderExtraExpenses(prefix) {
   if (list.length === 0) { container.innerHTML = '<div style="color:#9E9E9E;font-size:12px;text-align:center;">لا توجد مصروفات إضافية</div>'; return; }
   container.innerHTML = list.map((item, i) => `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;"><input class="extra-expense-input" type="text" value="${item.name}" placeholder="اسم المصروف" onchange="updateExtraExpense('${prefix}', ${i}, 'name', this.value)" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><input class="extra-expense-input" type="number" value="${item.amount}" placeholder="0" onchange="updateExtraExpense('${prefix}', ${i}, 'amount', this.value)" style="width:80px;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><button type="button" onclick="removeExtraExpense('${prefix}', ${i})" style="background:#EF5350;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;">🗑️</button></div>`).join('');
 }
-function getExtraExpensesTotal(prefix) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; const manual = list.reduce((s, e) => s + (e.amount || 0), 0), fuel = parseFloat(document.getElementById(prefix + 'ExtraFuel')?.value) || 0, gas = parseFloat(document.getElementById(prefix + 'ExtraGas')?.value) || 0; return { manual, fuel, gas, total: manual + fuel + gas, list }; }
+function getExtraExpensesTotal(prefix) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; const manual = list.reduce((s, e) => s + (e.amount || 0), 0); return { manual, fuel: 0, gas: 0, total: manual, list }; }
 function toggleTransferImg(prefix) { const m = document.getElementById(prefix + 'TransferMethod'), b = document.getElementById(prefix + 'TransferImgBox'), i = document.getElementById(prefix + 'TransferImg'); if (!m || !b) return; if (m.value === 'كاش') { b.style.display = 'none'; if (i) i.value = ''; } else b.style.display = 'block'; }
 
 /* ============================================================
@@ -1208,11 +1200,11 @@ async function closeShift() {
 }
 
 function resetCloseForms() {
-  ['fsKmEnd','fsKmUsed','fsTransferred','fsRemaining','fsTier','fsTierValue','fsRevenue','fsExtraFuel','fsExtraGas','fsTotalExtraExpense'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['fsKmEnd','fsKmUsed','fsTransferred','fsRemaining','fsTier','fsTierValue','fsRevenue','fsTotalExtraExpense'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   ['fsTravel','fsPrivate','fsSchools','fsEmployees'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
   document.getElementById('fsTransferMethod').value = ''; document.getElementById('fsTransferImgBox').style.display = 'block'; document.getElementById('fsTransferImg').value = '';
   ['tsKmEnd','tsKmUsed','tsTransferred','tsRemaining','tsTotalRevenue','tsCaptainShare','tsCarShare','tsTotalExtraExpense'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  ['tsUber','tsDidi','tsIndriver','tsExternal','tsGas','tsFuel','tsTravel','tsPrivate','tsSchools','tsEmployees','tsExtraFuel','tsExtraGas'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
+  ['tsUber','tsDidi','tsIndriver','tsExternal','tsGas','tsFuel','tsTravel','tsPrivate','tsSchools','tsEmployees'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
   document.getElementById('tsTransferMethod').value = ''; document.getElementById('tsTransferImgBox').style.display = 'block'; ['tsTransferImg','tsGasImgs','tsFuelImgs'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('tsGasPreview').innerHTML = ''; document.getElementById('tsFuelPreview').innerHTML = '';
   fsExtraExpenses = []; tsExtraExpenses = []; renderExtraExpenses('fs'); renderExtraExpenses('ts'); selectedEndLocation = null;
@@ -1313,7 +1305,7 @@ async function showDetails(id) {
   else if (s.system === 'third') { html += `<hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;"><div style="color:#BDBDBD;font-size:13px;line-height:2;"><div><strong style="color:#FFC107;">أوبر:</strong> ${s.uber || 0}</div><div><strong style="color:#FFC107;">ديدي:</strong> ${s.didi || 0}</div><div><strong style="color:#FFC107;">إندرايفر:</strong> ${s.indriver || 0}</div><div><strong style="color:#FFC107;">مشوار خارجي:</strong> ${s.external || 0}</div><div><strong style="color:#EF5350;">غاز:</strong> ${s.gas || 0}</div><div><strong style="color:#EF5350;">بنزين:</strong> ${s.fuel || 0}</div><div><strong style="color:#FFC107;">نصيب الكابتن:</strong> ${s.captainShare || 0}</div><div><strong style="color:#FFC107;">نصيب السيارة:</strong> ${s.carShare || 0}</div></div>`; }
   
   if (s.extraExpenseTotal > 0) { 
-    html += `<hr style="border-color:rgba(239,83,80,0.2);margin:10px 0;"><div style="color:#EF5350;font-size:13px;margin-top:8px;"><div style="color:#EF5350;font-weight:bold;margin-bottom:4px;">💸 المصروفات الإضافية:</div><div>بنزين: ${s.extraFuel || 0} ج | غاز: ${s.extraGas || 0} ج</div></div>`; 
+    html += `<hr style="border-color:rgba(239,83,80,0.2);margin:10px 0;"><div style="color:#EF5350;font-size:13px;margin-top:8px;"><div style="color:#EF5350;font-weight:bold;margin-bottom:4px;">💸 المصروفات الإضافية:</div><div>يتم خصم قيمة المصروفات اليدوية من إجمالي الشغل</div></div>`; 
     if (s.extraExpenses && s.extraExpenses.length > 0) { 
       html += `<div style="color:#EF5350;font-size:13px;margin-top:4px;"><strong>مصروفات أخرى:</strong><br>`; 
       s.extraExpenses.forEach(e => { html += `• ${e.name}: ${e.amount} ج<br>`; }); 
