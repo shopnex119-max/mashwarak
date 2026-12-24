@@ -64,12 +64,12 @@ let currentWorker = null;
 *{margin:0;padding:0;box-sizing:border-box;font-family:Tahoma,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
 :root{--bg:#f4f6f8;--card:#fff;--input:#fff;--text:#17202a;--muted:#667085;--strong:#344054;--gold:#eda400;--gold-dark:#c98200;--border:#d9dee5;--green:#d88d00;--red:#c62828;--blue:#1d4ed8}
 html,body{width:100%;min-height:100%;overflow-x:hidden}body{background:var(--bg);color:var(--text);padding:0;display:block}body::before{display:none}
-#loginScreen{background:#fff;padding:36px 28px;border-radius:18px;width:100%;max-width:430px;box-shadow:0 16px 40px #10182814;border:1px solid var(--border);text-align:center;margin:40px auto 0}.logo-img{width:150px;height:150px;object-fit:contain;margin:0 auto 12px;display:block}.logo-text{font-size:32px;font-weight:900;color:#c98200;margin-bottom:6px}.subtitle{color:var(--muted);font-size:14px;margin-bottom:24px}.input-wrap{position:relative;margin:12px 0}.input-wrap input{width:100%;padding:14px 45px 14px 14px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:15px}.input-wrap input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #eda40020}.input-wrap .icon{position:absolute;top:50%;right:14px;transform:translateY(-50%);font-size:16px;color:var(--gold)}
+#loginScreen{background:#fff;padding:36px 28px;border-radius:18px;width:100%;max-width:430px;box-shadow:0 16px 40px #10182814;border:1px solid var(--border);text-align:center;margin:40px auto 0}.logo-img{width:150px;height:150px;object-fit:contain;margin:0 auto 12px;display:block}.logo-text{font-size:32px;font-weight:900;color:#f5b51b;margin-bottom:6px;text-shadow:0 1px 0 rgba(134,85,0,.32)}.subtitle{color:var(--muted);font-size:14px;margin-bottom:24px}.input-wrap{position:relative;margin:12px 0}.input-wrap input{width:100%;padding:14px 45px 14px 14px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:15px}.input-wrap input:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #eda40020}.input-wrap .icon{position:absolute;top:50%;right:14px;transform:translateY(-50%);font-size:16px;color:var(--gold)}
 .btn{width:100%;padding:13px;margin-top:12px;border:0;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-1px)}.btn-gold{background:linear-gradient(135deg,#f5b51b,#d88d00);color:#fff}.btn-danger{background:#d63636;color:#fff}.btn-outline{background:#fff;color:#b87800;border:1px solid var(--gold)}.btn-small{width:auto;padding:7px 11px;font-size:12px;margin:0;border-radius:8px}.btn-gps{background:#d88d00;color:#fff;font-size:14px}.btn-gps.gps-done{background:#fff4d6;color:#d88d00;border:1px solid #79c99b}.btn-success{background:#d88d00;color:#fff}.btn-blue{background:#1d4ed8;color:#fff}.error-msg{color:#c62828;font-size:13px;margin-top:8px;min-height:18px}.secure-note{margin-top:22px;font-size:12px;color:var(--muted);padding-top:16px;border-top:1px solid var(--border)}.secure-note span{color:#b87800}
 #dashboard{display:none;width:100%;max-width:none;min-height:100vh;background:var(--bg);padding:24px 28px;border:0;margin:0;direction:ltr}#dashboard>.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--border);border-radius:15px;padding:15px 20px;margin:0;direction:rtl;box-shadow:0 6px 18px #1018280b}.topbar .user-info{font-size:14px;color:var(--muted)}.topbar .user-info span{color:#b87800;font-weight:700}#dashboard h1{font-size:23px;color:#b87800;font-weight:900}
 .tabs{display:flex;gap:7px;margin:0;flex-wrap:wrap}.tab-btn{flex:1;min-width:90px;padding:11px 8px;background:transparent;color:#475467;border:1px solid transparent;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700}.tab-btn.active{background:linear-gradient(135deg,#f5b51b,#d88d00);color:#fff;border-color:#d88d00;box-shadow:0 5px 12px #eda4002e}.tab-content{display:none}.tab-content.active{display:block}.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}.stat-card{background:#fff;padding:18px 12px;border-radius:13px;border:1px solid var(--border);text-align:center;box-shadow:0 5px 16px #10182808}.stat-card .label{font-size:13px;color:var(--muted);margin-bottom:8px}.stat-card .value{font-size:23px;font-weight:900;color:#c98200}.stat-card.green .value{color:var(--green)}.stat-card.red .value{color:var(--red)}.stat-card.gold .value{color:#d88d00}
 .form-group{margin-bottom:14px}.form-group label{display:block;font-size:14px;color:var(--strong);margin-bottom:7px;font-weight:700}.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:14px;min-height:44px}.form-group input:focus,.form-group select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #eda40020}.form-group input[type=file]{padding:8px;color:#b87800}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.shift-picker,.system-picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}.shift-option,.system-option{padding:14px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--strong);text-align:center;cursor:pointer;font-weight:700;font-size:14px}.shift-option .emoji,.system-option .emoji{display:block;font-size:18px;margin-bottom:4px}.shift-option.selected,.system-option.selected{background:#f5b51b;color:#fff;border-color:#d88d00}
-.table-wrap{overflow-x:auto;border-radius:12px;margin-top:10px;border:1px solid var(--border);background:#fff}table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;min-width:500px}table th{background:#fff4d6;color:#b87800;padding:12px 9px;text-align:center;font-size:13px;border-bottom:1px solid #f0d58c}table td{padding:12px 9px;text-align:center;border-bottom:1px solid #eef0f3;color:var(--text)}.badge{display:inline-block;padding:4px 9px;border-radius:18px;font-size:11px;font-weight:700}.badge-fixed{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}.badge-third{background:#fff1df;color:#b87800;border:1px solid #f0d58c}.badge-open{background:#fff4d6;color:#d88d00;border:1px solid #f0d58c}.badge-closed{background:#f1f3f5;color:#667085;border:1px solid #d9dee5}.badge-pending{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}
+.table-wrap{overflow-x:auto;border-radius:12px;margin-top:10px;border:1px solid var(--border);background:#fff}table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;min-width:500px}table th{background:#fff4d6;color:#b87800;padding:12px 9px;text-align:center;font-size:13px;border-bottom:1px solid #f0d58c}table td{padding:12px 9px;text-align:center;border-bottom:1px solid #eef0f3;color:var(--text)}.badge{display:inline-block;padding:4px 9px;border-radius:18px;font-size:11px;font-weight:700}.badge-fixed{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}.badge-third{background:#fff1df;color:#b87800;border:1px solid #f0d58c}.badge-open{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7}.badge-closed{background:#ffebee;color:#c62828;border:1px solid #ef9a9a}.badge-pending{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}
 .section-title{color:#b87800;font-size:17px;margin:20px 0 12px;border-right:3px solid var(--gold);padding-right:10px;font-weight:800}.empty-msg{text-align:center;color:var(--muted);padding:24px;font-size:14px}.status-bar{display:flex;justify-content:space-between;align-items:center;background:#fffaf0;border:1px solid #f0d58c;border-radius:11px;padding:12px 14px;margin-bottom:14px;font-size:13px;flex-wrap:wrap;gap:7px}.status-bar .status-item{color:var(--strong)}.status-bar .status-item strong{color:#b87800}.loading-overlay{position:fixed;inset:0;background:#101828aa;z-index:99999;display:none;justify-content:center;align-items:center;flex-direction:column;gap:20px}.loading-overlay.active{display:flex}.loading-spinner{width:52px;height:52px;border:5px solid #f0d58c;border-top-color:#d88d00;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.loading-text{color:#f5b51b;font-size:16px;font-weight:700}.ocr-loading,.ocr-result{display:none}.realtime-badge{position:fixed;bottom:14px;right:14px;background:#d88d00;color:#fff;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;z-index:9990;display:none}.realtime-badge.active{display:flex}
 @media(min-width:901px){#dashboard:not([style*="display: none"]){display:grid!important;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:22px}#dashboard>#adminTabs,#dashboard>#captainTabs{grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:stretch;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px;gap:5px;direction:rtl;box-shadow:0 7px 20px #1018280b;height:max-content;position:sticky;top:24px}#dashboard>#adminTabs .tab-btn,#dashboard>#captainTabs .tab-btn{flex:none;width:100%;height:46px;text-align:right}#dashboard>.tab-content{grid-column:1;grid-row:2;min-width:0;direction:rtl}#dashboard>#captainTabs[style*="display: none"]{display:none!important}#dashboard>.tab-content.active{animation:none}}
 @media(max-width:900px){body{padding:7px}#dashboard:not([style*="display: none"]){display:block!important;padding:12px;direction:rtl}#dashboard>.topbar{margin-bottom:12px}.tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}.tab-btn{flex:0 0 auto;white-space:nowrap;font-size:13px}.stats-grid{grid-template-columns:repeat(2,1fr);gap:9px}.form-row,.form-row-3{grid-template-columns:1fr}.section-title{font-size:16px}.table-wrap{margin-top:8px}}
@@ -185,6 +185,19 @@ body{font-size:16px;line-height:1.55}
       <div class="stat-card"><div class="label">🟡 شيفتات مفتوحة</div><div class="value" id="ovOpen">0</div></div>
       <div class="stat-card red"><div class="label">💰 إجمالي المديونيات</div><div class="value" id="ovDebts">0</div></div>
     </div>
+    <div class="section-title">🚘 تقرير المركبة والفترة الزمنية</div>
+    <div class="form-row-3">
+      <div class="form-group"><label>اختيار المركبة</label><select id="vehicleReportCar" onchange="renderVehicleReport()"><option value="all">كل المركبات</option></select></div>
+      <div class="form-group"><label>من تاريخ</label><input type="date" id="vehicleReportFrom" onchange="renderVehicleReport()"></div>
+      <div class="form-group"><label>إلى تاريخ</label><input type="date" id="vehicleReportTo" onchange="renderVehicleReport()"></div>
+    </div>
+    <div class="form-row" style="margin-top:-6px;">
+      <button class="btn btn-gold" type="button" onclick="renderVehicleReport()">🔎 عرض التقرير</button>
+      <button class="btn btn-outline" type="button" onclick="resetVehicleReportFilters()">مسح الفلاتر</button>
+    </div>
+    <div id="vehicleReportMeta" class="status-bar" style="margin-top:12px;">اختر مركبة أو فترة زمنية لعرض التفاصيل.</div>
+    <div id="vehicleReportStats" class="stats-grid"></div>
+    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الكابتن</th><th>الوردية</th><th>النظام</th><th>الحالة</th><th>الإيراد</th><th>تفاصيل المصروفات</th><th>إجمالي المصروف</th><th>الصافي</th><th>المحول</th><th>المتبقي</th><th>غرامة التأخير</th><th>تفاصيل</th></tr></thead><tbody id="vehicleReportTable"><tr><td colspan="13" class="empty-msg">جاري تحميل التقرير...</td></tr></tbody></table></div>
     <div class="section-title">آخر الشيفتات</div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>النظام</th><th>السيارة</th><th>الإيراد</th><th>الصافي</th><th>الحالة</th></tr></thead><tbody id="ovRecentTable"></tbody></table></div>
   </div>
@@ -254,7 +267,7 @@ body{font-size:16px;line-height:1.55}
     <div class="form-row-3">
       <div class="form-group"><label>فلترة الكابتن</label><select id="filterCaptain" onchange="renderAllTransactions()"><option value="all">الكل</option></select></div>
       <div class="form-group"><label>فلترة النظام</label><select id="filterSystem" onchange="renderAllTransactions()"><option value="all">الكل</option><option value="fixed">🔒 ثابت</option><option value="third">⚖️ تلت</option></select></div>
-      <div class="form-group"><label>فلترة الحالة</label><select id="filterStatus" onchange="renderAllTransactions()"><option value="all">الكل</option><option value="open">🟡 مفتوح</option><option value="pending">🟡 معلق</option><option value="closed">🔴 مغلق</option></select></div>
+      <div class="form-group"><label>فلترة الحالة</label><select id="filterStatus" onchange="renderAllTransactions()"><option value="all">الكل</option><option value="open">🟢 مفتوح</option><option value="pending">🟡 معلق</option><option value="closed">🔴 مغلق</option></select></div>
     </div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>النظام</th><th>التاريخ</th><th>الإيراد</th><th>الصافي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="allTransTable"></tbody></table></div>
   </div>
@@ -262,13 +275,32 @@ body{font-size:16px;line-height:1.55}
   <div id="tab-debts-admin" class="tab-content">
     <div class="section-title">💰 مديونيات الكباتن</div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>إجمالي المديونية</th><th>إجمالي المسدد</th><th>الرصيد الحالي</th><th>إجراءات</th></tr></thead><tbody id="debtsAdminTable"></tbody></table></div>
+    <div class="section-title">📌 تفاصيل كل مديونية</div>
+    <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>التاريخ</th><th>المبلغ</th><th>النوع / السبب</th><th>رقم الشيفت</th><th>إجراءات</th></tr></thead><tbody id="allDebtsTable"></tbody></table></div>
     <div class="section-title">📤 كل التسديدات</div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>ملاحظات</th></tr></thead><tbody id="allPaymentsTable"></tbody></table></div>
   </div>
 
   <div id="tab-reports" class="tab-content">
-    <div class="section-title">تقرير مالي لكل كابتن</div>
-    <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>النظام</th><th>عدد الشيفتات</th><th>إجمالي إيراد</th><th>إجمالي مصروف</th><th>الصافي</th><th>المديونية</th></tr></thead><tbody id="reportTable"></tbody></table></div>
+    <div class="section-title">📊 تقرير الكابتن والفترة والعربيات المستخدمة</div>
+    <div class="form-row-3">
+      <div class="form-group"><label>اختيار الكابتن</label><select id="reportCaptainFilter" onchange="renderReports()"><option value="all">كل الكباتن</option></select></div>
+      <div class="form-group"><label>الفترة السريعة</label><select id="reportQuickPeriod" onchange="setReportQuickPeriod(this.value)"><option value="all">كل الفترات</option><option value="last7">آخر 7 أيام</option><option value="thisMonth">هذا الشهر</option><option value="lastMonth">الشهر الماضي</option><option value="custom">تحديد يدوي</option></select></div>
+      <div class="form-group"><label>من تاريخ</label><input type="date" id="reportFrom" onchange="markReportManualRange()"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>إلى تاريخ</label><input type="date" id="reportTo" onchange="markReportManualRange()"></div>
+      <div class="form-group" style="display:flex;gap:10px;align-items:flex-end;">
+        <button class="btn btn-gold" type="button" onclick="renderReports()">🔎 عرض التقرير</button>
+        <button class="btn btn-outline" type="button" onclick="resetCaptainReportFilters()">مسح الفلاتر</button>
+      </div>
+    </div>
+    <div id="reportMeta" class="status-bar"></div>
+    <div id="reportSummary" class="stats-grid"></div>
+    <div class="section-title">ملخص الكباتن والسيارات المستخدمة خلال الفترة</div>
+    <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>النظام</th><th>عدد الشيفتات</th><th>إجمالي الإيراد</th><th>إجمالي المصروف</th><th>الصافي</th><th>العربيات المستخدمة وعدد الشيفتات</th><th>المديونية الحالية</th><th>إجراءات</th></tr></thead><tbody id="reportTable"></tbody></table></div>
+    <div class="section-title">تفاصيل الشيفتات وتغيير العربية</div>
+    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الكابتن</th><th>العربية المستخدمة</th><th>الوردية</th><th>الحالة</th><th>الإيراد</th><th>المصروف</th><th>الصافي</th><th>المحول</th><th>المتبقي</th><th>تفاصيل</th></tr></thead><tbody id="reportShiftTable"></tbody></table></div>
   </div>
     <!-- ===== محتوى الكابتن ===== -->
   <div id="tab-myhome" class="tab-content">
@@ -568,7 +600,7 @@ function vehicleLabel(v) { const parts = [vehicleMake(v), vehicleYear(v)].filter
 function vehicleOptionLabel(car) { return `${car.plate} - ${vehicleLabel(car) || '-'}`; }
 function systemName(sys) { return sys === 'fixed' ? '🔒 شيفت ثابت' : (sys === 'third' ? '⚖️ التلت والتلتين' : '-'); }
 function systemBadge(sys) { return sys === 'fixed' ? '<span class="badge badge-fixed">🔒 ثابت</span>' : '<span class="badge badge-third">⚖️ تلت</span>'; }
-function statusBadge(st) { if (st === 'open') return '<span class="badge badge-open">🟡 مفتوح</span>'; if (st === 'pending') return '<span class="badge badge-pending">🟡 معلق</span>'; return '<span class="badge badge-closed">🔴 مغلق</span>'; }
+function statusBadge(st) { if (st === 'open') return '<span class="badge badge-open">🟢 مفتوح</span>'; if (st === 'pending') return '<span class="badge badge-pending">🟡 معلق</span>'; return '<span class="badge badge-closed">🔴 مغلق</span>'; }
 function toast(msg, type) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'show' + (type === 'error' ? ' error' : (type === 'warn' ? ' warn' : '')); setTimeout(() => { t.className = ''; }, 3500); }
 function showLoading(text) { document.getElementById('loadingText').textContent = text || 'جاري التحميل...'; document.getElementById('loadingOverlay').classList.add('active'); }
 function hideLoading() { document.getElementById('loadingOverlay').classList.remove('active'); }
@@ -707,15 +739,110 @@ async function renderAdmin() {
 }
 
 async function renderOverview() {
-  const shifts = await getTransactions(), captains = await getCaptains();
+  const [shifts, captains, cars] = await Promise.all([getTransactions(), getCaptains(), getCars()]);
   let rev = 0, exp = 0, fixedCount = 0, thirdCount = 0, openCount = 0;
   shifts.forEach(s => { rev += s.revenue || 0; exp += s.expense || 0; if (s.system === 'fixed') fixedCount++; else if (s.system === 'third') thirdCount++; if (s.status === 'open') openCount++; });
   const debts = await getDebts(), payments = await getPayments(), totalDebts = debts.reduce((s, d) => s + (d.amount || 0), 0) - payments.reduce((s, p) => s + (p.amount || 0), 0);
   document.getElementById('ovRevenue').textContent = rev; document.getElementById('ovExpense').textContent = exp; document.getElementById('ovNet').textContent = rev - exp; document.getElementById('ovCaptains').textContent = captains.length;
   document.getElementById('ovFixed').textContent = fixedCount; document.getElementById('ovThird').textContent = thirdCount; document.getElementById('ovOpen').textContent = openCount; document.getElementById('ovDebts').textContent = Math.max(0, totalDebts);
+  populateVehicleReportCars(cars);
+  renderVehicleReportData(shifts, cars, captains);
   const tbody = document.getElementById('ovRecentTable'); tbody.innerHTML = ''; const recent = shifts.slice(0, 6);
   if (recent.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد عمليات</td></tr>'; return; }
   recent.forEach(s => { const cap = captains.find(c => c.id === s.captainId); tbody.innerHTML += `<tr><td>${cap ? cap.name : 'محذوف'}</td><td>${systemBadge(s.system)}</td><td>${s.carPlate || '-'}</td><td style="color:#FFC107;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue || 0) - (s.expense || 0)}</td><td>${statusBadge(s.status)}</td></tr>`; });
+}
+
+function reportEscape(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function reportAmount(value) { const n = Number(value) || 0; return Number.isInteger(n) ? String(n) : n.toFixed(2); }
+function reportShiftDate(shift) {
+  const stored = String(shift.date || '').match(/\d{4}-\d{2}-\d{2}/);
+  if (stored) return stored[0];
+  const started = String(shift.startTime || '').match(/\d{4}-\d{2}-\d{2}/);
+  return started ? started[0] : '';
+}
+function populateVehicleReportCars(cars) {
+  const select = document.getElementById('vehicleReportCar'); if (!select) return;
+  const previous = select.value || 'all';
+  select.innerHTML = '<option value="all">كل المركبات</option>';
+  cars.forEach(car => { select.innerHTML += `<option value="${reportEscape(car.id)}">${reportEscape(vehicleOptionLabel(car))}${car.type ? ' — ' + reportEscape(car.type) : ''}</option>`; });
+  select.value = cars.some(car => car.id === previous) || previous === 'all' ? previous : 'all';
+}
+function vehicleReportExpenseDetails(shift) {
+  const items = Array.isArray(shift.extraExpenses) ? shift.extraExpenses.filter(x => x && Number(x.amount) > 0) : [];
+  if (items.length) return items.map(x => `${reportEscape(x.name || 'مصروف')}: ${reportAmount(x.amount)} ج`).join('، ');
+  const gas = Number(shift.extraGas != null ? shift.extraGas : shift.gas) || 0;
+  const fuel = Number(shift.extraFuel != null ? shift.extraFuel : shift.fuel) || 0;
+  const total = Number(shift.expense) || 0;
+  const other = Math.max(0, total - gas - fuel);
+  const legacy = [];
+  if (gas) legacy.push(`غاز: ${reportAmount(gas)} ج`);
+  if (fuel) legacy.push(`بنزين: ${reportAmount(fuel)} ج`);
+  if (other) legacy.push(`مصروفات أخرى: ${reportAmount(other)} ج`);
+  return legacy.join('، ') || (total ? `مصروفات: ${reportAmount(total)} ج` : '-');
+}
+function renderVehicleReportData(shifts, cars, captains) {
+  const select = document.getElementById('vehicleReportCar'), from = document.getElementById('vehicleReportFrom')?.value || '', to = document.getElementById('vehicleReportTo')?.value || '';
+  const selectedId = select?.value || 'all', selectedCar = cars.find(car => car.id === selectedId);
+  const meta = document.getElementById('vehicleReportMeta'), stats = document.getElementById('vehicleReportStats'), tbody = document.getElementById('vehicleReportTable');
+  if (!meta || !stats || !tbody) return;
+  if (from && to && from > to) {
+    meta.textContent = 'تاريخ البداية يجب أن يكون قبل تاريخ النهاية.';
+    stats.innerHTML = ''; tbody.innerHTML = '<tr><td colspan="13" class="empty-msg">راجع الفترة الزمنية المختارة</td></tr>'; return;
+  }
+  const matchesVehicle = shift => selectedId === 'all' || (shift.carId ? shift.carId === selectedId : !!selectedCar && shift.carPlate === selectedCar.plate);
+  const filtered = shifts.filter(shift => {
+    if (!matchesVehicle(shift)) return false;
+    const date = reportShiftDate(shift);
+    if (from && (!date || date < from)) return false;
+    if (to && (!date || date > to)) return false;
+    return true;
+  });
+  const revenue = filtered.reduce((sum, x) => sum + (Number(x.revenue) || 0), 0);
+  const expense = filtered.reduce((sum, x) => sum + (Number(x.expense) || 0), 0);
+  const transferred = filtered.reduce((sum, x) => sum + (Number(x.transferred) || 0), 0);
+  const remaining = filtered.reduce((sum, x) => sum + (Number(x.remaining) || 0), 0);
+  const lateFees = filtered.reduce((sum, x) => sum + (Number(x.lateFee) || 0), 0);
+  const kilometers = filtered.reduce((sum, x) => sum + (Number(x.kmUsed) || 0), 0);
+  const selectedName = selectedId === 'all' ? 'كل المركبات' : selectedCar ? `${selectedCar.plate || '-'} — ${vehicleLabel(selectedCar) || '-'}${selectedCar.type ? ' — ' + selectedCar.type : ''}` : 'المركبة المحددة';
+  const period = from && to ? `${from} إلى ${to}` : (from ? `من ${from} إلى اليوم` : (to ? `حتى ${to}` : 'كل الفترات'));
+  let extraMeta = '';
+  if (selectedCar) {
+    const assigned = captains.filter(c => c.carId === selectedCar.id).map(c => c.name).filter(Boolean);
+    extraMeta = ` | الشاسيه: ${selectedCar.chassis || '-'} | اللون: ${selectedCar.color || '-'} | الكابتن المخصص: ${assigned.join('، ') || 'غير محدد'}`;
+  }
+  meta.textContent = `المركبة: ${selectedName} | الفترة: ${period}${extraMeta} | عدد الشيفتات: ${filtered.length}`;
+  stats.innerHTML = `
+    <div class="stat-card"><div class="label">عدد الشيفتات</div><div class="value">${filtered.length}</div></div>
+    <div class="stat-card green"><div class="label">إجمالي الإيراد</div><div class="value">${reportAmount(revenue)}</div></div>
+    <div class="stat-card red"><div class="label">إجمالي المصروفات</div><div class="value">${reportAmount(expense)}</div></div>
+    <div class="stat-card gold"><div class="label">الصافي بعد المصروفات</div><div class="value">${reportAmount(revenue - expense)}</div></div>
+    <div class="stat-card"><div class="label">إجمالي المحول</div><div class="value">${reportAmount(transferred)}</div></div>
+    <div class="stat-card"><div class="label">إجمالي المتبقي</div><div class="value">${reportAmount(remaining)}</div></div>
+    <div class="stat-card red"><div class="label">غرامات التأخير المستقلة</div><div class="value">${reportAmount(lateFees)}</div></div>
+    <div class="stat-card"><div class="label">إجمالي الكيلومترات</div><div class="value">${reportAmount(kilometers)}</div></div>`;
+  if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="13" class="empty-msg">لا توجد شيفتات للمركبة أو الفترة المختارة</td></tr>'; return; }
+  tbody.innerHTML = filtered.map(shift => {
+    const captain = captains.find(c => c.id === shift.captainId);
+    const shiftDate = reportShiftDate(shift) || '-';
+    const late = Number(shift.lateFee) || 0;
+    return `<tr><td>${reportEscape(shiftDate)}</td><td>${reportEscape(captain ? captain.name : 'محذوف')}</td><td>${reportEscape(shiftName(shift.shift))}</td><td>${systemBadge(shift.system)}</td><td>${statusBadge(shift.status)}</td><td>${reportAmount(shift.revenue)} ج</td><td style="min-width:180px;white-space:normal;">${vehicleReportExpenseDetails(shift)}</td><td>${reportAmount(shift.expense)} ج</td><td>${reportAmount((Number(shift.revenue)||0)-(Number(shift.expense)||0))} ج</td><td>${reportAmount(shift.transferred)} ج</td><td>${reportAmount(shift.remaining)} ج</td><td>${reportAmount(late)} ج</td><td><button class="btn btn-outline btn-small" onclick="showDetails('${reportEscape(shift.id)}')">عرض</button></td></tr>`;
+  }).join('');
+}
+async function renderVehicleReport() {
+  try {
+    const [shifts, cars, captains] = await Promise.all([getTransactions(), getCars(), getCaptains()]);
+    populateVehicleReportCars(cars);
+    renderVehicleReportData(shifts, cars, captains);
+  } catch (e) {
+    console.error('تعذر تحميل تقرير المركبة:', e);
+    const tbody = document.getElementById('vehicleReportTable');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="13" class="empty-msg">تعذر تحميل التقرير، حاول مرة أخرى</td></tr>';
+  }
+}
+function resetVehicleReportFilters() {
+  const select = document.getElementById('vehicleReportCar'), from = document.getElementById('vehicleReportFrom'), to = document.getElementById('vehicleReportTo');
+  if (select) select.value = 'all'; if (from) from.value = ''; if (to) to.value = '';
+  renderVehicleReport();
 }
 
 function toggleCaptainSystemFields() {
@@ -941,12 +1068,40 @@ async function renderAllTransactions() {
 async function deleteTrans(id) { if (!confirm('حذف الشيفت نهائياً؟')) return; showLoading('جاري الحذف...'); try { await deleteTransactionDB(id); toast('🗑️ تم الحذف'); await renderAdmin(); } finally { hideLoading(); } }
 
 async function renderDebtsAdmin() {
-  const captains = await getCaptains(), tbody = document.getElementById('debtsAdminTable'); tbody.innerHTML = '';
-  for (const c of captains) { const d = await captainDebtBalance(c.id); tbody.innerHTML += `<tr><td>${c.name}</td><td style="color:#FFC107;">${d.totalAdd}</td><td style="color:#FFC107;">${d.totalPaid}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="showCaptainDebts('${c.id}')">تفاصيل</button></td></tr>`; }
+  const [captains, debts, payments] = await Promise.all([getCaptains(), getDebts(), getPayments()]);
+  const tbody = document.getElementById('debtsAdminTable'); tbody.innerHTML = '';
+  if (!captains.length) tbody.innerHTML = '<tr><td colspan="5" class="empty-msg">لا يوجد كباتن</td></tr>';
+  for (const c of captains) {
+    const totalAdd = debts.filter(d => d.captainId === c.id).reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
+    const totalPaid = payments.filter(p => p.captainId === c.id).reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const balance = Math.max(0, totalAdd - totalPaid);
+    tbody.innerHTML += `<tr><td>${reportEscape(c.name || '-')}</td><td style="color:#FFC107;">${reportAmount(totalAdd)}</td><td style="color:#FFC107;">${reportAmount(totalPaid)}</td><td style="color:${balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${reportAmount(balance)}</td><td><button class="btn btn-outline btn-small" onclick="showCaptainDebts('${reportEscape(c.id)}')">تفاصيل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${reportEscape(c.id)}')">حذف الكابتن</button></td></tr>`;
+  }
+  const debtTbody = document.getElementById('allDebtsTable'); debtTbody.innerHTML = '';
+  if (!debts.length) debtTbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد مديونيات</td></tr>';
+  debts.forEach(d => {
+    const cap = captains.find(c => c.id === d.captainId);
+    const reason = d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : (d.type || 'مديونية'));
+    debtTbody.innerHTML += `<tr><td>${reportEscape(cap ? cap.name : 'محذوف')}</td><td>${reportEscape(d.date || '-')}</td><td style="color:#EF5350;font-weight:bold;">${reportAmount(d.amount)} ج</td><td>${reportEscape(reason)}</td><td>${reportEscape(d.shiftId || '-')}</td><td><button class="btn btn-danger btn-small" onclick="deleteDebt('${reportEscape(d.id)}')">حذف المديونية</button></td></tr>`;
+  });
   const payTbody = document.getElementById('allPaymentsTable'); payTbody.innerHTML = '';
-  const payments = await getPayments(); payments.forEach(p => { const cap = captains.find(c => c.id === p.captainId); payTbody.innerHTML += `<tr><td>${cap?.name || 'محذوف'}</td><td>${p.date}</td><td style="color:#FFC107;font-weight:bold;">${p.amount}</td><td>${p.method}</td><td>${p.note || '-'}</td></tr>`; });
+  if (!payments.length) payTbody.innerHTML = '<tr><td colspan="5" class="empty-msg">لا توجد تسديدات</td></tr>';
+  payments.forEach(p => { const cap = captains.find(c => c.id === p.captainId); payTbody.innerHTML += `<tr><td>${reportEscape(cap?.name || 'محذوف')}</td><td>${reportEscape(p.date || '-')}</td><td style="color:#FFC107;font-weight:bold;">${reportAmount(p.amount)}</td><td>${reportEscape(p.method || '-')}</td><td>${reportEscape(p.note || '-')}</td></tr>`; });
 }
 
+async function deleteDebt(id) {
+  const debt = (await getDebts()).find(d => d.id === id);
+  if (!debt) { toast('المديونية غير موجودة', 'error'); return; }
+  const reason = debt.reason || (debt.type === 'late_fee' ? 'غرامة تأخير' : 'مديونية');
+  if (!confirm(`حذف ${reason} بمبلغ ${debt.amount || 0} جنيه نهائيًا؟ لن يمكن التراجع عن الحذف.`)) return;
+  showLoading('جاري حذف المديونية...');
+  try {
+    await db.collection(COL_DEBTS).doc(id).delete();
+    toast('🗑️ تم حذف المديونية وتحديث الرصيد');
+    await renderAdmin();
+  } catch (e) { console.error(e); toast('تعذر حذف المديونية: ' + e.message, 'error'); }
+  finally { hideLoading(); }
+}
 async function showCaptainDebts(capId) {
   const cap = (await getCaptains()).find(c => c.id === capId), bal = await captainDebtBalance(capId);
   const items = (await getDebts()).filter(d => d.captainId === capId);
@@ -954,9 +1109,92 @@ async function showCaptainDebts(capId) {
   alert(`💰 مديونيات ${cap ? cap.name : 'الكابتن'}\n\nالتراكم: ${bal.totalAdd} ج\nالمسدد: ${bal.totalPaid} ج\nالرصيد: ${bal.balance} ج\n\nتفاصيل الإضافات:\n${lines || 'لا توجد إضافات'}`);
 }
 
+function localDateInputValue(date) {
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+}
+function setReportQuickPeriod(period) {
+  const from = document.getElementById('reportFrom'), to = document.getElementById('reportTo');
+  if (!from || !to) return;
+  if (period === 'all' || period === 'custom') {
+    if (period === 'all') { from.value = ''; to.value = ''; }
+    renderReports(); return;
+  }
+  const today = new Date();
+  if (period === 'last7') {
+    const first = new Date(today); first.setDate(today.getDate() - 6);
+    from.value = localDateInputValue(first); to.value = localDateInputValue(today);
+  } else if (period === 'thisMonth') {
+    from.value = localDateInputValue(new Date(today.getFullYear(), today.getMonth(), 1)); to.value = localDateInputValue(today);
+  } else if (period === 'lastMonth') {
+    from.value = localDateInputValue(new Date(today.getFullYear(), today.getMonth()-1, 1));
+    to.value = localDateInputValue(new Date(today.getFullYear(), today.getMonth(), 0));
+  }
+  renderReports();
+}
+function markReportManualRange() {
+  const quick = document.getElementById('reportQuickPeriod'); if (quick) quick.value = 'custom';
+  renderReports();
+}
+function resetCaptainReportFilters() {
+  const captain = document.getElementById('reportCaptainFilter'), quick = document.getElementById('reportQuickPeriod');
+  if (captain) captain.value = 'all'; if (quick) quick.value = 'all';
+  setReportQuickPeriod('all');
+}
 async function renderReports() {
-  const tbody = document.getElementById('reportTable'); tbody.innerHTML = ''; const captains = await getCaptains();
-  for (const c of captains) { const shifts = (await getTransactions()).filter(t => t.captainId === c.id && t.status === 'closed'); const rev = shifts.reduce((s, x) => s + (x.revenue || 0), 0), exp = shifts.reduce((s, x) => s + (x.expense || 0), 0), d = await captainDebtBalance(c.id); tbody.innerHTML += `<tr><td>${c.name}</td><td>${systemBadge(c.system)}</td><td>${shifts.length}</td><td style="color:#FFC107;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td></tr>`; }
+  const [captains, allShifts, debts, payments] = await Promise.all([getCaptains(), getTransactions(), getDebts(), getPayments()]);
+  const captainSelect = document.getElementById('reportCaptainFilter'), reportTable = document.getElementById('reportTable'), shiftTable = document.getElementById('reportShiftTable');
+  if (!captainSelect || !reportTable || !shiftTable) return;
+  const previousCaptain = captainSelect.value || 'all';
+  captainSelect.innerHTML = '<option value="all">كل الكباتن</option>';
+  captains.forEach(c => { captainSelect.innerHTML += `<option value="${reportEscape(c.id)}">${reportEscape(c.name || c.username || 'كابتن')}</option>`; });
+  captainSelect.value = captains.some(c => c.id === previousCaptain) || previousCaptain === 'all' ? previousCaptain : 'all';
+  const selectedCaptain = captainSelect.value, from = document.getElementById('reportFrom')?.value || '', to = document.getElementById('reportTo')?.value || '';
+  const meta = document.getElementById('reportMeta'), summary = document.getElementById('reportSummary');
+  if (from && to && from > to) {
+    if (meta) meta.textContent = 'تاريخ البداية يجب أن يكون قبل تاريخ النهاية.';
+    if (summary) summary.innerHTML = '';
+    reportTable.innerHTML = '<tr><td colspan="9" class="empty-msg">راجع الفترة الزمنية المختارة</td></tr>';
+    shiftTable.innerHTML = '<tr><td colspan="11" class="empty-msg">راجع الفترة الزمنية المختارة</td></tr>';
+    return;
+  }
+  const selectedCaptainData = captains.find(c => c.id === selectedCaptain);
+  const filtered = allShifts.filter(shift => {
+    if (!['closed','pending'].includes(shift.status)) return false;
+    if (selectedCaptain !== 'all' && shift.captainId !== selectedCaptain) return false;
+    const date = reportShiftDate(shift);
+    if (from && (!date || date < from)) return false;
+    if (to && (!date || date > to)) return false;
+    return true;
+  });
+  const totalRevenue = filtered.reduce((sum, s) => sum + (Number(s.revenue) || 0), 0);
+  const totalExpense = filtered.reduce((sum, s) => sum + (Number(s.expense) || 0), 0);
+  const distinctVehicles = new Set(filtered.map(s => `${s.carId || ''}|${s.carPlate || ''}|${vehicleLabel(s)}`).filter(x => x !== '||')).size;
+  const periodText = from && to ? `${from} إلى ${to}` : (from ? `من ${from} إلى اليوم` : (to ? `حتى ${to}` : 'كل الفترات'));
+  if (meta) meta.textContent = `الكابتن: ${selectedCaptainData ? selectedCaptainData.name : 'كل الكباتن'} | الفترة: ${periodText} | الشيفتات المكتملة أو المعلقة: ${filtered.length}`;
+  if (summary) summary.innerHTML = `<div class="stat-card"><div class="label">عدد الشيفتات</div><div class="value">${filtered.length}</div></div><div class="stat-card green"><div class="label">الإيراد</div><div class="value">${reportAmount(totalRevenue)}</div></div><div class="stat-card red"><div class="label">المصروفات</div><div class="value">${reportAmount(totalExpense)}</div></div><div class="stat-card gold"><div class="label">الصافي</div><div class="value">${reportAmount(totalRevenue-totalExpense)}</div></div><div class="stat-card"><div class="label">عدد المركبات المستخدمة</div><div class="value">${distinctVehicles}</div></div>`;
+  const shownCaptains = selectedCaptain === 'all' ? captains : captains.filter(c => c.id === selectedCaptain);
+  reportTable.innerHTML = shownCaptains.map(c => {
+    const rows = filtered.filter(s => s.captainId === c.id);
+    const revenue = rows.reduce((sum, s) => sum + (Number(s.revenue) || 0), 0);
+    const expense = rows.reduce((sum, s) => sum + (Number(s.expense) || 0), 0);
+    const debtTotal = debts.filter(d => d.captainId === c.id).reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
+    const paidTotal = payments.filter(p => p.captainId === c.id).reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const vehicles = new Map();
+    rows.forEach(s => {
+      if (!s.carPlate && !vehicleLabel(s)) return;
+      const key = `${s.carId || ''}|${s.carPlate || ''}|${vehicleLabel(s)}`;
+      const item = vehicles.get(key) || { plate: s.carPlate || 'بدون لوحة', label: vehicleLabel(s), count: 0 };
+      item.count++; vehicles.set(key, item);
+    });
+    const vehicleList = Array.from(vehicles.values()).map(v => `<div>${reportEscape(v.plate)}${v.label ? ' — ' + reportEscape(v.label) : ''} (${v.count} شيفت)</div>`).join('') || '-';
+    return `<tr><td>${reportEscape(c.name || '-')}</td><td>${systemBadge(c.system)}</td><td>${rows.length}</td><td>${reportAmount(revenue)} ج</td><td>${reportAmount(expense)} ج</td><td style="font-weight:bold;">${reportAmount(revenue-expense)} ج</td><td style="min-width:200px;white-space:normal;">${vehicleList}</td><td>${reportAmount(Math.max(0,debtTotal-paidTotal))} ج</td><td><button class="btn btn-outline btn-small" onclick="showCaptainDebts('${reportEscape(c.id)}')">المديونية</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${reportEscape(c.id)}')">حذف الكابتن</button></td></tr>`;
+  }).join('') || '<tr><td colspan="9" class="empty-msg">لا يوجد كباتن</td></tr>';
+  if (!filtered.length) { shiftTable.innerHTML = '<tr><td colspan="11" class="empty-msg">لا توجد شيفتات خلال الفترة المحددة</td></tr>'; return; }
+  shiftTable.innerHTML = filtered.map(s => {
+    const c = captains.find(cap => cap.id === s.captainId);
+    const car = `${s.carPlate || 'بدون لوحة'}${vehicleLabel(s) ? ' — ' + vehicleLabel(s) : ''}`;
+    return `<tr><td>${reportEscape(reportShiftDate(s) || '-')}</td><td>${reportEscape(c ? c.name : 'محذوف')}</td><td>${reportEscape(car)}</td><td>${reportEscape(shiftName(s.shift))}</td><td>${statusBadge(s.status)}</td><td>${reportAmount(s.revenue)} ج</td><td>${reportAmount(s.expense)} ج</td><td>${reportAmount((Number(s.revenue)||0)-(Number(s.expense)||0))} ج</td><td>${reportAmount(s.transferred)} ج</td><td>${reportAmount(s.remaining)} ج</td><td><button class="btn btn-outline btn-small" onclick="showDetails('${reportEscape(s.id)}')">عرض</button></td></tr>`;
+  }).join('');
 }
 </script>
 <script>
