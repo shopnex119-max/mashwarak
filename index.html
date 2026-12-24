@@ -141,16 +141,26 @@ body{font-size:16px;line-height:1.55}
 </div>
 
 <div id="dashboard" style="display: none;">
-  <div class="topbar">
+  <div class="topbar" style="position:relative;z-index:20;">
     <div><h1 id="dashTitle">لوحة التحكم</h1><div class="user-info">مرحباً، <span id="currentUserName"></span></div></div>
-    <button class="btn btn-danger btn-small" onclick="logout()">خروج</button>
+    <div style="display:flex;align-items:center;gap:10px;direction:rtl;">
+      <div style="position:relative;">
+        <button class="btn btn-outline btn-small" type="button" aria-label="الإشعارات" onclick="toggleNotificationPanel()" style="position:relative;min-width:48px;min-height:40px;font-size:18px;">🔔<span id="topNotificationBadge" style="display:none;position:absolute;top:-7px;left:-7px;background:#c62828;color:#fff;border-radius:20px;min-width:19px;height:19px;line-height:19px;font-size:11px;font-weight:bold;"></span></button>
+        <div id="topNotificationPanel" style="display:none;position:absolute;top:48px;left:0;width:min(360px,85vw);max-height:65vh;overflow:auto;background:#fff;border:1px solid #d9dee5;border-radius:14px;box-shadow:0 14px 36px #10182830;padding:12px;direction:rtl;z-index:1000;">
+          <div style="font-weight:800;color:#b87800;margin-bottom:8px;">الإشعارات</div>
+          <div id="topNotificationList" style="display:grid;gap:8px;"><div class="empty-msg" style="padding:12px;">لا توجد إشعارات</div></div>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-small" onclick="logout()">خروج</button>
+    </div>
   </div>
 
   <div id="adminTabs" class="tabs">
     <button class="tab-btn active" onclick="switchTab('tab-overview', this)">📊 الرئيسية</button>
     <button class="tab-btn" onclick="switchTab('tab-captains', this)">👤 الكباتن</button>
     <button class="tab-btn" onclick="switchTab('tab-cars', this)">🚗 السيارات</button>
-    <button class="tab-btn" onclick="switchTab('tab-trans', this)">📋 الشيفتات <span id="pendingReviewBadge" style="display:none;vertical-align:middle;margin-right:5px;background:#c62828;color:#fff;border-radius:20px;padding:2px 7px;font-size:11px;">0</span></button>
+    <button class="tab-btn" data-notification-tab="tab-trans" onclick="switchTab('tab-trans', this)">📋 الشيفتات <span id="pendingReviewBadge" style="display:none;vertical-align:middle;margin-right:5px;background:#c62828;color:#fff;border-radius:20px;padding:2px 7px;font-size:11px;">0</span></button>
+    <button class="tab-btn" data-notification-tab="tab-leaves" onclick="switchTab('tab-leaves', this)">🏖️ الإجازات</button>
     <button class="tab-btn" onclick="switchTab('tab-debts-admin', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-reports', this)">📈 التقارير</button>
     <div class="sidebar-settings">
@@ -167,6 +177,7 @@ body{font-size:16px;line-height:1.55}
     <button class="tab-btn" onclick="switchTab('tab-closeshift', this)">🔒 إغلاق شيفت</button>
     <button class="tab-btn" onclick="switchTab('tab-debts', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-mytrans', this)">📋 سجلي</button>
+    <button class="tab-btn" data-notification-tab="tab-leaves" onclick="switchTab('tab-leaves', this)">🏖️ إجازاتي</button>
     <div class="sidebar-settings">
       <div class="sidebar-settings-title">⚙️ الإعدادات</div>
       <button class="sidebar-action" onclick="exportExcel()">📊 تصدير البيانات إلى Excel</button>
@@ -227,12 +238,13 @@ body{font-size:16px;line-height:1.55}
       <div class="form-group"><label>محل الإقامة</label><input type="text" id="capRoute" placeholder="مثال: مدينة نصر - القاهرة"></div>
       <div class="form-group"><label>الوردية الأساسية</label><select id="capShift"><option value="">-- بدون وردية ثابتة --</option><option value="morning">🌅 صباحي</option><option value="evening">🌙 مسائي</option><option value="full">☀️ شفت كامل</option></select></div>
     </div>
+    <div class="form-group"><label>رصيد الإجازات عند التسجيل (بالأيام)</label><input type="number" id="capLeaveBalance" min="0" step="1" value="0" placeholder="مثال: 21"></div>
     <div id="fixedPricesBox" style="background:rgba(255,193,7,0.06);border:1px solid rgba(255,193,7,0.25);border-radius:12px;padding:12px;margin-bottom:12px;">
       <div style="color:#FFC107;font-weight:bold;font-size:13px;margin-bottom:10px;">💰 أسعار الشرائح (للشيفت الثابت)</div>
       <div class="form-row-3">
-        <div class="form-group"><label>الشريحة 1</label><input type="number" id="capTier1" value="0"></div>
-        <div class="form-group"><label>الشريحة 2</label><input type="number" id="capTier2" value="0"></div>
-        <div class="form-group"><label>الشريحة 3</label><input type="number" id="capTier3" value="0"></div>
+        <div class="form-group"><label>سعر الشريحة 1 (من 1 إلى 370 كم)</label><input type="number" id="capTier1" value="0"></div>
+        <div class="form-group"><label>سعر الشريحة 2 (من 371 إلى 480 كم)</label><input type="number" id="capTier2" value="0"></div>
+        <div class="form-group"><label>سعر الشريحة 3 (من 481 إلى 600 كم)</label><input type="number" id="capTier3" value="0"></div>
       </div>
     </div>
     <div id="thirdMinimumBox" style="display:none;background:rgba(29,78,216,0.05);border:1px solid rgba(29,78,216,0.2);border-radius:12px;padding:12px;margin-bottom:12px;">
@@ -244,7 +256,7 @@ body{font-size:16px;line-height:1.55}
       <button class="btn btn-danger" type="button" onclick="resetAllCaptains()">🗑️ تصفير الكباتن فقط</button>
     </div>
     <div class="section-title">قائمة الكباتن</div>
-    <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>اليوزر</th><th>النظام</th><th>محل الإقامة</th><th>الوردية</th><th>السيارة</th><th>إيرادات</th><th>مصروفات</th><th>الصافي</th><th>مديونية</th><th>إجراءات</th></tr></thead><tbody id="captainsTable"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>اليوزر</th><th>النظام</th><th>محل الإقامة</th><th>الوردية</th><th>السيارة</th><th>إيرادات</th><th>مصروفات</th><th>الصافي</th><th>مديونية</th><th>رصيد الإجازات</th><th>إجراءات</th></tr></thead><tbody id="captainsTable"></tbody></table></div>
   </div>
 
   <div id="tab-cars" class="tab-content">
@@ -309,6 +321,27 @@ body{font-size:16px;line-height:1.55}
     <div class="section-title">تفاصيل الشيفتات وتغيير العربية</div>
     <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الكابتن</th><th>العربية المستخدمة</th><th>الوردية</th><th>الحالة</th><th>الإيراد</th><th>المصروف</th><th>الصافي</th><th>المحول</th><th>المتبقي</th><th>تفاصيل</th></tr></thead><tbody id="reportShiftTable"></tbody></table></div>
   </div>
+
+  <div id="tab-leaves" class="tab-content">
+    <div id="adminLeaveSection" style="display:none;">
+      <div class="section-title">🏖️ طلبات الإجازات للمراجعة</div>
+      <div id="adminLeaveMeta" class="status-bar">طلبات الإجازة الواردة من الكباتن.</div>
+      <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>تاريخ بدء الإجازة</th><th>المدة</th><th>السبب</th><th>الحالة</th><th>قرار الأدمن / السبب</th><th>إجراءات</th></tr></thead><tbody id="adminLeaveTable"></tbody></table></div>
+    </div>
+    <div id="captainLeaveSection" style="display:none;">
+      <div class="section-title">🏖️ رصيد وطلب الإجازة</div>
+      <div class="stat-card green" style="margin-bottom:14px;"><div class="label">رصيد إجازاتي المتبقي</div><div class="value"><span id="captainLeaveBalance">0</span> يوم</div></div>
+      <div class="status-bar">قدّم الطلب قبل موعد الإجازة بيوم كامل على الأقل. الموافقة تخصم الأيام من رصيدك.</div>
+      <div class="form-row">
+        <div class="form-group"><label>تاريخ بداية الإجازة *</label><input type="date" id="leaveStartDate"></div>
+        <div class="form-group"><label>عدد الأيام *</label><input type="number" id="leaveDays" min="1" step="1" value="1"></div>
+      </div>
+      <div class="form-group"><label>سبب / ملاحظات الطلب *</label><textarea id="leaveReason" rows="3" placeholder="اكتب سبب طلب الإجازة"></textarea></div>
+      <button class="btn btn-gold" id="leaveRequestBtn" type="button" onclick="submitLeaveRequest()">📨 إرسال طلب الإجازة</button>
+      <div class="section-title">سجل طلباتي وقرارات الأدمن</div>
+      <div class="table-wrap"><table><thead><tr><th>تاريخ الطلب</th><th>بداية الإجازة</th><th>المدة</th><th>السبب</th><th>الحالة</th><th>سبب الرفض / ملاحظة الأدمن</th></tr></thead><tbody id="captainLeaveTable"></tbody></table></div>
+    </div>
+  </div>
     <!-- ===== محتوى الكابتن ===== -->
   <div id="tab-myhome" class="tab-content">
     <div class="stats-grid">
@@ -326,6 +359,7 @@ body{font-size:16px;line-height:1.55}
       <div class="status-item">الشيفت: <strong id="myShiftStatus">مغلق</strong></div>
       <div class="status-item">آخر شيفت: <strong id="myLastShift">-</strong></div>
     </div>
+    <div class="stat-card green" style="margin-bottom:12px;"><div class="label">رصيد الإجازات المتبقي</div><div class="value"><span id="myLeaveBalance">0</span> يوم</div></div>
     <div id="captainDecisionNotice" class="status-bar" style="display:none;background:#fffaf0;border-color:#f0d58c;line-height:1.8;"></div>
     <div class="section-title">آخر شيفتاتي</div>
     <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>النظام</th><th>الإيراد</th><th>الصافي</th><th>الحالة</th></tr></thead><tbody id="myRecentTable"></tbody></table></div>
@@ -551,8 +585,8 @@ body{font-size:16px;line-height:1.55}
     <div id="adminReviewControls" style="display:none;margin-top:20px;padding-top:20px;border-top:2px dashed rgba(255,193,7,0.3);">
       <div style="color:#FFC107;font-weight:bold;margin-bottom:12px;font-size:16px;">⚖️ إجراءات المراجعة:</div>
       <div style="background:rgba(255,255,255,0.05);padding:12px;border-radius:12px;margin-bottom:15px;">
-        <div class="form-group"><label style="color:#FFC107;">تعديل الكيلوهات</label>
-          <div class="form-row"><input type="number" id="editKmStart" placeholder="بداية"><input type="number" id="editKmEnd" placeholder="نهاية"></div>
+        <div class="form-group"><label style="color:#FFC107;">كيلوهات البداية (ثابتة) / تعديل النهاية</label>
+          <div class="form-row"><input type="number" id="editKmStart" placeholder="بداية" readonly><input type="number" id="editKmEnd" placeholder="نهاية"></div>
         </div>
         <div class="form-group"><label style="color:#FFC107;">تعديل المبلغ المحول</label><input type="number" id="editTransferred" placeholder="المبلغ"></div>
         <div class="form-group"><label style="color:#FFC107;">المتبقي بعد التعديل</label><input type="number" id="editRemaining" readonly style="background:rgba(0,0,0,0.5);"></div>
@@ -570,7 +604,7 @@ body{font-size:16px;line-height:1.55}
    1. الثوابت والدوال المساعدة
    ============================================================ */
 const COL_CAPTAINS = 'captains', COL_TRANS = 'transactions', COL_CARS = 'cars';
-const COL_ADMINS = 'admins', COL_DEBTS = 'debts', COL_PAYMENTS = 'payments';
+const COL_ADMINS = 'admins', COL_DEBTS = 'debts', COL_PAYMENTS = 'payments', COL_LEAVES = 'leaveRequests';
 
 function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
@@ -661,6 +695,29 @@ async function addShiftDebtOnce(shiftId, debtType, data) {
 }
 async function getPayments() { const snap = await db.collection(COL_PAYMENTS).orderBy('createdAt', 'desc').get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); }
 async function addPaymentDB(data) { const ref = await db.collection(COL_PAYMENTS).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
+function leaveRequestsQuery() { const ref = db.collection(COL_LEAVES); return currentUser?.role === 'captain' ? ref.where('captainId', '==', currentUser.id) : ref; }
+async function getLeaveRequests() { const snap = await leaveRequestsQuery().get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => String(b.createdAt?.toDate?.() || b.createdAt || '').localeCompare(String(a.createdAt?.toDate?.() || a.createdAt || ''))); }
+async function addLeaveRequestDB(data) { const ref = await db.collection(COL_LEAVES).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
+async function decideLeaveRequestDB(id, decision, rejectReason = '') {
+  const requestRef = db.collection(COL_LEAVES).doc(id);
+  return db.runTransaction(async transaction => {
+    const requestSnap = await transaction.get(requestRef);
+    if (!requestSnap.exists) throw new Error('طلب الإجازة غير موجود');
+    const request = requestSnap.data();
+    if (request.status !== 'pending') throw new Error('تم اتخاذ قرار على الطلب بالفعل');
+    if (decision === 'approved') {
+      const captainRef = db.collection(COL_CAPTAINS).doc(request.captainId);
+      const captainSnap = await transaction.get(captainRef);
+      if (!captainSnap.exists) throw new Error('بيانات الكابتن غير موجودة');
+      const balance = Math.max(0, Math.floor(Number(captainSnap.data().leaveBalance) || 0));
+      const days = Math.floor(Number(request.days) || 0);
+      if (days < 1 || balance < days) throw new Error(`الرصيد المتاح ${balance} يوم، ولا يكفي لطلب ${days} يوم`);
+      transaction.update(captainRef, { leaveBalance: balance - days });
+    }
+    transaction.update(requestRef, { status: decision, rejectReason: decision === 'rejected' ? rejectReason.trim() : '', decisionBy: currentUser?.name || 'الأدمن', decisionAt: firebase.firestore.FieldValue.serverTimestamp() });
+    return true;
+  });
+}
 
 async function deleteCaptainFull(id) {
   const captain = (await getCaptains()).find(c => c.id === id);
@@ -668,6 +725,7 @@ async function deleteCaptainFull(id) {
   const trans = await getTransactions(); for (const t of trans.filter(x => x.captainId === id)) await deleteTransactionDB(t.id);
   const debts = await getDebts(); for (const d of debts.filter(x => x.captainId === id)) await db.collection(COL_DEBTS).doc(d.id).delete();
   const pays = await getPayments(); for (const p of pays.filter(x => x.captainId === id)) await db.collection(COL_PAYMENTS).doc(p.id).delete();
+  const leaveRequests = await getLeaveRequests(); for (const r of leaveRequests.filter(x => x.captainId === id)) await db.collection(COL_LEAVES).doc(r.id).delete();
   // حذف حساب الدخول نفسه من Firebase باستخدام الجلسة المنفصلة، بدون التأثير على الأدمن.
   let authDeleted = false;
   if (captain.username && captain.password) {
@@ -718,11 +776,71 @@ function renderPendingReviewPanel(pendingShifts, captains) {
     return `<tr><td>${reportEscape(captain?.name || 'محذوف')}</td><td>${reportEscape(shift.date || reportShiftDate(shift) || '-')}</td><td>${reportEscape(car)}</td><td>${reportEscape(shiftName(shift.shift))}</td><td>${reportAmount(net)} ج</td><td><button class="btn btn-gold btn-small" onclick="showDetails('${reportEscape(shift.id)}')">🔍 مراجعة</button></td></tr>`;
   }).join('');
 }
+let realtimeLeaveStatuses = new Map();
+let realtimeLeaveSnapshotInitialized = false;
+let notificationAudioContext = null;
+function unlockNotificationAudio() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!notificationAudioContext) notificationAudioContext = new AudioContextClass();
+    if (notificationAudioContext.state === 'suspended') notificationAudioContext.resume().catch(() => {});
+  } catch (e) { console.warn('تعذر تفعيل صوت الإشعارات:', e); }
+}
+document.addEventListener('pointerdown', unlockNotificationAudio, { once: true });
+function playNotificationSound() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!notificationAudioContext) notificationAudioContext = new AudioContextClass();
+    const ctx = notificationAudioContext;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(660, ctx.currentTime + 0.13);
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.17, ctx.currentTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.34);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.36);
+    setTimeout(() => ctx.close().catch(() => {}), 500);
+  } catch (e) { console.warn('تعذر تشغيل صوت الإشعار:', e); }
+}
+function toggleNotificationPanel(force) {
+  const panel = document.getElementById('topNotificationPanel');
+  if (!panel) return;
+  panel.style.display = typeof force === 'boolean' ? (force ? 'block' : 'none') : (panel.style.display === 'none' ? 'block' : 'none');
+  if (panel.style.display === 'block') refreshNotificationBell();
+}
+function openNotificationTab(tabId) {
+  toggleNotificationPanel(false);
+  const menu = currentUser?.role === 'admin' ? '#adminTabs' : '#captainTabs';
+  const btn = document.querySelector(`${menu} [data-notification-tab="${tabId}"]`);
+  if (btn) switchTab(tabId, btn);
+}
+async function refreshNotificationBell() {
+  const badge = document.getElementById('topNotificationBadge'), list = document.getElementById('topNotificationList');
+  if (!badge || !list || !currentUser) return;
+  try {
+    const [shifts, leaves, captains] = await Promise.all([getTransactions(), getLeaveRequests(), getCaptains()]);
+    let items = [];
+    if (currentUser.role === 'admin') {
+      shifts.filter(x => x.status === 'pending').forEach(x => items.push({ tab:'tab-trans', title:'طلب إغلاق شيفت', detail:`${captains.find(c => c.id === x.captainId)?.name || 'كابتن'} — ${x.date || reportShiftDate(x) || ''}` }));
+      leaves.filter(x => x.status === 'pending').forEach(x => items.push({ tab:'tab-leaves', title:'طلب إجازة جديد', detail:`${captains.find(c => c.id === x.captainId)?.name || 'كابتن'} — ${x.startDate || ''} (${x.days || 0} يوم)` }));
+    } else {
+      leaves.filter(x => x.captainId === currentUser.id && ['approved','rejected'].includes(x.status)).forEach(x => items.push({ tab:'tab-leaves', title:x.status === 'approved' ? 'تمت الموافقة على الإجازة' : 'تم رفض طلب الإجازة', detail:`${x.startDate || ''} — ${x.days || 0} يوم${x.rejectReason ? ' — السبب: ' + x.rejectReason : ''}` }));
+    }
+    items = items.slice(0, 30);
+    badge.textContent = String(items.length); badge.style.display = items.length ? 'inline-block' : 'none';
+    list.innerHTML = items.length ? items.map(item => `<button type="button" class="notification-item" onclick="openNotificationTab('${item.tab}')" style="text-align:right;background:#fffaf0;border:1px solid #f0d58c;border-radius:10px;padding:10px;cursor:pointer;color:#263238;"><strong>${reportEscape(item.title)}</strong><div style="font-size:12px;margin-top:3px;color:#64748b;">${reportEscape(item.detail)}</div></button>`).join('') : '<div class="empty-msg" style="padding:12px;">لا توجد إشعارات جديدة</div>';
+  } catch (e) { console.error('تعذر تحديث جرس الإشعارات:', e); }
+}
 function stopRealtimeListeners() {
   unsubscribers.forEach(u => { try { u(); } catch(e) {} });
   unsubscribers = [];
   realtimeShiftStatuses = new Map();
   realtimeShiftSnapshotInitialized = false;
+  realtimeLeaveStatuses = new Map();
+  realtimeLeaveSnapshotInitialized = false;
 }
 function startRealtimeListeners() {
   stopRealtimeListeners();
@@ -738,15 +856,14 @@ function startRealtimeListeners() {
         const previousStatus = realtimeShiftStatuses.get(id);
         if (currentUser?.role === 'admin' && nextStatus === 'pending' && previousStatus !== 'pending') {
           toast('🔔 وصل طلب إغلاق شيفت جديد للمراجعة', 'warn');
+          playNotificationSound();
         }
         if (change.type === 'removed') realtimeShiftStatuses.delete(id);
         else realtimeShiftStatuses.set(id, nextStatus);
       });
     }
-    if (currentUser?.role === 'admin') {
-      const pendingCount = s.docs.filter(doc => doc.data().status === 'pending').length;
-      setPendingReviewBadge(pendingCount);
-    }
+    if (currentUser?.role === 'admin') setPendingReviewBadge(s.docs.filter(doc => doc.data().status === 'pending').length);
+    refreshNotificationBell();
     if (changes.length > 0 && currentUser) {
       const activeTab = document.querySelector('.tab-content.active')?.id;
       if (currentUser.role === 'admin') {
@@ -761,7 +878,32 @@ function startRealtimeListeners() {
       }
     }
   }));
+  unsubscribers.push(leaveRequestsQuery().onSnapshot(s => {
+    const changes = s.docChanges();
+    if (!realtimeLeaveSnapshotInitialized) {
+      s.docs.forEach(doc => realtimeLeaveStatuses.set(doc.id, doc.data().status));
+      realtimeLeaveSnapshotInitialized = true;
+    } else {
+      changes.forEach(change => {
+        const id = change.doc.id, next = change.type === 'removed' ? null : change.doc.data().status, previous = realtimeLeaveStatuses.get(id);
+        const req = change.type === 'removed' ? null : change.doc.data();
+        if (currentUser?.role === 'admin' && next === 'pending' && previous !== 'pending') toast('🏖️ وصل طلب إجازة جديد للمراجعة', 'warn');
+        if (currentUser?.role === 'captain' && req?.captainId === currentUser.id && previous === 'pending' && ['approved','rejected'].includes(next)) toast(next === 'approved' ? '✅ تمت الموافقة على طلب إجازتك' : `❌ تم رفض طلب الإجازة${req.rejectReason ? ': ' + req.rejectReason : ''}`, next === 'rejected' ? 'error' : undefined);
+        if (change.type === 'removed') realtimeLeaveStatuses.delete(id); else realtimeLeaveStatuses.set(id, next);
+      });
+    }
+    refreshNotificationBell();
+    if (currentUser && changes.length) {
+      const activeTab = document.querySelector('.tab-content.active')?.id;
+      if (currentUser.role === 'admin' && activeTab === 'tab-leaves') renderLeavePage();
+      if (currentUser.role === 'captain') {
+        if (activeTab === 'tab-leaves') renderLeavePage();
+        if (activeTab === 'tab-myhome') renderMyHome();
+      }
+    }
+  }, e => console.error('تعذر متابعة طلبات الإجازة لحظيًا:', e)));
 }
+
 
 /* ============================================================
    5. الثيم والإعدادات
@@ -786,7 +928,7 @@ async function handleLogin() {
 }
 async function logout() { document.getElementById('dashboard').style.display = 'none'; document.getElementById('loginScreen').style.display = 'block'; stopRealtimeListeners(); try { await auth.signOut(); } catch(e) {} localStorage.removeItem('mashwarak_session'); currentUser = null; document.getElementById('dashboard').style.display = 'none'; document.getElementById('loginScreen').style.display = 'block'; document.getElementById('loginUser').value = ''; document.getElementById('loginPass').value = ''; }
 function enterDashboard() {
-  document.getElementById('loginScreen').style.display = 'none'; document.getElementById('dashboard').style.display = 'block'; document.getElementById('currentUserName').textContent = currentUser.name; startRealtimeListeners();
+  document.getElementById('loginScreen').style.display = 'none'; document.getElementById('dashboard').style.display = 'block'; document.getElementById('currentUserName').textContent = currentUser.name; startRealtimeListeners(); refreshNotificationBell();
   if (currentUser.role === 'admin') { document.getElementById('dashTitle').textContent = 'لوحة تحكم الأدمن'; document.getElementById('adminTabs').style.display = 'flex'; document.getElementById('captainTabs').style.display = 'none'; switchTab('tab-overview', document.querySelector('#adminTabs .tab-btn')); }
   else { document.getElementById('dashTitle').textContent = 'لوحة الكابتن'; document.getElementById('adminTabs').style.display = 'none'; document.getElementById('captainTabs').style.display = 'flex'; switchTab('tab-myhome', document.querySelector('#captainTabs .tab-btn')); }
 }
@@ -800,7 +942,7 @@ async function switchTab(tabId, btn) {
    7. وظائف الأدمن
    ============================================================ */
 async function renderAdmin() {
-  const tasks = [renderOverview, renderCaptainsTable, renderCarsTable, renderAllTransactions, renderReports, renderDebtsAdmin, fillCaptainFilter, fillCarDropdowns];
+  const tasks = [renderOverview, renderCaptainsTable, renderCarsTable, renderAllTransactions, renderReports, renderDebtsAdmin, renderLeavePage, fillCaptainFilter, fillCarDropdowns];
   for (const task of tasks) { try { await task(); } catch (e) { console.error('خطأ في تحديث قسم الإدارة:', task.name, e); } }
 }
 
@@ -923,6 +1065,8 @@ function toggleCaptainSystemFields() {
 async function addCaptain() {
   const name = document.getElementById('capName').value.trim(), phone = document.getElementById('capPhone').value.trim(), user = document.getElementById('capUser').value.trim(), pass = document.getElementById('capPass').value.trim(), system = document.getElementById('capSystem').value, carId = document.getElementById('capCar').value, residence = document.getElementById('capRoute').value.trim(), defaultShift = document.getElementById('capShift').value;
   const tier1 = parseFloat(document.getElementById('capTier1').value) || 0, tier2 = parseFloat(document.getElementById('capTier2').value) || 0, tier3 = parseFloat(document.getElementById('capTier3').value) || 0, minimumNet = parseFloat(document.getElementById('capMinimum').value) || 0;
+  const enteredLeaveBalance = Number(document.getElementById('capLeaveBalance')?.value || 0);
+  if (!Number.isInteger(enteredLeaveBalance) || enteredLeaveBalance < 0) { toast('رصيد الإجازات لازم يكون عدد أيام صحيحًا لا يقل عن صفر', 'error'); return; }
   if (!name || !user || !pass || pass.length < 6) { toast('أكمل الاسم واليوزر وكلمة المرور (6 أحرف على الأقل)', 'error'); return; }
   if (system === 'third' && minimumNet <= 0) { toast('أدخل حدًا أدنى أكبر من صفر لنظام التلت والتلتين', 'error'); return; }
   if (!/^[a-zA-Z0-9_]+$/.test(user)) { toast('اليوزر إنجليزي وأرقام و _ فقط', 'error'); return; }
@@ -943,7 +1087,7 @@ async function addCaptain() {
       secondarySignedIn = true;
     }
     const car = (await getCars()).find(c => c.id === carId);
-    const captainData = { name, phone, username: existingCaptain ? existingCaptain.username : user, password: existingCaptain ? (existingCaptain.password || pass) : pass, system, carId: carId || null, carPlate: car ? car.plate : '', carMake: car ? vehicleMake(car) : '', carModel: car ? vehicleYear(car) : '', carYear: car ? vehicleYear(car) : '', carChassis: car ? (car.chassis || '') : '', residence, route: residence, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, minimumNet: system === 'third' ? minimumNet : 0, authUid: userCred.user.uid, createdAt: existingCaptain ? (existingCaptain.createdAt || todayStr()) : todayStr() };
+    const captainData = { name, phone, username: existingCaptain ? existingCaptain.username : user, password: existingCaptain ? (existingCaptain.password || pass) : pass, system, carId: carId || null, carPlate: car ? car.plate : '', carMake: car ? vehicleMake(car) : '', carModel: car ? vehicleYear(car) : '', carYear: car ? vehicleYear(car) : '', carChassis: car ? (car.chassis || '') : '', residence, route: residence, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, minimumNet: system === 'third' ? minimumNet : 0, leaveBalance: existingCaptain && Number.isFinite(Number(existingCaptain.leaveBalance)) ? Math.max(0, Math.floor(Number(existingCaptain.leaveBalance))) : enteredLeaveBalance, authUid: userCred.user.uid, createdAt: existingCaptain ? (existingCaptain.createdAt || todayStr()) : todayStr() };
     let savedCaptainId;
     if (existingCaptain) {
       // سجل قديم موجود لكنه لم يكن ظاهرًا؛ نعيد تحديثه وإظهاره بدل رفض العملية.
@@ -956,6 +1100,7 @@ async function addCaptain() {
     if (!savedCaptain) throw new Error('تم الحفظ لكن لم يظهر سجل الكابتن في Firestore');
     await captainAuth.signOut(); secondarySignedIn = false;
     ['capName','capPhone','capUser','capPass','capCar','capRoute','capShift','capMinimum'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('capLeaveBalance').value = '0';
     ['capTier1','capTier2','capTier3'].forEach(id => document.getElementById(id).value = '0');
     document.getElementById('capSystem').value = 'fixed'; toggleCaptainSystemFields();
     await renderCaptainsTable();
@@ -974,7 +1119,7 @@ async function renderCaptainsTable() {
   const captains = await getCaptains(), tbody = document.getElementById('captainsTable');
   if (!tbody) return;
   tbody.innerHTML = '';
-  if (captains.length === 0) { tbody.innerHTML = '<tr><td colspan="11" class="empty-msg">لا يوجد كباتن</td></tr>'; return; }
+  if (captains.length === 0) { tbody.innerHTML = '<tr><td colspan="12" class="empty-msg">لا يوجد كباتن</td></tr>'; return; }
   let allShifts = [];
   try { allShifts = await getTransactions(); } catch (e) { console.error('تعذر قراءة الشيفتات أثناء عرض الكباتن:', e); }
   for (const c of captains) {
@@ -982,7 +1127,7 @@ async function renderCaptainsTable() {
       const shifts = allShifts.filter(t => t.captainId === c.id && t.status === 'closed');
       const rev = shifts.reduce((sum, x) => sum + (x.revenue || 0), 0), exp = shifts.reduce((sum, x) => sum + (x.expense || 0), 0);
       let d = { balance: 0 }; try { d = await captainDebtBalance(c.id); } catch (e) { console.error('تعذر قراءة مديونية الكابتن:', c.id, e); }
-      tbody.innerHTML += `<tr><td>${c.name || '-'}</td><td>${c.username || '-'}</td><td>${systemBadge(c.system)}</td><td>${c.residence || c.route || '-'}</td><td>${shiftName(c.defaultShift || c.shift)}</td><td>${c.carPlate || '-'}${vehicleLabel(c) ? ' - ' + vehicleLabel(c) : ''}</td><td style="color:#FFC107;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="editCaptain('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${c.id}')">حذف</button></td></tr>`;
+      tbody.innerHTML += `<tr><td>${c.name || '-'}</td><td>${c.username || '-'}</td><td>${systemBadge(c.system)}</td><td>${c.residence || c.route || '-'}</td><td>${shiftName(c.defaultShift || c.shift)}</td><td>${c.carPlate || '-'}${vehicleLabel(c) ? ' - ' + vehicleLabel(c) : ''}</td><td style="color:#FFC107;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td><td style="font-weight:bold;color:#388e3c;">${Math.max(0, Math.floor(Number(c.leaveBalance) || 0))} يوم</td><td><button class="btn btn-outline btn-small" onclick="editCaptain('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${c.id}')">حذف</button></td></tr>`;
     } catch (e) { console.error('تعذر عرض الكابتن:', c.id, e); }
   }
 }
@@ -1016,16 +1161,18 @@ ${carText || 'لا توجد سيارات'}`, c.carId ? String(Math.max(1, cars.f
   if (defaultShift.trim() && !['morning','evening','full'].includes(defaultShift.trim())) { toast('اختر morning أو evening أو full فقط', 'error'); return; }
   let tiers = c.tiers || { t1:0, t2:0, t3:0 }, minimumNet = 0;
   if (system.trim() === 'fixed') {
-    const t1 = prompt('سعر الشريحة 1:', tiers.t1 || 0); if (t1 === null) return;
-    const t2 = prompt('سعر الشريحة 2:', tiers.t2 || 0); if (t2 === null) return;
-    const t3 = prompt('سعر الشريحة 3:', tiers.t3 || 0); if (t3 === null) return;
+    const t1 = prompt('سعر الشريحة الأولى (من 1 إلى 370 كم):', tiers.t1 || 0); if (t1 === null) return;
+    const t2 = prompt('سعر الشريحة الثانية (من 371 إلى 480 كم):', tiers.t2 || 0); if (t2 === null) return;
+    const t3 = prompt('سعر الشريحة الثالثة (من 481 إلى 600 كم):', tiers.t3 || 0); if (t3 === null) return;
     tiers = { t1: parseFloat(t1) || 0, t2: parseFloat(t2) || 0, t3: parseFloat(t3) || 0 };
   } else {
     const minimum = prompt('الحد الأدنى لصافي الشيفت:', c.minimumNet || 0); if (minimum === null) return;
     minimumNet = parseFloat(minimum) || 0;
     if (minimumNet <= 0) { toast('أدخل حدًا أدنى أكبر من صفر لنظام التلت والتلتين', 'error'); return; }
   }
-  const data = { name: n.trim() || c.name, phone: phone.trim(), system: system.trim(), carId: car ? car.id : null, carPlate: car ? car.plate : '', carMake: car ? vehicleMake(car) : '', carModel: car ? vehicleYear(car) : '', carYear: car ? vehicleYear(car) : '', carChassis: car ? (car.chassis || '') : '', residence: residence.trim(), route: residence.trim(), defaultShift: defaultShift.trim(), tiers, minimumNet };
+  const leaveBalanceText = prompt('رصيد الإجازات المتبقي (عدد أيام صحيح لا يقل عن صفر):', String(Math.max(0, Math.floor(Number(c.leaveBalance) || 0)))); if (leaveBalanceText === null) return;
+  const leaveBalance = Number(leaveBalanceText); if (!Number.isInteger(leaveBalance) || leaveBalance < 0) { toast('رصيد الإجازات لازم يكون عدد أيام صحيحًا لا يقل عن صفر', 'error'); return; }
+  const data = { name: n.trim() || c.name, phone: phone.trim(), leaveBalance, system: system.trim(), carId: car ? car.id : null, carPlate: car ? car.plate : '', carMake: car ? vehicleMake(car) : '', carModel: car ? vehicleYear(car) : '', carYear: car ? vehicleYear(car) : '', carChassis: car ? (car.chassis || '') : '', residence: residence.trim(), route: residence.trim(), defaultShift: defaultShift.trim(), tiers, minimumNet };
   showLoading('جاري تحديث كل بيانات الكابتن...');
   try { await updateCaptainDB(id, data); toast('✅ تم تعديل جميع بيانات الكابتن والسيارة المخصصة'); await renderAdmin(); }
   catch (e) { toast('خطأ أثناء تعديل الكابتن: ' + e.message, 'error'); }
@@ -1291,7 +1438,7 @@ async function applyCaptainDefaults() {
   if (!cap.carId || !savedShift || !cap.system) toast('⚠️ السيارة أو الوردية أو النظام غير محدد من الأدمن', 'warn');
 }
 
-async function renderCaptain() { try { await fillCarDropdowns(); await applyCaptainDefaults(); await renderMyHome(); await renderMyTransactions(); await renderCloseShift(); await renderMyDebts(); } catch (e) {} }
+async function renderCaptain() { try { await fillCarDropdowns(); await applyCaptainDefaults(); await renderMyHome(); await renderMyTransactions(); await renderCloseShift(); await renderMyDebts(); await renderLeavePage(); } catch (e) {} }
 
 async function selectShift(shift) { selectedShift = shift; document.getElementById('shiftMorning').classList.toggle('selected', shift === 'morning'); document.getElementById('shiftEvening').classList.toggle('selected', shift === 'evening'); document.getElementById('shiftFull').classList.toggle('selected', shift === 'full'); }
 async function selectSystemForShift(sys) { selectedSystemForShift = sys; document.getElementById('sysFixed').classList.toggle('selected', sys === 'fixed'); document.getElementById('sysThird').classList.toggle('selected', sys === 'third'); }
@@ -1425,29 +1572,27 @@ async function openShift() {
 /* ============================================================
    12. حسابات الشيفت الثابت
    ============================================================ */
+function getFixedTierForKm(kmUsed, tiers = {}) {
+  const wholeKm = Math.floor(Number(kmUsed) || 0);
+  if (wholeKm >= 1 && wholeKm <= 370) return { label: 'الأولى', value: Number(tiers.t1) || 0 };
+  if (wholeKm >= 371 && wholeKm <= 480) return { label: 'الثانية', value: Number(tiers.t2) || 0 };
+  if (wholeKm >= 481 && wholeKm <= 600) return { label: 'الثالثة', value: Number(tiers.t3) || 0 };
+  return { label: wholeKm > 600 ? 'خارج الشرائح' : '-', value: 0 };
+}
 async function calcFixed() {
   const kmStart = currentOpenShift?.startOdometer || 0, kmEnd = parseFloat(document.getElementById('fsKmEnd').value) || 0;
   const travel = parseFloat(document.getElementById('fsTravel').value) || 0, privateT = parseFloat(document.getElementById('fsPrivate').value) || 0;
   const schools = parseFloat(document.getElementById('fsSchools').value) || 0, employees = parseFloat(document.getElementById('fsEmployees').value) || 0;
   const trans = parseFloat(document.getElementById('fsTransferred').value) || 0;
-  
-  document.getElementById('fsKmStart').value = kmStart; 
-  const kmUsed = (kmEnd > kmStart) ? (kmEnd - kmStart) : 0; 
+  document.getElementById('fsKmStart').value = kmStart;
+  const kmUsed = (kmEnd > kmStart) ? (kmEnd - kmStart) : 0;
   document.getElementById('fsKmUsed').value = kmUsed;
-  
   const cap = (await getCaptains()).find(c => c.id === currentUser.id), tiers = cap && cap.tiers ? cap.tiers : { t1:0, t2:0, t3:0 };
-  let tierLabel = '-', tierPrice = 0;
-  if (kmUsed > 0 && kmUsed <= 350) { tierLabel = 'الأولى'; tierPrice = tiers.t1 || 0; } 
-  else if (kmUsed > 350 && kmUsed <= 420) { tierLabel = 'الثانية'; tierPrice = tiers.t2 || 0; } 
-  else if (kmUsed > 420 && kmUsed <= 500) { tierLabel = 'الثالثة'; tierPrice = tiers.t3 || 0; } 
-  else if (kmUsed > 500) { tierLabel = 'خارج الشرائح'; tierPrice = 0; }
-  
-  document.getElementById('fsTier').value = tierLabel; 
-  document.getElementById('fsTierValue').value = tierPrice;
-  
-  const totalRevenue = tierPrice + travel + privateT + schools + employees; 
+  const tier = getFixedTierForKm(kmUsed, tiers);
+  document.getElementById('fsTier').value = tier.label;
+  document.getElementById('fsTierValue').value = tier.value;
+  const totalRevenue = tier.value + travel + privateT + schools + employees;
   document.getElementById('fsRevenue').value = totalRevenue;
-  
   const extra = getExtraExpensesTotal('fs');
   const net = totalRevenue - extra.total;
   document.getElementById('fsTotalExtraExpense').value = extra.total;
@@ -1542,7 +1687,7 @@ function updateExtraExpense(prefix, index, field, value) { const list = prefix =
 function renderExtraExpenses(prefix) {
   const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses, container = document.getElementById(prefix + 'ExtraExpensesList'); if (!container) return;
   if (list.length === 0) { container.innerHTML = '<div style="color:#9E9E9E;font-size:12px;text-align:center;">لا توجد مصروفات إضافية</div>'; return; }
-  const expenseTypes = ['غسيل', 'كوتش', 'غاز', 'بنزين'];
+  const expenseTypes = prefix === 'fs' ? ['غسيل', 'كوتش'] : ['غسيل', 'كوتش', 'غاز', 'بنزين'];
   container.innerHTML = list.map((item, i) => `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;"><select class="extra-expense-input" onchange="updateExtraExpense('${prefix}', ${i}, 'name', this.value)" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><option value="">اختر نوع المصروف</option>${expenseTypes.map(type => `<option value="${type}" ${item.name === type ? 'selected' : ''}>${type}</option>`).join('')}</select><input class="extra-expense-input" type="number" min="0" step="0.01" value="${item.amount || ''}" placeholder="المبلغ" oninput="updateExtraExpense('${prefix}', ${i}, 'amount', this.value)" style="width:110px;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><button type="button" onclick="removeExtraExpense('${prefix}', ${i})" aria-label="حذف المصروف" style="background:#EF5350;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;">🗑️</button></div>`).join('');
 }
 function getExtraExpensesTotal(prefix) {
@@ -1597,7 +1742,7 @@ async function closeShift() {
       const transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null; 
       const extraExp = getExtraExpensesTotal('fs');
       
-      updateData = { ...updateData, revenue: parseFloat(document.getElementById('fsRevenue').value) || 0, expense: extraExp.total, kmEnd, kmUsed: kmEnd - kmStart, tier: document.getElementById('fsTier').value, tierValue: parseFloat(document.getElementById('fsTierValue').value) || 0, transferred: parseFloat(document.getElementById('fsTransferred').value) || 0, remaining: parseFloat(document.getElementById('fsRemaining').value) || 0, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, travel: parseFloat(document.getElementById('fsTravel').value) || 0, privateTrips: parseFloat(document.getElementById('fsPrivate').value) || 0, schoolTrips: parseFloat(document.getElementById('fsSchools').value) || 0, employeeTrips: parseFloat(document.getElementById('fsEmployees').value) || 0, extraExpenses: extraExp.list.filter(e => e.name && e.amount > 0), extraExpenseTotal: extraExp.total, extraFuel: extraExp.fuel, extraGas: extraExp.gas };
+      updateData = { ...updateData, revenue: parseFloat(document.getElementById('fsRevenue').value) || 0, expense: extraExp.total, kmEnd, kmUsed: kmEnd - kmStart, tier: document.getElementById('fsTier').value, tierValue: parseFloat(document.getElementById('fsTierValue').value) || 0, transferred: parseFloat(document.getElementById('fsTransferred').value) || 0, remaining: parseFloat(document.getElementById('fsRemaining').value) || 0, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, travel: parseFloat(document.getElementById('fsTravel').value) || 0, privateTrips: parseFloat(document.getElementById('fsPrivate').value) || 0, schoolTrips: parseFloat(document.getElementById('fsSchools').value) || 0, employeeTrips: parseFloat(document.getElementById('fsEmployees').value) || 0, extraExpenses: extraExp.list.filter(e => e.name && e.amount > 0), extraExpenseTotal: extraExp.total, extraFuel: 0, extraGas: 0 };
       window.capturedEndImage = null;
       
     } else if (shift.system === 'third') {
@@ -1649,6 +1794,78 @@ function resetCloseForms() {
 /* ============================================================
    17. رئيسية الكابتن والسجلات
    ============================================================ */
+function leaveStatusBadge(status) {
+  if (status === 'pending') return '<span class="badge badge-pending">🟡 قيد المراجعة</span>';
+  if (status === 'approved') return '<span class="badge badge-open">✅ موافق عليها</span>';
+  if (status === 'rejected') return '<span class="badge badge-closed">❌ مرفوضة</span>';
+  return '<span class="badge">-</span>';
+}
+function minimumLeaveDate() { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+async function renderLeavePage() {
+  const adminSection = document.getElementById('adminLeaveSection'), captainSection = document.getElementById('captainLeaveSection');
+  if (!adminSection || !captainSection || !currentUser) return;
+  adminSection.style.display = currentUser.role === 'admin' ? 'block' : 'none';
+  captainSection.style.display = currentUser.role === 'captain' ? 'block' : 'none';
+  const [requests, captains] = await Promise.all([getLeaveRequests(), getCaptains()]);
+  if (currentUser.role === 'admin') {
+    const pending = requests.filter(r => r.status === 'pending');
+    const meta = document.getElementById('adminLeaveMeta');
+    if (meta) meta.textContent = pending.length ? `يوجد ${pending.length} طلب إجازة يحتاج لمراجعتك.` : 'لا توجد طلبات إجازة معلقة.';
+    const tbody = document.getElementById('adminLeaveTable');
+    tbody.innerHTML = requests.length ? requests.map(r => {
+      const cap = captains.find(c => c.id === r.captainId);
+      const decision = r.status === 'rejected' ? `سبب الرفض: ${r.rejectReason || '-'}` : r.status === 'approved' ? `تمت الموافقة بواسطة ${r.decisionBy || 'الأدمن'}` : '-';
+      const actions = r.status === 'pending' ? `<button class="btn btn-gold btn-small" onclick="decideLeaveRequest('${reportEscape(r.id)}','approved')">موافقة</button> <button class="btn btn-danger btn-small" onclick="decideLeaveRequest('${reportEscape(r.id)}','rejected')">رفض</button>` : '-';
+      return `<tr><td>${reportEscape(cap?.name || 'كابتن محذوف')}</td><td>${reportEscape(r.startDate || '-')}</td><td>${Number(r.days) || 0} يوم</td><td>${reportEscape(r.reason || '-')}</td><td>${leaveStatusBadge(r.status)}</td><td>${reportEscape(decision)}</td><td>${actions}</td></tr>`;
+    }).join('') : '<tr><td colspan="7" class="empty-msg">لا توجد طلبات إجازة</td></tr>';
+  } else {
+    const cap = captains.find(c => c.id === currentUser.id);
+    const balance = Math.max(0, Math.floor(Number(cap?.leaveBalance) || 0));
+    document.getElementById('captainLeaveBalance').textContent = String(balance);
+    const dateInput = document.getElementById('leaveStartDate');
+    if (dateInput) dateInput.min = minimumLeaveDate();
+    const tbody = document.getElementById('captainLeaveTable');
+    const mine = requests.filter(r => r.captainId === currentUser.id);
+    tbody.innerHTML = mine.length ? mine.map(r => `<tr><td>${reportEscape(r.createdDate || (r.createdAt?.toDate ? r.createdAt.toDate().toISOString().slice(0,10) : '-'))}</td><td>${reportEscape(r.startDate || '-')}</td><td>${Number(r.days) || 0} يوم</td><td>${reportEscape(r.reason || '-')}</td><td>${leaveStatusBadge(r.status)}</td><td>${reportEscape(r.status === 'rejected' ? (r.rejectReason || '-') : (r.status === 'approved' ? `تمت الموافقة بواسطة ${r.decisionBy || 'الأدمن'}` : '-'))}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-msg">لم ترسل طلبات إجازة بعد</td></tr>';
+  }
+}
+async function submitLeaveRequest() {
+  if (!currentUser || currentUser.role !== 'captain') { toast('إرسال طلب الإجازة متاح للكابتن فقط', 'error'); return; }
+  const startDate = document.getElementById('leaveStartDate').value, days = Number(document.getElementById('leaveDays').value), reason = document.getElementById('leaveReason').value.trim();
+  if (!startDate || startDate < minimumLeaveDate()) { toast('لازم يكون موعد الإجازة من بكرة على الأقل؛ الطلب قبلها بيوم كامل', 'error'); return; }
+  if (!Number.isInteger(days) || days < 1) { toast('عدد الأيام لازم يكون عددًا صحيحًا أكبر من صفر', 'error'); return; }
+  if (!reason) { toast('اكتب سبب طلب الإجازة', 'error'); return; }
+  const cap = (await getCaptains()).find(c => c.id === currentUser.id);
+  const balance = Math.max(0, Math.floor(Number(cap?.leaveBalance) || 0));
+  if (balance < days) { toast(`رصيدك ${balance} يوم فقط، ولا يكفي لطلب ${days} يوم`, 'error'); return; }
+  const btn = document.getElementById('leaveRequestBtn'); if (btn) btn.disabled = true;
+  try {
+    await addLeaveRequestDB({ captainId: currentUser.id, captainName: currentUser.name, startDate, days, reason, status: 'pending', createdDate: todayStr(), rejectReason: '' });
+    document.getElementById('leaveReason').value = ''; document.getElementById('leaveStartDate').value = ''; document.getElementById('leaveDays').value = '1';
+    toast('📨 تم إرسال طلب الإجازة للأدمن للمراجعة');
+    await renderLeavePage(); refreshNotificationBell();
+  } catch (e) { console.error(e); toast('تعذر إرسال الطلب: ' + e.message, 'error'); }
+  finally { if (btn) btn.disabled = false; }
+}
+async function decideLeaveRequest(id, decision) {
+  if (!currentUser || currentUser.role !== 'admin') { toast('إجراء الإجازات للأدمن فقط', 'error'); return; }
+  if (!['approved','rejected'].includes(decision)) return;
+  let rejectReason = '';
+  if (decision === 'rejected') {
+    rejectReason = prompt('اكتب سبب رفض طلب الإجازة (مطلوب):', '');
+    if (rejectReason === null) return;
+    rejectReason = rejectReason.trim();
+    if (!rejectReason) { toast('سبب الرفض مطلوب', 'error'); return; }
+  } else if (!confirm('تأكيد الموافقة؟ سيتم خصم أيام الطلب من رصيد الإجازات مباشرة.')) return;
+  try {
+    await decideLeaveRequestDB(id, decision, rejectReason);
+    toast(decision === 'approved' ? '✅ تمت الموافقة وخصم الأيام من الرصيد' : 'تم رفض الطلب وإرسال سبب الرفض للكابتن');
+    await renderLeavePage(); refreshNotificationBell();
+    const activeTab = document.querySelector('.tab-content.active')?.id;
+    if (activeTab === 'tab-captains') await renderCaptainsTable();
+  } catch (e) { console.error(e); toast('لم يتم تحديث الطلب: ' + e.message, 'error'); }
+}
+
 async function renderMyHome() {
   const allTrans = await getTransactions(), shifts = allTrans.filter(t => t.captainId === currentUser.id && t.status === 'closed'), today = todayStr(); 
   let todayWork = 0, todayExp = 0;
@@ -1658,7 +1875,8 @@ async function renderMyHome() {
   document.getElementById('myTodayNet').textContent = todayWork - todayExp;
   
   const cap = (await getCaptains()).find(c => c.id === currentUser.id); 
-  document.getElementById('mySystem').textContent = cap ? systemName(cap.system) : '-'; 
+  document.getElementById('mySystem').textContent = cap ? systemName(cap.system) : '-';
+  const leaveBalanceEl = document.getElementById('myLeaveBalance'); if (leaveBalanceEl) leaveBalanceEl.textContent = String(Math.max(0, Math.floor(Number(cap?.leaveBalance) || 0))); 
   document.getElementById('myCar').textContent = cap ? `${cap.carPlate || '-'}${vehicleLabel(cap) ? ' - ' + vehicleLabel(cap) : ''}${cap.carChassis ? ' - شاسيه: ' + cap.carChassis : ''}` : '-';
   
   const openShift = allTrans.find(t => t.captainId === currentUser.id && t.status === 'open'), pendingShift = allTrans.find(t => t.captainId === currentUser.id && t.status === 'pending'); 
@@ -1833,19 +2051,18 @@ async function rejectShift() {
 
 async function saveAdminEdit() {
   if (!currentReviewShiftId) return; 
-  const newKmStart = parseFloat(document.getElementById('editKmStart').value) || 0, newKmEnd = parseFloat(document.getElementById('editKmEnd').value) || 0, newTrans = parseFloat(document.getElementById('editTransferred').value) || 0; 
+  const newKmEnd = parseFloat(document.getElementById('editKmEnd').value) || 0, newTrans = parseFloat(document.getElementById('editTransferred').value) || 0; 
   showLoading('جاري التعديل...');
   try { 
-    const s = (await getTransactions()).find(t => t.id === currentReviewShiftId); if (!s) return; 
-    let updateData = { startOdometer: newKmStart, kmEnd: newKmEnd, kmUsed: newKmEnd - newKmStart, transferred: newTrans };
+    const s = (await getTransactions()).find(t => t.id === currentReviewShiftId); if (!s) return;
+    const newKmStart = Number(s.startOdometer) || 0; 
+    const fixedKmUsed = Math.max(0, newKmEnd - newKmStart);
+    let updateData = { kmEnd: newKmEnd, kmUsed: fixedKmUsed, transferred: newTrans };
     if (s.system === 'fixed') { 
-      const cap = (await getCaptains()).find(c => c.id === s.captainId), tiers = cap.tiers || { t1:0, t2:0, t3:0 }; 
-      let tP = 0, tL = '-'; 
-      if (updateData.kmUsed > 0 && updateData.kmUsed <= 350) { tP = tiers.t1; tL = 'الأولى'; } 
-      else if (updateData.kmUsed > 350 && updateData.kmUsed <= 420) { tP = tiers.t2; tL = 'الثانية'; } 
-      else if (updateData.kmUsed > 420 && updateData.kmUsed <= 500) { tP = tiers.t3; tL = 'الثالثة'; }
-      const nR = tP + (s.travel||0) + (s.privateTrips||0) + (s.schoolTrips||0) + (s.employeeTrips||0); 
-      updateData.tierValue = tP; updateData.tier = tL; updateData.revenue = nR; updateData.remaining = Math.max(0, nR - newTrans - (s.extraExpenseTotal||0));
+      const cap = (await getCaptains()).find(c => c.id === s.captainId), tiers = cap?.tiers || { t1:0, t2:0, t3:0 };
+      const tier = getFixedTierForKm(fixedKmUsed, tiers);
+      const nR = tier.value + (s.travel||0) + (s.privateTrips||0) + (s.schoolTrips||0) + (s.employeeTrips||0);
+      updateData.tierValue = tier.value; updateData.tier = tier.label; updateData.revenue = nR; updateData.travel = s.travel||0; updateData.privateTrips = s.privateTrips||0; updateData.schoolTrips = s.schoolTrips||0; updateData.employeeTrips = s.employeeTrips||0; updateData.remaining = Math.max(0, nR - newTrans - (s.extraExpenseTotal||0));
     } else { 
       const nR = (s.uber||0) + (s.didi||0) + (s.indriver||0) + (s.external||0) + (s.travel||0) + (s.privateTrips||0) + (s.schoolTrips||0) + (s.employeeTrips||0), nE = (typeof s.expense === 'number' ? s.expense : (s.gas||0) + (s.fuel||0) + (s.extraExpenseTotal||0)), cS = (nR - nE) / 3, caS = ((nR - nE) * 2) / 3; 
       updateData.revenue = nR; updateData.expense = nE; updateData.captainShare = cS; updateData.carShare = caS; updateData.remaining = nR - cS - newTrans - nE; 
