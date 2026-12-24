@@ -205,7 +205,7 @@ body{font-size:16px;line-height:1.55}
     </div>
     <div class="form-row">
       <div class="form-group"><label>محل الإقامة</label><input type="text" id="capRoute" placeholder="مثال: مدينة نصر - القاهرة"></div>
-      <div class="form-group"><label>الوردية الأساسية</label><select id="capShift"><option value="">-- بدون وردية ثابتة --</option><option value="morning">🌅 صباحي</option><option value="evening">🌙 مسائي</option></select></div>
+      <div class="form-group"><label>الوردية الأساسية</label><select id="capShift"><option value="">-- بدون وردية ثابتة --</option><option value="morning">🌅 صباحي</option><option value="evening">🌙 مسائي</option><option value="full">☀️ شفت كامل</option></select></div>
     </div>
     <div id="fixedPricesBox" style="background:rgba(255,193,7,0.06);border:1px solid rgba(255,193,7,0.25);border-radius:12px;padding:12px;margin-bottom:12px;">
       <div style="color:#FFC107;font-weight:bold;font-size:13px;margin-bottom:10px;">💰 أسعار الشرائح (للشيفت الثابت)</div>
@@ -234,8 +234,11 @@ body{font-size:16px;line-height:1.55}
       <div class="form-group"><label>رقم الشاسيه</label><input type="text" id="carChassis" placeholder="رقم الشاسيه" autocomplete="off"></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>الموديل</label><input type="text" id="carModel" placeholder="تويوتا"></div>
-      <div class="form-group"><label>النوع</label><select id="carType"><option value="سيدان">🚗 سيدان</option><option value="SUV">🚙 SUV</option><option value="ميكروباص">🚐 ميكروباص</option></select></div>
+      <div class="form-group"><label>ماركة السيارة</label><input type="text" id="carMake" placeholder="مثال: نيسان"></div>
+      <div class="form-group"><label>سنة الموديل</label><input type="number" id="carModel" min="1900" max="2100" step="1" placeholder="2026"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>نوع المركبة</label><select id="carType"><option value="سيدان">🚗 سيدان</option><option value="SUV">🚙 SUV</option><option value="ميكروباص">🚐 ميكروباص</option><option value="اسكوتر">🛵 اسكوتر</option></select></div>
       <div class="form-group"><label>اللون</label><input type="text" id="carColor" placeholder="أبيض"></div>
     </div>
     <div class="form-row" style="margin-top:8px;">
@@ -243,7 +246,7 @@ body{font-size:16px;line-height:1.55}
       <button class="btn btn-danger" type="button" onclick="resetAllCars()">🗑️ تصفير السيارات فقط</button>
     </div>
     <div class="section-title">قائمة السيارات</div>
-    <div class="table-wrap"><table><thead><tr><th>اللوحة</th><th>رقم الشاسيه</th><th>الموديل</th><th>النوع</th><th>اللون</th><th>إجراءات</th></tr></thead><tbody id="carsTable"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>اللوحة</th><th>رقم الشاسيه</th><th>ماركة السيارة</th><th>سنة الموديل</th><th>نوع المركبة</th><th>اللون</th><th>إجراءات</th></tr></thead><tbody id="carsTable"></tbody></table></div>
   </div>
 
   <div id="tab-trans" class="tab-content">
@@ -294,9 +297,10 @@ body{font-size:16px;line-height:1.55}
     <div class="form-row">
       <div class="form-group"><label>السيارة المحددة من الأدمن</label><select id="openCar" class="assigned-control"><option value="">-- اختر --</option></select></div>
       <div class="form-group"><label>الوردية المحددة من الأدمن</label><span class="assignment-note">لا يمكن للكابتن تغييرها</span>
-        <div class="shift-picker" style="margin-top:0;">
+        <div class="shift-picker" style="margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr));">
           <div class="shift-option" id="shiftMorning" onclick="selectShift('morning')"><span class="emoji">🌅</span>صباحي</div>
           <div class="shift-option" id="shiftEvening" onclick="selectShift('evening')"><span class="emoji">🌙</span>مسائي</div>
+          <div class="shift-option" id="shiftFull" onclick="selectShift('full')"><span class="emoji">☀️</span>شفت كامل</div>
         </div>
       </div>
     </div>
@@ -557,7 +561,11 @@ function updateShiftDurationDisplay(shift) {
   card.style.background = info.lateFee ? '#fff1f0' : '#fffaf0';
   card.style.borderColor = info.lateFee ? '#f3b4b0' : '#f0d58c';
 }
-function shiftName(s) { return s === 'morning' ? 'صباحي' : (s === 'evening' ? 'مسائي' : '-'); }
+function shiftName(s) { return s === 'morning' ? 'صباحي' : (s === 'evening' ? 'مسائي' : (s === 'full' ? 'شفت كامل' : '-')); }
+function vehicleMake(v) { const make = String(v?.make || v?.carMake || '').trim(); if (make) return make; const legacy = String(v?.model || v?.carModel || '').trim(); return legacy && !/^\d{4}$/.test(legacy) ? legacy : ''; }
+function vehicleYear(v) { const year = String(v?.year || v?.modelYear || '').trim(); if (year) return year; const legacy = String(v?.model || v?.carModel || '').trim(); return /^\d{4}$/.test(legacy) ? legacy : ''; }
+function vehicleLabel(v) { const parts = [vehicleMake(v), vehicleYear(v)].filter(Boolean); return parts.join(' ') || String(v?.model || v?.carModel || '').trim(); }
+function vehicleOptionLabel(car) { return `${car.plate} - ${vehicleLabel(car) || '-'}`; }
 function systemName(sys) { return sys === 'fixed' ? '🔒 شيفت ثابت' : (sys === 'third' ? '⚖️ التلت والتلتين' : '-'); }
 function systemBadge(sys) { return sys === 'fixed' ? '<span class="badge badge-fixed">🔒 ثابت</span>' : '<span class="badge badge-third">⚖️ تلت</span>'; }
 function statusBadge(st) { if (st === 'open') return '<span class="badge badge-open">🟡 مفتوح</span>'; if (st === 'pending') return '<span class="badge badge-pending">🟡 معلق</span>'; return '<span class="badge badge-closed">🔴 مغلق</span>'; }
@@ -741,7 +749,7 @@ async function addCaptain() {
       secondarySignedIn = true;
     }
     const car = (await getCars()).find(c => c.id === carId);
-    const captainData = { name, phone, username: existingCaptain ? existingCaptain.username : user, password: existingCaptain ? (existingCaptain.password || pass) : pass, system, carId: carId || null, carPlate: car ? car.plate : '', carModel: car ? car.model : '', carChassis: car ? (car.chassis || '') : '', residence, route: residence, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, minimumNet: system === 'third' ? minimumNet : 0, authUid: userCred.user.uid, createdAt: existingCaptain ? (existingCaptain.createdAt || todayStr()) : todayStr() };
+    const captainData = { name, phone, username: existingCaptain ? existingCaptain.username : user, password: existingCaptain ? (existingCaptain.password || pass) : pass, system, carId: carId || null, carPlate: car ? car.plate : '', carMake: car ? vehicleMake(car) : '', carModel: car ? vehicleYear(car) : '', carYear: car ? vehicleYear(car) : '', carChassis: car ? (car.chassis || '') : '', residence, route: residence, defaultShift, tiers: { t1: tier1, t2: tier2, t3: tier3 }, minimumNet: system === 'third' ? minimumNet : 0, authUid: userCred.user.uid, createdAt: existingCaptain ? (existingCaptain.createdAt || todayStr()) : todayStr() };
     let savedCaptainId;
     if (existingCaptain) {
       // سجل قديم موجود لكنه لم يكن ظاهرًا؛ نعيد تحديثه وإظهاره بدل رفض العملية.
@@ -780,7 +788,7 @@ async function renderCaptainsTable() {
       const shifts = allShifts.filter(t => t.captainId === c.id && t.status === 'closed');
       const rev = shifts.reduce((sum, x) => sum + (x.revenue || 0), 0), exp = shifts.reduce((sum, x) => sum + (x.expense || 0), 0);
       let d = { balance: 0 }; try { d = await captainDebtBalance(c.id); } catch (e) { console.error('تعذر قراءة مديونية الكابتن:', c.id, e); }
-      tbody.innerHTML += `<tr><td>${c.name || '-'}</td><td>${c.username || '-'}</td><td>${systemBadge(c.system)}</td><td>${c.residence || c.route || '-'}</td><td>${shiftName(c.defaultShift || c.shift)}</td><td>${c.carPlate || '-'}</td><td style="color:#FFC107;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="editCaptain('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${c.id}')">حذف</button></td></tr>`;
+      tbody.innerHTML += `<tr><td>${c.name || '-'}</td><td>${c.username || '-'}</td><td>${systemBadge(c.system)}</td><td>${c.residence || c.route || '-'}</td><td>${shiftName(c.defaultShift || c.shift)}</td><td>${c.carPlate || '-'}${vehicleLabel(c) ? ' - ' + vehicleLabel(c) : ''}</td><td style="color:#FFC107;">${rev}</td><td style="color:#EF5350;">${exp}</td><td style="color:#FFC107;font-weight:bold;">${rev - exp}</td><td style="color:${d.balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${d.balance}</td><td><button class="btn btn-outline btn-small" onclick="editCaptain('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${c.id}')">حذف</button></td></tr>`;
     } catch (e) { console.error('تعذر عرض الكابتن:', c.id, e); }
   }
 }
@@ -803,7 +811,7 @@ async function editCaptain(id) {
   const phone = prompt('رقم الهاتف:', c.phone || ''); if (phone === null) return;
   const system = prompt('نظام الشغل (fixed للشيفت الثابت أو third للتلت والتلتين):', c.system || 'fixed'); if (system === null) return;
   if (!['fixed','third'].includes(system.trim())) { toast('اكتب fixed أو third فقط', 'error'); return; }
-  const carText = cars.map((car, i) => `${i + 1}) ${car.plate} - ${car.model}${car.chassis ? ' - شاسيه: ' + car.chassis : ''}`).join('\n');
+  const carText = cars.map((car, i) => `${i + 1}) ${vehicleOptionLabel(car)}${car.chassis ? ' - شاسيه: ' + car.chassis : ''}`).join('\n');
   const carAnswer = prompt(`رقم السيارة المخصصة من القائمة، أو 0 لإلغاء التخصيص:
 ${carText || 'لا توجد سيارات'}`, c.carId ? String(Math.max(1, cars.findIndex(x => x.id === c.carId) + 1)) : '0');
   if (carAnswer === null) return;
@@ -811,7 +819,7 @@ ${carText || 'لا توجد سيارات'}`, c.carId ? String(Math.max(1, cars.f
   if (carIndex > cars.length) { toast('اختيار السيارة غير صحيح', 'error'); return; }
   const residence = prompt('محل الإقامة:', c.residence || c.route || ''); if (residence === null) return;
   const defaultShift = prompt('الوردية (morning صباحي / evening مسائي / فارغ بدون):', c.defaultShift || c.shift || ''); if (defaultShift === null) return;
-  if (defaultShift.trim() && !['morning','evening'].includes(defaultShift.trim())) { toast('اكتب morning أو evening فقط', 'error'); return; }
+  if (defaultShift.trim() && !['morning','evening','full'].includes(defaultShift.trim())) { toast('اختر morning أو evening أو full فقط', 'error'); return; }
   let tiers = c.tiers || { t1:0, t2:0, t3:0 }, minimumNet = 0;
   if (system.trim() === 'fixed') {
     const t1 = prompt('سعر الشريحة 1:', tiers.t1 || 0); if (t1 === null) return;
@@ -823,7 +831,7 @@ ${carText || 'لا توجد سيارات'}`, c.carId ? String(Math.max(1, cars.f
     minimumNet = parseFloat(minimum) || 0;
     if (minimumNet <= 0) { toast('أدخل حدًا أدنى أكبر من صفر لنظام التلت والتلتين', 'error'); return; }
   }
-  const data = { name: n.trim() || c.name, phone: phone.trim(), system: system.trim(), carId: car ? car.id : null, carPlate: car ? car.plate : '', carModel: car ? car.model : '', carChassis: car ? (car.chassis || '') : '', residence: residence.trim(), route: residence.trim(), defaultShift: defaultShift.trim(), tiers, minimumNet };
+  const data = { name: n.trim() || c.name, phone: phone.trim(), system: system.trim(), carId: car ? car.id : null, carPlate: car ? car.plate : '', carMake: car ? vehicleMake(car) : '', carModel: car ? vehicleYear(car) : '', carYear: car ? vehicleYear(car) : '', carChassis: car ? (car.chassis || '') : '', residence: residence.trim(), route: residence.trim(), defaultShift: defaultShift.trim(), tiers, minimumNet };
   showLoading('جاري تحديث كل بيانات الكابتن...');
   try { await updateCaptainDB(id, data); toast('✅ تم تعديل جميع بيانات الكابتن والسيارة المخصصة'); await renderAdmin(); }
   catch (e) { toast('خطأ أثناء تعديل الكابتن: ' + e.message, 'error'); }
@@ -856,7 +864,7 @@ async function resetAllCars() {
     for (const car of cars) await deleteCarDB(car.id);
     const captains = await getCaptains();
     for (const cap of captains.filter(c => c.carId && cars.some(car => car.id === c.carId))) {
-      await updateCaptainDB(cap.id, { carId: null, carPlate: '', carModel: '', carChassis: '' });
+      await updateCaptainDB(cap.id, { carId: null, carPlate: '', carMake: '', carModel: '', carYear: '', carChassis: '' });
     }
     await renderAdmin();
     toast('✅ تم تصفير السيارات وفك ربطها من الكباتن');
@@ -865,47 +873,50 @@ async function resetAllCars() {
 }
 
 async function addCar() {
-  const plate = document.getElementById('carPlate').value.trim(), chassis = document.getElementById('carChassis').value.trim(), model = document.getElementById('carModel').value.trim();
-  if (!plate || !chassis || !model) { toast('أكمل رقم اللوحة ورقم الشاسيه والموديل', 'error'); return; } showLoading('جاري الإضافة...');
+  const plate = document.getElementById('carPlate').value.trim(), chassis = document.getElementById('carChassis').value.trim();
+  const make = document.getElementById('carMake').value.trim(), year = document.getElementById('carModel').value.trim();
+  if (!plate || !chassis || !make || !/^\d{4}$/.test(year)) { toast('أكمل اللوحة والشاسيه وماركة السيارة وسنة الموديل (4 أرقام)', 'error'); return; }
+  showLoading('جاري الإضافة...');
   try {
     const cars = await getCars();
     if (cars.some(c => c.plate === plate)) { toast('اللوحة موجودة', 'error'); return; }
     if (cars.some(c => c.chassis === chassis)) { toast('رقم الشاسيه موجود بالفعل', 'error'); return; }
-    await addCarDB({ plate, chassis, model, type: document.getElementById('carType').value, color: document.getElementById('carColor').value.trim(), createdAt: todayStr() });
-    ['carPlate','carChassis','carModel','carColor'].forEach(id => document.getElementById(id).value = '');
-    toast('✅ تم إضافة السيارة'); await renderAdmin();
+    await addCarDB({ plate, chassis, make, model: year, year, type: document.getElementById('carType').value, color: document.getElementById('carColor').value.trim(), createdAt: todayStr() });
+    ['carPlate','carChassis','carMake','carModel','carColor'].forEach(id => document.getElementById(id).value = '');
+    toast('✅ تم إضافة المركبة'); await renderAdmin();
   } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); }
 }
 
 async function renderCarsTable() {
   const cars = await getCars(), tbody = document.getElementById('carsTable'); tbody.innerHTML = '';
-  if (cars.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد سيارات</td></tr>'; return; }
-  cars.forEach(c => { tbody.innerHTML += `<tr><td>${c.plate}</td><td>${c.chassis || '-'}</td><td>${c.model}</td><td>${c.type}</td><td>${c.color || '-'}</td><td><button class="btn btn-outline btn-small" onclick="editCar('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCar('${c.id}')">حذف</button></td></tr>`; });
+  if (cars.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">لا توجد مركبات</td></tr>'; return; }
+  cars.forEach(c => { tbody.innerHTML += `<tr><td>${c.plate || '-'}</td><td>${c.chassis || '-'}</td><td>${vehicleMake(c) || '-'}</td><td>${vehicleYear(c) || '-'}</td><td>${c.type || '-'}</td><td>${c.color || '-'}</td><td><button class="btn btn-outline btn-small" onclick="editCar('${c.id}')">تعديل</button> <button class="btn btn-danger btn-small" onclick="deleteCar('${c.id}')">حذف</button></td></tr>`; });
 }
 
 async function editCar(id) {
   const cars = await getCars(), car = cars.find(c => c.id === id);
-  if (!car) { toast('السيارة غير موجودة', 'error'); return; }
+  if (!car) { toast('المركبة غير موجودة', 'error'); return; }
   const plate = prompt('رقم اللوحة:', car.plate || ''); if (plate === null) return;
   const chassis = prompt('رقم الشاسيه:', car.chassis || ''); if (chassis === null) return;
-  const model = prompt('الموديل:', car.model || ''); if (model === null) return;
-  const type = prompt('النوع (سيدان / SUV / ميكروباص):', car.type || 'سيدان'); if (type === null) return;
+  const oldModel = String(car.model || '');
+  const make = prompt('ماركة السيارة:', car.make || (oldModel && !/^\d{4}$/.test(oldModel) ? oldModel : '')); if (make === null) return;
+  const year = prompt('سنة الموديل (4 أرقام):', car.year || (/^\d{4}$/.test(oldModel) ? oldModel : '')); if (year === null) return;
+  const type = prompt('نوع المركبة (سيدان / SUV / ميكروباص / اسكوتر):', car.type || 'سيدان'); if (type === null) return;
   const color = prompt('اللون:', car.color || ''); if (color === null) return;
-  const clean = { plate: plate.trim(), chassis: chassis.trim(), model: model.trim(), type: type.trim() || 'سيدان', color: color.trim() };
-  if (!clean.plate || !clean.chassis || !clean.model) { toast('رقم اللوحة والشاسيه والموديل مطلوبة', 'error'); return; }
-  if (cars.some(c => c.id !== id && c.plate === clean.plate)) { toast('رقم اللوحة مستخدم لسيارة أخرى', 'error'); return; }
-  if (cars.some(c => c.id !== id && c.chassis === clean.chassis)) { toast('رقم الشاسيه مستخدم لسيارة أخرى', 'error'); return; }
-  showLoading('جاري تحديث بيانات السيارة...');
+  const clean = { plate: plate.trim(), chassis: chassis.trim(), make: make.trim(), model: year.trim(), year: year.trim(), type: type.trim() || 'سيدان', color: color.trim() };
+  if (!clean.plate || !clean.chassis || !clean.make || !/^\d{4}$/.test(clean.year)) { toast('اللوحة والشاسيه والماركة وسنة الموديل مطلوبة', 'error'); return; }
+  if (cars.some(c => c.id !== id && c.plate === clean.plate)) { toast('رقم اللوحة مستخدم لمركبة أخرى', 'error'); return; }
+  if (cars.some(c => c.id !== id && c.chassis === clean.chassis)) { toast('رقم الشاسيه مستخدم لمركبة أخرى', 'error'); return; }
+  showLoading('جاري تحديث بيانات المركبة...');
   try {
     await updateCarDB(id, clean);
-    // تحديث بيانات السيارة الظاهرة للكابتن المخصص له هذه السيارة.
     const captains = await getCaptains();
     for (const cap of captains.filter(c => c.carId === id)) {
-      await updateCaptainDB(cap.id, { carPlate: clean.plate, carModel: clean.model, carChassis: clean.chassis });
+      await updateCaptainDB(cap.id, { carPlate: clean.plate, carMake: clean.make, carModel: clean.year, carYear: clean.year, carChassis: clean.chassis });
     }
-    toast('✅ تم تعديل بيانات السيارة بالكامل');
+    toast('✅ تم تعديل بيانات المركبة بالكامل');
     await renderAdmin();
-  } catch (e) { toast('خطأ أثناء تعديل السيارة: ' + e.message, 'error'); }
+  } catch (e) { toast('خطأ أثناء تعديل المركبة: ' + e.message, 'error'); }
   finally { hideLoading(); }
 }
 
@@ -913,8 +924,8 @@ async function deleteCar(id) { if (!confirm('حذف السيارة؟')) return; 
 
 async function fillCarDropdowns() {
   const cars = await getCars();
-  const capSel = document.getElementById('capCar'); if (capSel) { const val = capSel.value; capSel.innerHTML = '<option value="">-- بدون --</option>'; cars.forEach(c => { capSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); capSel.value = val; }
-  const openSel = document.getElementById('openCar'); if (openSel) { const val = openSel.value; openSel.innerHTML = '<option value="">-- اختر السيارة --</option>'; cars.forEach(c => { openSel.innerHTML += `<option value="${c.id}">${c.plate} - ${c.model}</option>`; }); openSel.value = val; }
+  const capSel = document.getElementById('capCar'); if (capSel) { const val = capSel.value; capSel.innerHTML = '<option value="">-- بدون --</option>'; cars.forEach(c => { capSel.innerHTML += `<option value="${c.id}">${vehicleOptionLabel(c)}</option>`; }); capSel.value = val; }
+  const openSel = document.getElementById('openCar'); if (openSel) { const val = openSel.value; openSel.innerHTML = '<option value="">-- اختر السيارة --</option>'; cars.forEach(c => { openSel.innerHTML += `<option value="${c.id}">${vehicleOptionLabel(c)}</option>`; }); openSel.value = val; }
 }
 
 async function fillCaptainFilter() { const sel = document.getElementById('filterCaptain'); if (!sel) return; const val = sel.value || 'all'; sel.innerHTML = '<option value="all">الكل</option>'; (await getCaptains()).forEach(c => { sel.innerHTML += `<option value="${c.id}">${c.name}</option>`; }); sel.value = val; }
@@ -965,7 +976,7 @@ async function applyCaptainDefaults() {
   if (savedShift) selectShift(savedShift);
   if (cap.system) selectSystemForShift(cap.system);
   // منع تغيير الوردية أو النظام بالضغط أو اللمس للكابتن.
-  ['shiftMorning','shiftEvening','sysFixed','sysThird'].forEach(id => {
+  ['shiftMorning','shiftEvening','shiftFull','sysFixed','sysThird'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.classList.add('locked-choice'); el.style.pointerEvents = 'none'; el.setAttribute('aria-disabled','true'); }
   });
@@ -977,7 +988,7 @@ async function applyCaptainDefaults() {
 
 async function renderCaptain() { try { await fillCarDropdowns(); await applyCaptainDefaults(); await renderMyHome(); await renderMyTransactions(); await renderCloseShift(); await renderMyDebts(); } catch (e) {} }
 
-async function selectShift(shift) { selectedShift = shift; document.getElementById('shiftMorning').classList.toggle('selected', shift === 'morning'); document.getElementById('shiftEvening').classList.toggle('selected', shift === 'evening'); }
+async function selectShift(shift) { selectedShift = shift; document.getElementById('shiftMorning').classList.toggle('selected', shift === 'morning'); document.getElementById('shiftEvening').classList.toggle('selected', shift === 'evening'); document.getElementById('shiftFull').classList.toggle('selected', shift === 'full'); }
 async function selectSystemForShift(sys) { selectedSystemForShift = sys; document.getElementById('sysFixed').classList.toggle('selected', sys === 'fixed'); document.getElementById('sysThird').classList.toggle('selected', sys === 'third'); }
 async function changeSystemForClose(sys) {
   if (!currentOpenShift) return; currentOpenShift.closeSystem = sys;
@@ -1082,7 +1093,7 @@ async function openShift() {
     
     const shift = { 
       captainId: currentUser.id, system: selectedSystemForShift, shift: selectedShift, 
-      carId: carId, carPlate: car ? car.plate : '-', carModel: car ? car.model : '-', 
+      carId: carId, carPlate: car ? car.plate : '-', carMake: car ? vehicleMake(car) : '', carModel: car ? vehicleYear(car) : '', carYear: car ? vehicleYear(car) : '', 
       startTime: nowFull(), startLocation: selectedStartLocation, startOdometer: startOdo, 
       startOdometerImg: startOdoImgUrl, note: document.getElementById('openNote').value.trim(), 
       status: 'open', date: todayStr(), revenue: 0, expense: 0 
@@ -1185,7 +1196,7 @@ async function renderCloseShift() {
   document.getElementById('noOpenShiftMsg').style.display = 'none'; 
   document.getElementById('closeShiftBox').style.display = 'block';
   document.getElementById('csSystem').textContent = systemName(openShift.system); 
-  document.getElementById('csCar').textContent = openShift.carPlate + ' - ' + (openShift.carModel || ''); 
+  document.getElementById('csCar').textContent = `${openShift.carPlate || '-'} - ${vehicleLabel(openShift) || '-'}`; 
   document.getElementById('csShift').textContent = shiftName(openShift.shift); 
   document.getElementById('csStartTime').textContent = openShift.startTime;
   updateShiftDurationDisplay(openShift);
@@ -1330,7 +1341,7 @@ async function renderMyHome() {
   
   const cap = (await getCaptains()).find(c => c.id === currentUser.id); 
   document.getElementById('mySystem').textContent = cap ? systemName(cap.system) : '-'; 
-  document.getElementById('myCar').textContent = cap ? `${cap.carPlate || '-'}${cap.carChassis ? ' - شاسيه: ' + cap.carChassis : ''}` : '-';
+  document.getElementById('myCar').textContent = cap ? `${cap.carPlate || '-'}${vehicleLabel(cap) ? ' - ' + vehicleLabel(cap) : ''}${cap.carChassis ? ' - شاسيه: ' + cap.carChassis : ''}` : '-';
   
   const openShift = allTrans.find(t => t.captainId === currentUser.id && t.status === 'open'), pendingShift = allTrans.find(t => t.captainId === currentUser.id && t.status === 'pending'); 
   let sT = '🔴 مغلق'; if (openShift) sT = '🟡 مفتوح'; if (pendingShift) sT = '🟡 معلق'; 
@@ -1401,7 +1412,7 @@ async function showDetails(id) {
   let html = `<div style="color:#BDBDBD;font-size:13px;line-height:2;">
     <div><strong style="color:#FFC107;">الكابتن:</strong> ${cap ? cap.name : 'محذوف'}</div>
     <div><strong style="color:#FFC107;">النظام:</strong> ${systemName(s.system)}</div>
-    <div><strong style="color:#FFC107;">السيارة:</strong> ${s.carPlate || '-'}</div>
+    <div><strong style="color:#FFC107;">السيارة:</strong> ${s.carPlate || '-'}${vehicleLabel(s) ? ' - ' + vehicleLabel(s) : ''}</div>
     <div><strong style="color:#FFC107;">التاريخ:</strong> ${s.date || '-'}</div>
     <div><strong style="color:#FFC107;">الوردية:</strong> ${shiftName(s.shift)}</div>
     <div><strong style="color:#FFC107;">الحالة:</strong> ${statusBadge(s.status)}</div>
