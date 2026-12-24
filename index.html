@@ -52,6 +52,7 @@ let unsubscribers = [];
 let fsExtraExpenses = [];
 let tsExtraExpenses = [];
 let currentReviewShiftId = null;
+let shiftDurationTimer = null;
 
 // حالة الصور والقراءة
 let capturedStartImage = null;
@@ -330,6 +331,12 @@ body{font-size:16px;line-height:1.55}
         <div class="status-item">الوردية: <strong id="csShift">-</strong></div>
         <div class="status-item">بدأ: <strong id="csStartTime">-</strong></div>
       </div>
+      <div id="shiftDurationCard" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 16px;margin:0 0 16px;background:#fffaf0;border:1px solid #f0d58c;border-radius:14px;">
+        <div style="color:#344054;font-weight:700;">⏱️ مدة الشيفت: <strong id="shiftDurationDisplay">-</strong></div>
+        <div style="color:#344054;font-weight:700;">ساعات التأخير بعد 13 ساعة: <strong id="shiftLateHoursDisplay">0</strong></div>
+        <div style="color:#344054;font-weight:700;">غرامة التأخير: <strong id="shiftLateFeeDisplay" style="color:#c62828;">0 جنيه</strong></div>
+        <div style="width:100%;font-size:12px;color:#667085;">مدة الشيفت الأساسية 12 ساعة + ساعة سماح (الإجمالي 13 ساعة). بعدها 200 جنيه عن كل ساعة إضافية أو جزء منها، وتُسجل الغرامة كمديونية مستقلة عند اعتماد الشيفت.</div>
+      </div>
       <div id="changeSystemBox" style="background:rgba(33,150,243,0.08);border:1px solid rgba(33,150,243,0.3);border-radius:12px;padding:12px;margin-bottom:12px;">
         <div style="color:#2196F3;font-weight:bold;font-size:13px;margin-bottom:8px;">🔄 هل ترغب في تغيير نظام الشيفت؟</div>
         <div class="system-picker" style="margin-bottom:0;">
@@ -361,17 +368,10 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>مدارس</label><input type="number" id="fsSchools" value="0" oninput="calcFixed()"></div>
         </div>
         <div class="form-group"><label>موظفيين</label><input type="number" id="fsEmployees" value="0" oninput="calcFixed()"></div>
-        <div class="form-row">
-          <div class="form-group"><label>قيمة الشريحة</label><input type="number" id="fsTierValue" readonly style="background:rgba(255,193,7,0.1);"></div>
-          <div class="form-group"><label>إجمالي الإيراد</label><input type="number" id="fsRevenue" readonly style="background:rgba(255,193,7,0.1);color:#FFC107;"></div>
-        </div>
-        <div class="form-row">
-          <div class="form-group"><label>المبلغ المحول *</label><input type="number" id="fsTransferred" placeholder="1000" oninput="calcFixed()"></div>
-          <div class="form-group"><label>المتبقي (تلقائي)</label><input type="number" id="fsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
-        </div>
+        <div class="form-group"><label>قيمة الشريحة</label><input type="number" id="fsTierValue" readonly style="background:rgba(255,193,7,0.1);"></div>
         <div class="section-title">💸 مصروفات إضافية</div>
         <div style="background:rgba(239,83,80,0.05);border:1px solid rgba(239,83,80,0.2);border-radius:12px;padding:12px;margin-bottom:12px;">
-          <div style="color:#EF5350;font-weight:bold;font-size:13px;margin-bottom:8px;">➕ مصروفات أخرى</div>
+          <div style="color:#EF5350;font-weight:bold;font-size:13px;margin-bottom:8px;">➕ اختر نوع المصروف واكتب المبلغ</div>
           <div id="fsExtraExpensesList"></div>
           <button type="button" class="btn btn-outline btn-small" onclick="addExtraExpense('fs')" style="margin-top:8px;">➕ إضافة</button>
         </div>
@@ -379,6 +379,13 @@ body{font-size:16px;line-height:1.55}
         <div class="form-row">
           <div class="form-group"><label>طريقة التحويل</label><select id="fsTransferMethod" onchange="toggleTransferImg('fs')"><option value="">-- اختر --</option><option value="محفظة">محفظة</option><option value="انستاباي">انستاباي</option><option value="تحويل بنكي">تحويل بنكي</option><option value="كاش">كاش</option></select></div>
           <div class="form-group" id="fsTransferImgBox"><label>صورة التحويل</label><input type="file" id="fsTransferImg" accept="image/*"></div>
+        </div>
+        <div class="section-title">📊 ملخص الإغلاق</div>
+        <div class="form-row-3">
+          <div class="form-group"><label>الصافي بعد المصروفات</label><input type="number" id="fsNet" readonly style="background:rgba(255,193,7,0.1);color:#c98200;font-weight:bold;"></div>
+          <div class="form-group"><label>المبلغ المحول فعليًا *</label><input type="number" id="fsTransferred" placeholder="اكتب المبلغ المحول" oninput="calcFixed()"></div>
+          <div class="form-group"><label>إجمالي الإيراد</label><input type="number" id="fsRevenue" readonly style="background:rgba(255,193,7,0.1);color:#FFC107;"></div>
+          <div class="form-group"><label>المتبقي بعد التحويل</label><input type="number" id="fsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
         </div>
       </div>
 
@@ -404,7 +411,6 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>إندرايفر</label><input type="number" id="tsIndriver" value="0" oninput="calcThird()"></div>
           <div class="form-group"><label>مشوار خارجي</label><input type="number" id="tsExternal" value="0" oninput="calcThird()"></div>
         </div>
-        <div class="form-group"><label>إجمالي الإيراد (تلقائي)</label><input type="number" id="tsTotalRevenue" readonly style="background:rgba(255,193,7,0.1);"></div>
         <div class="section-title">🚗 مشاوير إضافية</div>
         <div class="form-row-3">
           <div class="form-group"><label>سفر</label><input type="number" id="tsTravel" value="0" oninput="calcThird()"></div>
@@ -412,11 +418,10 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>مدارس</label><input type="number" id="tsSchools" value="0" oninput="calcThird()"></div>
         </div>
         <div class="form-group"><label>موظفيين</label><input type="number" id="tsEmployees" value="0" oninput="calcThird()"></div>
-        <div class="section-title">⛽ مصروفات أساسية</div>
-        <div class="form-row">
-          <div class="form-group"><label>الغاز</label><input type="number" id="tsGas" value="0" oninput="calcThird()"></div>
-          <div class="form-group"><label>البنزين</label><input type="number" id="tsFuel" value="0" oninput="calcThird()"></div>
-        </div>
+        <div class="section-title">⛽ إيصالات الغاز والبنزين</div>
+        <div style="color:#667085;font-size:13px;margin-bottom:10px;">سجّل مبلغ الغاز والبنزين من قائمة المصروفات أدناه، وارفع صور الإيصالات هنا.</div>
+        <input type="number" id="tsGas" value="0" hidden>
+        <input type="number" id="tsFuel" value="0" hidden>
         <div class="form-row">
           <div class="form-group"><label>صور الغاز (متعدد)</label><input type="file" id="tsGasImgs" accept="image/*" multiple onchange="previewMulti('tsGasImgs','tsGasPreview')"><div id="tsGasPreview" class="img-preview"></div></div>
           <div class="form-group"><label>صور البنزين (متعدد)</label><input type="file" id="tsFuelImgs" accept="image/*" multiple onchange="previewMulti('tsFuelImgs','tsFuelPreview')"><div id="tsFuelPreview" class="img-preview"></div></div>
@@ -427,19 +432,22 @@ body{font-size:16px;line-height:1.55}
         </div>
         <div class="section-title">💸 مصروفات إضافية</div>
         <div style="background:rgba(239,83,80,0.05);border:1px solid rgba(239,83,80,0.2);border-radius:12px;padding:12px;margin-bottom:12px;">
-          <div style="color:#EF5350;font-weight:bold;font-size:13px;margin-bottom:8px;">➕ مصروفات أخرى</div>
+          <div style="color:#EF5350;font-weight:bold;font-size:13px;margin-bottom:8px;">➕ اختر نوع المصروف واكتب المبلغ</div>
           <div id="tsExtraExpensesList"></div>
           <button type="button" class="btn btn-outline btn-small" onclick="addExtraExpense('ts')" style="margin-top:8px;">➕ إضافة</button>
         </div>
         <div class="form-group"><label>إجمالي المصروفات الإضافية</label><input type="number" id="tsTotalExtraExpense" readonly style="background:rgba(239,83,80,0.1);"></div>
         <div class="section-title">💳 التحويل</div>
         <div class="form-row">
-          <div class="form-group"><label>المبلغ المحول *</label><input type="number" id="tsTransferred" placeholder="1000" oninput="calcThird()"></div>
-          <div class="form-group"><label>المتبقي (تلقائي)</label><input type="number" id="tsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
-        </div>
-        <div class="form-row">
           <div class="form-group"><label>طريقة التحويل</label><select id="tsTransferMethod" onchange="toggleTransferImg('ts')"><option value="">-- اختر --</option><option value="محفظة">محفظة</option><option value="انستاباي">انستاباي</option><option value="تحويل بنكي">تحويل بنكي</option><option value="كاش">كاش</option></select></div>
           <div class="form-group" id="tsTransferImgBox"><label>صورة التحويل</label><input type="file" id="tsTransferImg" accept="image/*"></div>
+        </div>
+        <div class="section-title">📊 ملخص الإغلاق</div>
+        <div class="form-row-3">
+          <div class="form-group"><label>الصافي بعد المصروفات</label><input type="number" id="tsNet" readonly style="background:rgba(255,193,7,0.1);color:#c98200;font-weight:bold;"></div>
+          <div class="form-group"><label>المبلغ المحول فعليًا *</label><input type="number" id="tsTransferred" placeholder="اكتب المبلغ المحول" oninput="calcThird()"></div>
+          <div class="form-group"><label>إجمالي الإيراد</label><input type="number" id="tsTotalRevenue" readonly style="background:rgba(255,193,7,0.1);"></div>
+          <div class="form-group"><label>المتبقي بعد التحويل</label><input type="number" id="tsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
         </div>
       </div>
 
@@ -472,7 +480,7 @@ body{font-size:16px;line-height:1.55}
     <div class="section-title">📤 سجل التحويلات</div>
     <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>ملاحظات</th><th>صورة</th></tr></thead><tbody id="paymentsTable"></tbody></table></div>
     <div class="section-title">📥 سجل التراكم</div>
-    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>النظام</th><th>المضاف</th><th>الرصيد بعد</th></tr></thead><tbody id="debtsTable"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>المضاف</th><th>الرصيد بعد</th></tr></thead><tbody id="debtsTable"></tbody></table></div>
   </div>
 
   <div id="tab-mytrans" class="tab-content">
@@ -518,6 +526,33 @@ const COL_ADMINS = 'admins', COL_DEBTS = 'debts', COL_PAYMENTS = 'payments';
 function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function nowFull() { const d = new Date(); const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']; return days[d.getDay()] + ' ' + todayStr() + ' - ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0'); }
+function formatFullDateTime(d) { const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']; const date = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); return days[d.getDay()] + ' ' + date + ' - ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0'); }
+function parseFullDateTime(value) {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const match = String(value || '').match(/(\d{4}-\d{2}-\d{2})\s*-\s*(\d{2}:\d{2}:\d{2})/);
+  if (!match) return null;
+  const date = new Date(match[1] + 'T' + match[2]);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+function getShiftDurationInfo(startTime, endTime = new Date()) {
+  const start = parseFullDateTime(startTime), end = parseFullDateTime(endTime);
+  if (!start || !end) return { valid: false, durationMinutes: 0, lateMinutes: 0, lateHours: 0, lateFee: 0 };
+  const durationMinutes = Math.max(0, Math.floor((end.getTime() - start.getTime()) / 60000));
+  const lateMinutes = Math.max(0, durationMinutes - 13 * 60);
+  const lateHours = lateMinutes > 0 ? Math.ceil(lateMinutes / 60) : 0;
+  return { valid: true, durationMinutes, lateMinutes, lateHours, lateFee: lateHours * 200 };
+}
+function formatShiftDuration(minutes) { const hours = Math.floor(minutes / 60), mins = minutes % 60; return hours ? (mins ? `${hours} ساعة و${mins} دقيقة` : `${hours} ساعة`) : `${mins} دقيقة`; }
+function updateShiftDurationDisplay(shift) {
+  const info = getShiftDurationInfo(shift && shift.startTime);
+  const durationEl = document.getElementById('shiftDurationDisplay'), lateHoursEl = document.getElementById('shiftLateHoursDisplay'), feeEl = document.getElementById('shiftLateFeeDisplay'), card = document.getElementById('shiftDurationCard');
+  if (!durationEl || !lateHoursEl || !feeEl || !card) return;
+  durationEl.textContent = info.valid ? formatShiftDuration(info.durationMinutes) : 'غير متاح';
+  lateHoursEl.textContent = info.valid ? (info.lateHours ? `${info.lateHours} ساعة محسوبة` : 'لا يوجد') : '-';
+  feeEl.textContent = info.valid ? `${info.lateFee} جنيه` : '-';
+  card.style.background = info.lateFee ? '#fff1f0' : '#fffaf0';
+  card.style.borderColor = info.lateFee ? '#f3b4b0' : '#f0d58c';
+}
 function shiftName(s) { return s === 'morning' ? 'صباحي' : (s === 'evening' ? 'مسائي' : '-'); }
 function systemName(sys) { return sys === 'fixed' ? '🔒 شيفت ثابت' : (sys === 'third' ? '⚖️ التلت والتلتين' : '-'); }
 function systemBadge(sys) { return sys === 'fixed' ? '<span class="badge badge-fixed">🔒 ثابت</span>' : '<span class="badge badge-third">⚖️ تلت</span>'; }
@@ -562,6 +597,15 @@ async function addAdminDB(data) { const ref = await db.collection(COL_ADMINS).ad
 async function updateAdminDB(id, data) { await db.collection(COL_ADMINS).doc(id).update(data); }
 async function getDebts() { const snap = await db.collection(COL_DEBTS).orderBy('createdAt', 'desc').get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); }
 async function addDebtDB(data) { const ref = await db.collection(COL_DEBTS).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
+async function addShiftDebtOnce(shiftId, debtType, data) {
+  const ref = db.collection(COL_DEBTS).doc(`shift_${debtType}_${shiftId}`);
+  return db.runTransaction(async transaction => {
+    const existing = await transaction.get(ref);
+    if (existing.exists) return false;
+    transaction.set(ref, { ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    return true;
+  });
+}
 async function getPayments() { const snap = await db.collection(COL_PAYMENTS).orderBy('createdAt', 'desc').get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); }
 async function addPaymentDB(data) { const ref = await db.collection(COL_PAYMENTS).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
 
@@ -871,7 +915,12 @@ async function renderDebtsAdmin() {
   const payments = await getPayments(); payments.forEach(p => { const cap = captains.find(c => c.id === p.captainId); payTbody.innerHTML += `<tr><td>${cap?.name || 'محذوف'}</td><td>${p.date}</td><td style="color:#FFC107;font-weight:bold;">${p.amount}</td><td>${p.method}</td><td>${p.note || '-'}</td></tr>`; });
 }
 
-async function showCaptainDebts(capId) { const cap = (await getCaptains()).find(c => c.id === capId), bal = await captainDebtBalance(capId); alert(`💰 مديونيات ${cap.name}\n\nالتراكم: ${bal.totalAdd} ج\nالمسدد: ${bal.totalPaid} ج\nالرصيد: ${bal.balance} ج`); }
+async function showCaptainDebts(capId) {
+  const cap = (await getCaptains()).find(c => c.id === capId), bal = await captainDebtBalance(capId);
+  const items = (await getDebts()).filter(d => d.captainId === capId);
+  const lines = items.map(d => `${d.date || '-'} — ${d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : 'مديونية شيفت')} +${d.amount} ج`).join('\n');
+  alert(`💰 مديونيات ${cap ? cap.name : 'الكابتن'}\n\nالتراكم: ${bal.totalAdd} ج\nالمسدد: ${bal.totalPaid} ج\nالرصيد: ${bal.balance} ج\n\nتفاصيل الإضافات:\n${lines || 'لا توجد إضافات'}`);
+}
 
 async function renderReports() {
   const tbody = document.getElementById('reportTable'); tbody.innerHTML = ''; const captains = await getCaptains();
@@ -1061,9 +1110,11 @@ async function calcFixed() {
   const totalRevenue = tierPrice + travel + privateT + schools + employees; 
   document.getElementById('fsRevenue').value = totalRevenue;
   
-  const extra = getExtraExpensesTotal('fs'); 
-  document.getElementById('fsTotalExtraExpense').value = extra.total; 
-  document.getElementById('fsRemaining').value = Math.max(0, totalRevenue - trans - extra.total);
+  const extra = getExtraExpensesTotal('fs');
+  const net = totalRevenue - extra.total;
+  document.getElementById('fsTotalExtraExpense').value = extra.total;
+  document.getElementById('fsNet').value = net;
+  document.getElementById('fsRemaining').value = Math.max(0, net - trans);
 }
 
 /* ============================================================
@@ -1075,7 +1126,6 @@ function calcThird() {
   const indriver = parseFloat(document.getElementById('tsIndriver').value) || 0, external = parseFloat(document.getElementById('tsExternal').value) || 0;
   const travel = parseFloat(document.getElementById('tsTravel').value) || 0, privateT = parseFloat(document.getElementById('tsPrivate').value) || 0;
   const schools = parseFloat(document.getElementById('tsSchools').value) || 0, employees = parseFloat(document.getElementById('tsEmployees').value) || 0;
-  const gas = parseFloat(document.getElementById('tsGas').value) || 0, fuel = parseFloat(document.getElementById('tsFuel').value) || 0;
   const trans = parseFloat(document.getElementById('tsTransferred').value) || 0;
   
   document.getElementById('tsKmStart').value = kmStart; 
@@ -1083,18 +1133,20 @@ function calcThird() {
   document.getElementById('tsKmUsed').value = kmUsed;
   
   const totalRev = uber + didi + indriver + external + travel + privateT + schools + employees;
-  const totalExp = gas + fuel;
+  const extra = getExtraExpensesTotal('ts');
+  const totalExp = extra.total;
   const net = totalRev - totalExp;
   const captainShare = net / 3;
   const carShare = (net * 2) / 3;
-  
-  const extra = getExtraExpensesTotal('ts'); 
-  document.getElementById('tsTotalExtraExpense').value = extra.total; 
-  const remaining = totalRev - captainShare - trans - totalExp - extra.total;
-  
-  document.getElementById('tsTotalRevenue').value = totalRev; 
-  document.getElementById('tsCaptainShare').value = captainShare.toFixed(2); 
-  document.getElementById('tsCarShare').value = carShare.toFixed(2); 
+  const remaining = carShare - trans;
+
+  document.getElementById('tsGas').value = extra.gas;
+  document.getElementById('tsFuel').value = extra.fuel;
+  document.getElementById('tsTotalExtraExpense').value = totalExp;
+  document.getElementById('tsNet').value = net.toFixed(2);
+  document.getElementById('tsTotalRevenue').value = totalRev;
+  document.getElementById('tsCaptainShare').value = captainShare.toFixed(2);
+  document.getElementById('tsCarShare').value = carShare.toFixed(2);
   document.getElementById('tsRemaining').value = remaining.toFixed(2);
 }
 
@@ -1102,18 +1154,21 @@ function calcThird() {
    14. إظهار شاشة الإغلاق
    ============================================================ */
 async function renderCloseShift() {
-  const openShift = (await getTransactions()).find(t => t.captainId === currentUser.id && t.status === 'open'); 
+  const openShift = (await getTransactions()).find(t => t.captainId === currentUser.id && t.status === 'open');
   currentOpenShift = openShift;
-  
+  if (shiftDurationTimer) { clearInterval(shiftDurationTimer); shiftDurationTimer = null; }
+
   if (!openShift) { document.getElementById('noOpenShiftMsg').style.display = 'block'; document.getElementById('closeShiftBox').style.display = 'none'; return; }
-  
+
   document.getElementById('noOpenShiftMsg').style.display = 'none'; 
   document.getElementById('closeShiftBox').style.display = 'block';
   document.getElementById('csSystem').textContent = systemName(openShift.system); 
   document.getElementById('csCar').textContent = openShift.carPlate + ' - ' + (openShift.carModel || ''); 
   document.getElementById('csShift').textContent = shiftName(openShift.shift); 
   document.getElementById('csStartTime').textContent = openShift.startTime;
-  
+  updateShiftDurationDisplay(openShift);
+  shiftDurationTimer = setInterval(() => { if (currentOpenShift) updateShiftDurationDisplay(currentOpenShift); }, 15000);
+
   currentOpenShift.closeSystem = openShift.system; 
   document.getElementById('closeSysFixed').classList.toggle('selected', openShift.system === 'fixed'); 
   document.getElementById('closeSysThird').classList.toggle('selected', openShift.system === 'third');
@@ -1130,15 +1185,24 @@ async function renderCloseShift() {
 /* ============================================================
    15. المصروفات الإضافية
    ============================================================ */
-function addExtraExpense(prefix) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; list.push({ name: '', amount: 0 }); renderExtraExpenses(prefix); }
+function addExtraExpense(prefix) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; list.push({ name: '', amount: 0 }); renderExtraExpenses(prefix); if (prefix === 'fs') calcFixed(); else calcThird(); }
 function removeExtraExpense(prefix, index) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; list.splice(index, 1); renderExtraExpenses(prefix); if (prefix === 'fs') calcFixed(); else calcThird(); }
-function updateExtraExpense(prefix, index, field, value) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; if (field === 'amount') list[index].amount = parseFloat(value) || 0; else list[index].name = value; if (prefix === 'fs') calcFixed(); else calcThird(); }
+function updateExtraExpense(prefix, index, field, value) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; if (field === 'amount') list[index].amount = Math.max(0, parseFloat(value) || 0); else list[index].name = value; if (prefix === 'fs') calcFixed(); else calcThird(); }
 function renderExtraExpenses(prefix) {
   const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses, container = document.getElementById(prefix + 'ExtraExpensesList'); if (!container) return;
   if (list.length === 0) { container.innerHTML = '<div style="color:#9E9E9E;font-size:12px;text-align:center;">لا توجد مصروفات إضافية</div>'; return; }
-  container.innerHTML = list.map((item, i) => `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;"><input class="extra-expense-input" type="text" value="${item.name}" placeholder="اسم المصروف" onchange="updateExtraExpense('${prefix}', ${i}, 'name', this.value)" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><input class="extra-expense-input" type="number" value="${item.amount}" placeholder="0" onchange="updateExtraExpense('${prefix}', ${i}, 'amount', this.value)" style="width:80px;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><button type="button" onclick="removeExtraExpense('${prefix}', ${i})" style="background:#EF5350;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;">🗑️</button></div>`).join('');
+  const expenseTypes = ['غسيل', 'كوتش', 'غاز', 'بنزين'];
+  container.innerHTML = list.map((item, i) => `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;"><select class="extra-expense-input" onchange="updateExtraExpense('${prefix}', ${i}, 'name', this.value)" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><option value="">اختر نوع المصروف</option>${expenseTypes.map(type => `<option value="${type}" ${item.name === type ? 'selected' : ''}>${type}</option>`).join('')}</select><input class="extra-expense-input" type="number" min="0" step="0.01" value="${item.amount || ''}" placeholder="المبلغ" oninput="updateExtraExpense('${prefix}', ${i}, 'amount', this.value)" style="width:110px;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><button type="button" onclick="removeExtraExpense('${prefix}', ${i})" aria-label="حذف المصروف" style="background:#EF5350;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;">🗑️</button></div>`).join('');
 }
-function getExtraExpensesTotal(prefix) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; const manual = list.reduce((s, e) => s + (e.amount || 0), 0); return { manual, fuel: 0, gas: 0, total: manual, list }; }
+function getExtraExpensesTotal(prefix) {
+  const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses;
+  const valid = list.filter(e => e.name && Number(e.amount) > 0);
+  const total = valid.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const gas = valid.filter(e => e.name === 'غاز').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const fuel = valid.filter(e => e.name === 'بنزين').reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const manual = total - gas - fuel;
+  return { manual, fuel, gas, total, list };
+}
 function toggleTransferImg(prefix) { const m = document.getElementById(prefix + 'TransferMethod'), b = document.getElementById(prefix + 'TransferImgBox'), i = document.getElementById(prefix + 'TransferImg'); if (!m || !b) return; if (m.value === 'كاش') { b.style.display = 'none'; if (i) i.value = ''; } else b.style.display = 'block'; }
 
 /* ============================================================
@@ -1152,7 +1216,20 @@ async function closeShift() {
   disableBtn('closeShiftBtn', '⏳ جاري الحفظ ورفع الصور...');
   
   try {
-    let updateData = { endLocation: selectedEndLocation, endTime: nowFull(), status: 'pending', closedAt: nowFull(), system: currentOpenShift.closeSystem };
+    const closeMoment = new Date();
+    const closedAtText = formatFullDateTime(closeMoment);
+    const durationInfo = getShiftDurationInfo(shift.startTime, closeMoment);
+    let updateData = {
+      endLocation: selectedEndLocation,
+      endTime: closedAtText,
+      status: 'pending',
+      closedAt: closedAtText,
+      system: currentOpenShift.closeSystem,
+      shiftDurationMinutes: durationInfo.durationMinutes,
+      lateMinutes: durationInfo.lateMinutes,
+      lateHours: durationInfo.lateHours,
+      lateFee: durationInfo.lateFee
+    };
     
     if (shift.system === 'fixed') {
       const kmEnd = parseFloat(document.getElementById('fsKmEnd').value) || 0, kmStart = shift.startOdometer;
@@ -1187,7 +1264,7 @@ async function closeShift() {
       let endOdoImgUrl = null;
       if (window.capturedTsEndImage) { const blob = await (await fetch(window.capturedTsEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); }
       
-      updateData = { ...updateData, revenue: parseFloat(document.getElementById('tsTotalRevenue').value) || 0, expense: (parseFloat(document.getElementById('tsGas').value)||0) + (parseFloat(document.getElementById('tsFuel').value)||0) + extraExp.total, kmEnd, kmUsed: kmEnd - kmStart, uber: parseFloat(document.getElementById('tsUber').value) || 0, didi: parseFloat(document.getElementById('tsDidi').value) || 0, indriver: parseFloat(document.getElementById('tsIndriver').value) || 0, external: parseFloat(document.getElementById('tsExternal').value) || 0, travel: parseFloat(document.getElementById('tsTravel').value) || 0, privateTrips: parseFloat(document.getElementById('tsPrivate').value) || 0, schoolTrips: parseFloat(document.getElementById('tsSchools').value) || 0, employeeTrips: parseFloat(document.getElementById('tsEmployees').value) || 0, gas: parseFloat(document.getElementById('tsGas').value) || 0, fuel: parseFloat(document.getElementById('tsFuel').value) || 0, captainShare: parseFloat(document.getElementById('tsCaptainShare').value) || 0, carShare: parseFloat(document.getElementById('tsCarShare').value) || 0, transferred: parseFloat(document.getElementById('tsTransferred').value) || 0, remaining: parseFloat(document.getElementById('tsRemaining').value) || 0, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraExp.list.filter(e => e.name && e.amount > 0), extraExpenseTotal: extraExp.total, extraFuel: extraExp.fuel, extraGas: extraExp.gas };
+      updateData = { ...updateData, revenue: parseFloat(document.getElementById('tsTotalRevenue').value) || 0, expense: extraExp.total, kmEnd, kmUsed: kmEnd - kmStart, uber: parseFloat(document.getElementById('tsUber').value) || 0, didi: parseFloat(document.getElementById('tsDidi').value) || 0, indriver: parseFloat(document.getElementById('tsIndriver').value) || 0, external: parseFloat(document.getElementById('tsExternal').value) || 0, travel: parseFloat(document.getElementById('tsTravel').value) || 0, privateTrips: parseFloat(document.getElementById('tsPrivate').value) || 0, schoolTrips: parseFloat(document.getElementById('tsSchools').value) || 0, employeeTrips: parseFloat(document.getElementById('tsEmployees').value) || 0, gas: parseFloat(document.getElementById('tsGas').value) || 0, fuel: parseFloat(document.getElementById('tsFuel').value) || 0, captainShare: parseFloat(document.getElementById('tsCaptainShare').value) || 0, carShare: parseFloat(document.getElementById('tsCarShare').value) || 0, transferred: parseFloat(document.getElementById('tsTransferred').value) || 0, remaining: parseFloat(document.getElementById('tsRemaining').value) || 0, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraExp.list.filter(e => e.name && e.amount > 0), extraExpenseTotal: extraExp.total, extraFuel: extraExp.fuel, extraGas: extraExp.gas };
       window.capturedTsEndImage = null;
     }
     
@@ -1200,10 +1277,10 @@ async function closeShift() {
 }
 
 function resetCloseForms() {
-  ['fsKmEnd','fsKmUsed','fsTransferred','fsRemaining','fsTier','fsTierValue','fsRevenue','fsTotalExtraExpense'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['fsKmEnd','fsKmUsed','fsTransferred','fsRemaining','fsNet','fsTier','fsTierValue','fsRevenue','fsTotalExtraExpense'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   ['fsTravel','fsPrivate','fsSchools','fsEmployees'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
   document.getElementById('fsTransferMethod').value = ''; document.getElementById('fsTransferImgBox').style.display = 'block'; document.getElementById('fsTransferImg').value = '';
-  ['tsKmEnd','tsKmUsed','tsTransferred','tsRemaining','tsTotalRevenue','tsCaptainShare','tsCarShare','tsTotalExtraExpense'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['tsKmEnd','tsKmUsed','tsTransferred','tsRemaining','tsNet','tsTotalRevenue','tsCaptainShare','tsCarShare','tsTotalExtraExpense'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   ['tsUber','tsDidi','tsIndriver','tsExternal','tsGas','tsFuel','tsTravel','tsPrivate','tsSchools','tsEmployees'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
   document.getElementById('tsTransferMethod').value = ''; document.getElementById('tsTransferImgBox').style.display = 'block'; ['tsTransferImg','tsGasImgs','tsFuelImgs'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('tsGasPreview').innerHTML = ''; document.getElementById('tsFuelPreview').innerHTML = '';
@@ -1252,8 +1329,11 @@ async function renderMyDebts() {
   const payTbody = document.getElementById('paymentsTable'); payTbody.innerHTML = ''; 
   (await getPayments()).filter(p => p.captainId === currentUser.id).forEach(p => { payTbody.innerHTML += `<tr><td>${p.date}</td><td style="color:#FFC107;font-weight:bold;">${p.amount}</td><td>${p.method}</td><td>${p.note || '-'}</td><td>${p.img ? `<img src="${p.img}" style="width:40px;height:40px;border-radius:6px;" onclick="window.open('${p.img}')">` : '-'}</td></tr>`; });
   
-  const debtTbody = document.getElementById('debtsTable'); debtTbody.innerHTML = ''; 
-  (await getDebts()).filter(d => d.captainId === currentUser.id).forEach(d => { debtTbody.innerHTML += `<tr><td>${d.date}</td><td>${systemBadge(d.system)}</td><td style="color:#EF5350;font-weight:bold;">+${d.amount}</td><td style="color:#FFC107;">${d.balanceAfter}</td></tr>`; });
+  const debtTbody = document.getElementById('debtsTable'); debtTbody.innerHTML = '';
+  (await getDebts()).filter(d => d.captainId === currentUser.id).forEach(d => {
+    const debtLabel = d.type === 'late_fee' ? '⏰ غرامة تأخير' : systemBadge(d.system);
+    debtTbody.innerHTML += `<tr><td>${d.date || '-'}</td><td>${debtLabel}</td><td style="color:#EF5350;font-weight:bold;">+${d.amount}</td><td style="color:#FFC107;">${d.balanceAfter}</td></tr>`;
+  });
   updatePayHint();
 }
 
@@ -1284,6 +1364,10 @@ async function submitPayment() {
 async function showDetails(id) {
   const s = (await getTransactions()).find(t => t.id === id); if (!s) return; const cap = (await getCaptains()).find(c => c.id === s.captainId);
   
+  const savedDuration = getShiftDurationInfo(s.startTime, s.closedAt || s.endTime);
+  const durationMinutes = s.shiftDurationMinutes != null ? Number(s.shiftDurationMinutes) : savedDuration.durationMinutes;
+  const lateHours = s.lateHours != null ? Number(s.lateHours) : savedDuration.lateHours;
+  const lateFee = s.lateFee != null ? Number(s.lateFee) : savedDuration.lateFee;
   let html = `<div style="color:#BDBDBD;font-size:13px;line-height:2;">
     <div><strong style="color:#FFC107;">الكابتن:</strong> ${cap ? cap.name : 'محذوف'}</div>
     <div><strong style="color:#FFC107;">النظام:</strong> ${systemName(s.system)}</div>
@@ -1291,6 +1375,9 @@ async function showDetails(id) {
     <div><strong style="color:#FFC107;">التاريخ:</strong> ${s.date || '-'}</div>
     <div><strong style="color:#FFC107;">الوردية:</strong> ${shiftName(s.shift)}</div>
     <div><strong style="color:#FFC107;">الحالة:</strong> ${statusBadge(s.status)}</div>
+    <div><strong style="color:#FFC107;">مدة الشيفت:</strong> ${formatShiftDuration(durationMinutes)}</div>
+    <div><strong style="color:#FFC107;">ساعات التأخير المحتسبة:</strong> ${lateHours}</div>
+    <div><strong style="color:#EF5350;">غرامة التأخير:</strong> ${lateFee} ج (مديونية مستقلة عند الاعتماد)</div>
     <hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;">
     <div><strong style="color:#FFC107;">الإيراد:</strong> ${s.revenue || 0} ج</div>
     <div><strong style="color:#EF5350;">المصروف:</strong> ${s.expense || 0} ج</div>
@@ -1304,14 +1391,15 @@ async function showDetails(id) {
   if (s.system === 'fixed') { html += `<hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;"><div style="color:#BDBDBD;font-size:13px;line-height:2;"><div><strong style="color:#FFC107;">الشريحة:</strong> ${s.tier || '-'}</div><div><strong style="color:#FFC107;">قيمة الشريحة:</strong> ${s.tierValue || 0} ج</div><div><strong style="color:#FFC107;">مشاوير سفر:</strong> ${s.travel || 0}</div><div><strong style="color:#FFC107;">مشاوير خاصة:</strong> ${s.privateTrips || 0}</div><div><strong style="color:#FFC107;">دورات مدارس:</strong> ${s.schoolTrips || 0}</div><div><strong style="color:#FFC107;">دورات موظفيين:</strong> ${s.employeeTrips || 0}</div></div>`; }
   else if (s.system === 'third') { html += `<hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;"><div style="color:#BDBDBD;font-size:13px;line-height:2;"><div><strong style="color:#FFC107;">أوبر:</strong> ${s.uber || 0}</div><div><strong style="color:#FFC107;">ديدي:</strong> ${s.didi || 0}</div><div><strong style="color:#FFC107;">إندرايفر:</strong> ${s.indriver || 0}</div><div><strong style="color:#FFC107;">مشوار خارجي:</strong> ${s.external || 0}</div><div><strong style="color:#EF5350;">غاز:</strong> ${s.gas || 0}</div><div><strong style="color:#EF5350;">بنزين:</strong> ${s.fuel || 0}</div><div><strong style="color:#FFC107;">نصيب الكابتن:</strong> ${s.captainShare || 0}</div><div><strong style="color:#FFC107;">نصيب السيارة:</strong> ${s.carShare || 0}</div></div>`; }
   
-  if (s.extraExpenseTotal > 0) { 
-    html += `<hr style="border-color:rgba(239,83,80,0.2);margin:10px 0;"><div style="color:#EF5350;font-size:13px;margin-top:8px;"><div style="color:#EF5350;font-weight:bold;margin-bottom:4px;">💸 المصروفات الإضافية:</div><div>يتم خصم قيمة المصروفات اليدوية من إجمالي الشغل</div></div>`; 
-    if (s.extraExpenses && s.extraExpenses.length > 0) { 
-      html += `<div style="color:#EF5350;font-size:13px;margin-top:4px;"><strong>مصروفات أخرى:</strong><br>`; 
-      s.extraExpenses.forEach(e => { html += `• ${e.name}: ${e.amount} ج<br>`; }); 
-      html += `</div>`; 
-    } 
-    html += `<div style="color:#EF5350;font-size:13px;margin-top:4px;font-weight:bold;">الإجمالي: ${s.extraExpenseTotal} ج</div>`; 
+  if (s.extraExpenseTotal > 0) {
+    const visibleExtraExpenses = (s.extraExpenses || []).filter(e => !(s.system === 'third' && ['غاز', 'بنزين'].includes(e.name)));
+    html += `<hr style="border-color:rgba(239,83,80,0.2);margin:10px 0;"><div style="color:#EF5350;font-size:13px;margin-top:8px;"><div style="color:#EF5350;font-weight:bold;margin-bottom:4px;">💸 المصروفات:</div><div>تم خصم المصروفات المسجلة من الإيراد</div></div>`;
+    if (visibleExtraExpenses.length > 0) {
+      html += `<div style="color:#EF5350;font-size:13px;margin-top:4px;"><strong>تفاصيل المصروفات:</strong><br>`;
+      visibleExtraExpenses.forEach(e => { html += `• ${e.name}: ${e.amount} ج<br>`; });
+      html += `</div>`;
+    }
+    html += `<div style="color:#EF5350;font-size:13px;margin-top:4px;font-weight:bold;">إجمالي المصروفات: ${s.extraExpenseTotal} ج</div>`;
   }
   
   const startImg = s.startOdometerImg || '';
@@ -1337,15 +1425,20 @@ function closeDetails() { document.getElementById('detailsModal').style.display 
    19. إجراءات الأدمن (موافقة / رفض / تعديل)
    ============================================================ */
 async function approveShift() {
-  if (!currentReviewShiftId) return; if (!confirm('تأكيد الموافقة النهائية؟ سيتم إضافة المتبقي للمديونية.')) return;
+  if (!currentReviewShiftId) return; if (!confirm('تأكيد الموافقة النهائية؟ سيتم إضافة المتبقي وغرامة التأخير المستقلة إلى مديونية الكابتن.')) return;
   showLoading('جاري الموافقة...');
   try { 
     const s = (await getTransactions()).find(t => t.id === currentReviewShiftId); if (!s) return; 
     await updateTransactionDB(s.id, { status: 'closed' }); 
-    if (s.remaining > 0) { 
-      const bal = await captainDebtBalance(s.captainId); 
-      await addDebtDB({ captainId: s.captainId, shiftId: s.id, date: todayStr(), system: s.system, amount: s.remaining, balanceAfter: bal.balance + s.remaining }); 
-    } 
+    if (s.remaining > 0) {
+      const bal = await captainDebtBalance(s.captainId);
+      await addDebtDB({ captainId: s.captainId, shiftId: s.id, date: todayStr(), system: s.system, amount: s.remaining, balanceAfter: bal.balance + s.remaining, type: 'shift_remaining' });
+    }
+    const lateFee = Math.max(0, Number(s.lateFee) || 0);
+    if (lateFee > 0) {
+      const bal = await captainDebtBalance(s.captainId);
+      await addShiftDebtOnce(s.id, 'late_fee', { captainId: s.captainId, shiftId: s.id, date: todayStr(), system: s.system, amount: lateFee, balanceAfter: bal.balance + lateFee, type: 'late_fee', reason: 'غرامة تأخير بعد 13 ساعة' });
+    }
     toast('✅ تمت الموافقة'); closeDetails(); await renderAdmin(); 
   } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); }
 }
@@ -1371,8 +1464,8 @@ async function saveAdminEdit() {
       const nR = tP + (s.travel||0) + (s.privateTrips||0) + (s.schoolTrips||0) + (s.employeeTrips||0); 
       updateData.tierValue = tP; updateData.tier = tL; updateData.revenue = nR; updateData.remaining = Math.max(0, nR - newTrans - (s.extraExpenseTotal||0));
     } else { 
-      const nR = (s.uber||0) + (s.didi||0) + (s.indriver||0) + (s.external||0) + (s.travel||0) + (s.privateTrips||0) + (s.schoolTrips||0) + (s.employeeTrips||0), nE = (s.gas||0) + (s.fuel||0) + (s.extraExpenseTotal||0), cS = (nR - nE) / 3, caS = ((nR - nE) * 2) / 3; 
-      updateData.revenue = nR; updateData.captainShare = cS; updateData.carShare = caS; updateData.remaining = nR - cS - newTrans - nE; 
+      const nR = (s.uber||0) + (s.didi||0) + (s.indriver||0) + (s.external||0) + (s.travel||0) + (s.privateTrips||0) + (s.schoolTrips||0) + (s.employeeTrips||0), nE = (typeof s.expense === 'number' ? s.expense : (s.gas||0) + (s.fuel||0) + (s.extraExpenseTotal||0)), cS = (nR - nE) / 3, caS = ((nR - nE) * 2) / 3; 
+      updateData.revenue = nR; updateData.expense = nE; updateData.captainShare = cS; updateData.carShare = caS; updateData.remaining = nR - cS - newTrans - nE; 
     }
     await updateTransactionDB(s.id, updateData); document.getElementById('editRemaining').value = updateData.remaining; toast('✏️ تم التعديل'); await showDetails(s.id);
   } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); }
