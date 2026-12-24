@@ -49,6 +49,8 @@ let selectedEndLocation = null;
 let selectedSystemForShift = null;
 let currentOpenShift = null;
 let unsubscribers = [];
+let realtimeShiftStatuses = new Map();
+let realtimeShiftSnapshotInitialized = false;
 let fsExtraExpenses = [];
 let tsExtraExpenses = [];
 let currentReviewShiftId = null;
@@ -148,7 +150,7 @@ body{font-size:16px;line-height:1.55}
     <button class="tab-btn active" onclick="switchTab('tab-overview', this)">📊 الرئيسية</button>
     <button class="tab-btn" onclick="switchTab('tab-captains', this)">👤 الكباتن</button>
     <button class="tab-btn" onclick="switchTab('tab-cars', this)">🚗 السيارات</button>
-    <button class="tab-btn" onclick="switchTab('tab-trans', this)">📋 الشيفتات</button>
+    <button class="tab-btn" onclick="switchTab('tab-trans', this)">📋 الشيفتات <span id="pendingReviewBadge" style="display:none;vertical-align:middle;margin-right:5px;background:#c62828;color:#fff;border-radius:20px;padding:2px 7px;font-size:11px;">0</span></button>
     <button class="tab-btn" onclick="switchTab('tab-debts-admin', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-reports', this)">📈 التقارير</button>
     <div class="sidebar-settings">
@@ -184,6 +186,11 @@ body{font-size:16px;line-height:1.55}
       <div class="stat-card gold"><div class="label">⚖️ التلت والتلتين</div><div class="value" id="ovThird">0</div></div>
       <div class="stat-card"><div class="label">🟡 شيفتات مفتوحة</div><div class="value" id="ovOpen">0</div></div>
       <div class="stat-card red"><div class="label">💰 إجمالي المديونيات</div><div class="value" id="ovDebts">0</div></div>
+    </div>
+    <div id="pendingReviewSection" style="display:none;background:#fffaf0;border:1px solid #f0d58c;border-radius:14px;padding:14px;margin-bottom:18px;">
+      <div class="section-title" style="margin-top:0;">🔔 طلبات إغلاق الشيفت في انتظار المراجعة <span id="pendingReviewCount"></span></div>
+      <div id="pendingReviewMeta" class="status-bar">راجع بيانات الشيفت ثم اختر اعتماد أو رفض.</div>
+      <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>التاريخ</th><th>المركبة</th><th>الوردية</th><th>الصافي</th><th>مراجعة</th></tr></thead><tbody id="pendingReviewTable"></tbody></table></div>
     </div>
     <div class="section-title">🚘 تقرير المركبة والفترة الزمنية</div>
     <div class="form-row-3">
@@ -319,6 +326,7 @@ body{font-size:16px;line-height:1.55}
       <div class="status-item">الشيفت: <strong id="myShiftStatus">مغلق</strong></div>
       <div class="status-item">آخر شيفت: <strong id="myLastShift">-</strong></div>
     </div>
+    <div id="captainDecisionNotice" class="status-bar" style="display:none;background:#fffaf0;border-color:#f0d58c;line-height:1.8;"></div>
     <div class="section-title">آخر شيفتاتي</div>
     <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>النظام</th><th>الإيراد</th><th>الصافي</th><th>الحالة</th></tr></thead><tbody id="myRecentTable"></tbody></table></div>
   </div>
@@ -365,6 +373,7 @@ body{font-size:16px;line-height:1.55}
     <div id="noOpenShiftMsg" class="empty-msg" style="display:none;">⚠️ لا يوجد شيفت مفتوح حالياً.</div>
     <div id="closeShiftBox" style="display:none;">
       <div class="section-title">🔒 إغلاق الشيفت الحالي</div>
+      <div id="captainRejectNotice" class="status-bar" style="display:none;background:#fff1f0;border-color:#ef9a9a;color:#c62828;line-height:1.8;"></div>
       <div class="status-bar">
         <div class="status-item">النظام: <strong id="csSystem">-</strong></div>
         <div class="status-item">السيارة: <strong id="csCar">-</strong></div>
@@ -686,14 +695,71 @@ async function captainDebtBalance(capId) {
 /* ============================================================
    4. التحديث اللحظي (Real-time)
    ============================================================ */
-function stopRealtimeListeners() { unsubscribers.forEach(u => { try { u(); } catch(e) {} }); unsubscribers = []; }
+function setPendingReviewBadge(count) {
+  const badge = document.getElementById('pendingReviewBadge');
+  if (!badge) return;
+  badge.textContent = String(count);
+  badge.style.display = count > 0 ? 'inline-block' : 'none';
+}
+function renderPendingReviewPanel(pendingShifts, captains) {
+  const section = document.getElementById('pendingReviewSection');
+  const tbody = document.getElementById('pendingReviewTable');
+  if (!section || !tbody) return;
+  setPendingReviewBadge(pendingShifts.length);
+  section.style.display = pendingShifts.length ? 'block' : 'none';
+  const count = document.getElementById('pendingReviewCount');
+  if (count) count.textContent = `(${pendingShifts.length})`;
+  const meta = document.getElementById('pendingReviewMeta');
+  if (meta) meta.textContent = pendingShifts.length ? `يوجد ${pendingShifts.length} طلب إغلاق يحتاج إلى مراجعتك.` : '';
+  tbody.innerHTML = pendingShifts.map(shift => {
+    const captain = captains.find(c => c.id === shift.captainId);
+    const car = `${shift.carPlate || 'بدون لوحة'}${vehicleLabel(shift) ? ' — ' + vehicleLabel(shift) : ''}`;
+    const net = (Number(shift.revenue) || 0) - (Number(shift.expense) || 0);
+    return `<tr><td>${reportEscape(captain?.name || 'محذوف')}</td><td>${reportEscape(shift.date || reportShiftDate(shift) || '-')}</td><td>${reportEscape(car)}</td><td>${reportEscape(shiftName(shift.shift))}</td><td>${reportAmount(net)} ج</td><td><button class="btn btn-gold btn-small" onclick="showDetails('${reportEscape(shift.id)}')">🔍 مراجعة</button></td></tr>`;
+  }).join('');
+}
+function stopRealtimeListeners() {
+  unsubscribers.forEach(u => { try { u(); } catch(e) {} });
+  unsubscribers = [];
+  realtimeShiftStatuses = new Map();
+  realtimeShiftSnapshotInitialized = false;
+}
 function startRealtimeListeners() {
   stopRealtimeListeners();
   unsubscribers.push(db.collection(COL_TRANS).orderBy('createdAt', 'desc').onSnapshot(s => {
-    if (s.docChanges().length > 0) { if (currentUser) { const a = document.querySelector('.tab-content.active')?.id;
-      if (currentUser.role === 'admin') { if (a === 'tab-overview') renderOverview(); if (a === 'tab-trans') renderAllTransactions(); if (a === 'tab-reports') renderReports(); if (a === 'tab-captains') renderCaptainsTable(); }
-      else { if (a === 'tab-myhome') renderMyHome(); if (a === 'tab-mytrans') renderMyTransactions(); if (a === 'tab-closeshift') renderCloseShift(); }
-    } }
+    const changes = s.docChanges();
+    if (!realtimeShiftSnapshotInitialized) {
+      s.docs.forEach(doc => realtimeShiftStatuses.set(doc.id, doc.data().status));
+      realtimeShiftSnapshotInitialized = true;
+    } else {
+      changes.forEach(change => {
+        const id = change.doc.id;
+        const nextStatus = change.type === 'removed' ? null : change.doc.data().status;
+        const previousStatus = realtimeShiftStatuses.get(id);
+        if (currentUser?.role === 'admin' && nextStatus === 'pending' && previousStatus !== 'pending') {
+          toast('🔔 وصل طلب إغلاق شيفت جديد للمراجعة', 'warn');
+        }
+        if (change.type === 'removed') realtimeShiftStatuses.delete(id);
+        else realtimeShiftStatuses.set(id, nextStatus);
+      });
+    }
+    if (currentUser?.role === 'admin') {
+      const pendingCount = s.docs.filter(doc => doc.data().status === 'pending').length;
+      setPendingReviewBadge(pendingCount);
+    }
+    if (changes.length > 0 && currentUser) {
+      const activeTab = document.querySelector('.tab-content.active')?.id;
+      if (currentUser.role === 'admin') {
+        if (activeTab === 'tab-overview') renderOverview();
+        if (activeTab === 'tab-trans') renderAllTransactions();
+        if (activeTab === 'tab-reports') renderReports();
+        if (activeTab === 'tab-captains') renderCaptainsTable();
+      } else {
+        if (activeTab === 'tab-myhome') renderMyHome();
+        if (activeTab === 'tab-mytrans') renderMyTransactions();
+        if (activeTab === 'tab-closeshift') renderCloseShift();
+      }
+    }
   }));
 }
 
@@ -745,6 +811,7 @@ async function renderOverview() {
   const debts = await getDebts(), payments = await getPayments(), totalDebts = debts.reduce((s, d) => s + (d.amount || 0), 0) - payments.reduce((s, p) => s + (p.amount || 0), 0);
   document.getElementById('ovRevenue').textContent = rev; document.getElementById('ovExpense').textContent = exp; document.getElementById('ovNet').textContent = rev - exp; document.getElementById('ovCaptains').textContent = captains.length;
   document.getElementById('ovFixed').textContent = fixedCount; document.getElementById('ovThird').textContent = thirdCount; document.getElementById('ovOpen').textContent = openCount; document.getElementById('ovDebts').textContent = Math.max(0, totalDebts);
+  renderPendingReviewPanel(shifts.filter(s => s.status === 'pending'), captains);
   populateVehicleReportCars(cars);
   renderVehicleReportData(shifts, cars, captains);
   const tbody = document.getElementById('ovRecentTable'); tbody.innerHTML = ''; const recent = shifts.slice(0, 6);
@@ -1425,14 +1492,27 @@ function calcThird() {
    14. إظهار شاشة الإغلاق
    ============================================================ */
 async function renderCloseShift() {
-  const openShift = (await getTransactions()).find(t => t.captainId === currentUser.id && t.status === 'open');
+  const captainShifts = (await getTransactions()).filter(t => t.captainId === currentUser.id);
+  const openShift = captainShifts.find(t => t.status === 'open');
+  const pendingShift = captainShifts.find(t => t.status === 'pending');
   currentOpenShift = openShift;
   if (shiftDurationTimer) { clearInterval(shiftDurationTimer); shiftDurationTimer = null; }
 
-  if (!openShift) { document.getElementById('noOpenShiftMsg').style.display = 'block'; document.getElementById('closeShiftBox').style.display = 'none'; return; }
+  if (!openShift) {
+    const emptyMessage = document.getElementById('noOpenShiftMsg');
+    emptyMessage.textContent = pendingShift ? '⏳ تم إرسال طلب إغلاق الشيفت للأدمن وهو في انتظار المراجعة. لا يمكن بدء شيفت جديد حتى صدور القرار.' : '⚠️ لا يوجد شيفت مفتوح حالياً.';
+    emptyMessage.style.display = 'block';
+    document.getElementById('closeShiftBox').style.display = 'none';
+    return;
+  }
 
   document.getElementById('noOpenShiftMsg').style.display = 'none'; 
   document.getElementById('closeShiftBox').style.display = 'block';
+  const rejectionNotice = document.getElementById('captainRejectNotice');
+  if (rejectionNotice) {
+    rejectionNotice.textContent = openShift.rejectReason ? `❌ الأدمن رفض إغلاق الشيفت. السبب: ${openShift.rejectReason} — صحح البيانات ثم أرسل طلب الإغلاق مرة أخرى.` : '';
+    rejectionNotice.style.display = openShift.rejectReason ? 'flex' : 'none';
+  }
   document.getElementById('csSystem').textContent = systemName(openShift.system); 
   document.getElementById('csCar').textContent = `${openShift.carPlate || '-'} - ${vehicleLabel(openShift) || '-'}`; 
   document.getElementById('csShift').textContent = shiftName(openShift.shift); 
@@ -1583,7 +1663,20 @@ async function renderMyHome() {
   
   const openShift = allTrans.find(t => t.captainId === currentUser.id && t.status === 'open'), pendingShift = allTrans.find(t => t.captainId === currentUser.id && t.status === 'pending'); 
   let sT = '🔴 مغلق'; if (openShift) sT = '🟡 مفتوح'; if (pendingShift) sT = '🟡 معلق'; 
-  document.getElementById('myShiftStatus').textContent = sT; 
+  document.getElementById('myShiftStatus').textContent = sT;
+  const decisionNotice = document.getElementById('captainDecisionNotice');
+  if (decisionNotice) {
+    if (pendingShift) {
+      decisionNotice.textContent = '⏳ تم إرسال طلب إغلاق الشيفت للأدمن، وهو قيد المراجعة. ستظهر لك النتيجة هنا.';
+      decisionNotice.style.display = 'flex';
+    } else if (openShift?.rejectReason) {
+      decisionNotice.textContent = `❌ الأدمن رفض إغلاق الشيفت. السبب: ${openShift.rejectReason} — افتح تبويب إغلاق الشيفت لتصحيح البيانات وإعادة الإرسال.`;
+      decisionNotice.style.display = 'flex';
+    } else {
+      decisionNotice.textContent = '';
+      decisionNotice.style.display = 'none';
+    }
+  }
   document.getElementById('myLastShift').textContent = shifts.length > 0 ? shifts[shifts.length - 1].date : '-';
   document.getElementById('myDebtTotal').textContent = (await captainDebtBalance(currentUser.id)).balance;
   
@@ -1723,8 +1816,19 @@ async function approveShift() {
 }
 
 async function rejectShift() {
-  if (!currentReviewShiftId) return; const reason = prompt('سبب الرفض:'); if (reason === null) return; showLoading('جاري الرفض...');
-  try { await updateTransactionDB(currentReviewShiftId, { status: 'open', rejectReason: reason }); toast('❌ تم الرفض'); closeDetails(); await renderAdmin(); } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); }
+  if (!currentReviewShiftId) return;
+  const enteredReason = prompt('سبب الرفض (مطلوب حتى يعرف الكابتن ما الذي يحتاج إلى تصحيح):');
+  if (enteredReason === null) return;
+  const reason = enteredReason.trim();
+  if (!reason) { toast('اكتب سبب الرفض أولاً', 'error'); return; }
+  showLoading('جاري الرفض...');
+  try {
+    await updateTransactionDB(currentReviewShiftId, { status: 'open', rejectReason: reason, rejectedAt: nowFull(), rejectedBy: currentUser.name || 'الأدمن' });
+    toast('❌ تم رفض الطلب وإرجاع الشيفت للكابتن للتصحيح');
+    closeDetails();
+    await renderAdmin();
+  } catch (e) { toast('خطأ: ' + e.message, 'error'); }
+  finally { hideLoading(); }
 }
 
 async function saveAdminEdit() {
