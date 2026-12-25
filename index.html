@@ -573,8 +573,8 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>إجمالي البنزين (جنيه)</label><input type="number" id="tsFuel" value="0" min="0" step="0.01" oninput="calcThird()"></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label>صور إيصالات الغاز (متعدد)</label><input type="file" id="tsGasImgs" accept="image/*" multiple onchange="previewMulti('tsGasImgs','tsGasPreview')"><div id="tsGasPreview" class="img-preview"></div></div>
-          <div class="form-group"><label>صور إيصالات البنزين (متعدد)</label><input type="file" id="tsFuelImgs" accept="image/*" multiple onchange="previewMulti('tsFuelImgs','tsFuelPreview')"><div id="tsFuelPreview" class="img-preview"></div></div>
+          <div class="form-group"><label>صور إيصالات الغاز (متعدد)</label><input type="file" id="tsGasImgs" accept="image/*" multiple onchange="updateGasFuelFileNote()"><div id="tsGasFileNote" style="font-size:12px;color:#667085;margin-top:4px;">لم يتم اختيار صور بعد</div></div>
+          <div class="form-group"><label>صور إيصالات البنزين (متعدد)</label><input type="file" id="tsFuelImgs" accept="image/*" multiple onchange="updateGasFuelFileNote()"><div id="tsFuelFileNote" style="font-size:12px;color:#667085;margin-top:4px;">لم يتم اختيار صور بعد</div></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>نصيب الكابتن (⅓)</label><input type="number" id="tsCaptainShare" readonly style="background:rgba(255,193,7,0.1);"></div>
@@ -843,7 +843,13 @@ async function uploadFile(file, folder) {
   const data = await res.json(); return data.secure_url || data.url;
 }
 async function uploadFiles(files, folder) { if (!files || files.length === 0) return []; const urls = []; for (const f of Array.from(files)) { try { const u = await uploadFile(f, folder); if (u) urls.push(u); } catch (e) {} } return urls; }
-function previewMulti(inputId, previewId) { const input = document.getElementById(inputId), preview = document.getElementById(previewId); preview.innerHTML = ''; if (!input.files || input.files.length === 0) return; Array.from(input.files).slice(0, 10).forEach(f => { const r = new FileReader(); r.onload = e => { const img = document.createElement('img'); img.src = e.target.result; img.className = 'thumb'; preview.appendChild(img); }; r.readAsDataURL(f); }); }
+function previewMulti(inputId, previewId) { const input = document.getElementById(inputId), preview = document.getElementById(previewId); if (!preview) return; preview.innerHTML = ''; if (!input.files || input.files.length === 0) return; Array.from(input.files).slice(0, 10).forEach(f => { const r = new FileReader(); r.onload = e => { const img = document.createElement('img'); img.src = e.target.result; img.className = 'thumb'; preview.appendChild(img); }; r.readAsDataURL(f); }); }
+function updateGasFuelFileNote() {
+  const gasInput = document.getElementById('tsGasImgs'), fuelInput = document.getElementById('tsFuelImgs');
+  const gasNote = document.getElementById('tsGasFileNote'), fuelNote = document.getElementById('tsFuelFileNote');
+  if (gasNote) gasNote.textContent = gasInput && gasInput.files && gasInput.files.length ? '✅ تم اختيار ' + gasInput.files.length + ' صورة غاز (هتترفع مع الإغلاق وتظهر للأدمن في المراجعة)' : 'لم يتم اختيار صور بعد';
+  if (fuelNote) fuelNote.textContent = fuelInput && fuelInput.files && fuelInput.files.length ? '✅ تم اختيار ' + fuelInput.files.length + ' صورة بنزين (هتترفع مع الإغلاق وتظهر للأدمن في المراجعة)' : 'لم يتم اختيار صور بعد';
+}
 
 /* ============================================================
    3. Firestore Helpers
@@ -902,11 +908,22 @@ async function approveShiftAtomically(shift) {
     if (latest.status === 'closed') return { alreadyClosed: true };
     if (latest.status !== 'pending') throw new Error('الشيفت لم يعد معلقًا للمراجعة');
     const date = latest.date || shift.date || todayStr();
-    const remaining = Math.max(0, Number(latest.remaining) || 0), lateFee = Math.max(0, Number(latest.lateFee) || 0);
+    const remaining = roundMoney(Math.max(0, Number(latest.remaining) || 0)), lateFee = Math.max(0, Number(latest.lateFee) || 0);
     let balanceAfter = balanceBefore;
-    if (remaining > 0 && !remainingSnap.exists && !hasLegacyRemaining) {
-      balanceAfter += remaining;
-      transaction.set(remainingRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: remaining, balanceAfter, type: 'shift_remaining', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    // المتبقي بعد التحويل = مديونية على الكابتن: بنظبط مستند مديونية المتبقي على المبلغ النهائي بالفرق بس
+    // (إنشاء لو لسه مش موجود، أو تعديل بالفرق لو موجود من قبل، أو تصفير لو المتبقي بقى صفر بعد تعديل الأدمن)
+    const remainingReason = 'متبقي الشيفت بعد التحويل (مديونية)';
+    if (!remainingSnap.exists && !hasLegacyRemaining) {
+      if (remaining > 0) {
+        balanceAfter = roundMoney(balanceAfter + remaining);
+        transaction.set(remainingRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: remaining, balanceAfter, type: 'shift_remaining', reason: remainingReason, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      }
+    } else if (remainingSnap.exists) {
+      const currentRemainingAmount = Math.max(0, Number(remainingSnap.data().amount) || 0);
+      if (roundMoney(currentRemainingAmount) !== remaining) {
+        balanceAfter = roundMoney(balanceAfter + (remaining - currentRemainingAmount));
+        transaction.update(remainingRef, { amount: remaining, balanceAfter, reason: remainingReason });
+      }
     }
     const isFullShift = (latest.shift === 'full' || shift.shift === 'full');
     const fullLateHours = Math.max(1, Math.round(lateFee / FULL_SHIFT_LATE_FEE));
@@ -1969,7 +1986,8 @@ function fixedShiftTotals(kmUsed, tiers, tripAmounts, expenseTotal, transferred)
   const revenue = roundMoney(tier.value + tripAmounts.reduce((sum, value) => sum + (Number(value) || 0), 0));
   const expense = roundMoney(expenseTotal);
   const net = roundMoney(revenue - expense);
-  return { tier, revenue, expense, net, transferred: roundMoney(transferred), remaining: roundMoney(net - transferred) };
+  const transferredAmt = roundMoney(transferred);
+  return { tier, revenue, expense, net, transferred: transferredAmt, remaining: roundMoney(Math.max(0, net - transferredAmt)) };
 }
 // قاعدة التلت والتلتين: إجمالي المصروفات (ومنها الغاز والبنزين) بيتخصم من الإيراد الأول،
 // وبعدين الصافي الناتج هو اللي بيتقسم: تلت للكابتن وتلتين للسيارة.
@@ -1979,7 +1997,8 @@ function thirdShiftTotals(revenueAmounts, expenseTotal, transferred) {
   const net = roundMoney(revenue - expense); // الصافي بعد خصم كل المصروفات (غاز + بنزين + باقي المصروفات) قبل القسمة
   const captainShare = roundMoney(net / 3);
   const carShare = roundMoney(net - captainShare); // conserve every piastre while preserving the 1/3–2/3 split
-  return { revenue, expense, net, captainShare, carShare, transferred: roundMoney(transferred), remaining: roundMoney(carShare - transferred) };
+  const transferredAmt = roundMoney(transferred);
+  return { revenue, expense, net, captainShare, carShare, transferred: transferredAmt, remaining: roundMoney(Math.max(0, carShare - transferredAmt)) };
 }
 let fixedCalcRequestId = 0;
 async function calcFixed() {
@@ -2219,7 +2238,7 @@ function resetCloseForms() {
   ['tsKmEnd','tsKmUsed','tsTransferred','tsRemaining','tsNet','tsTotalRevenue','tsCaptainShare','tsCarShare','tsTotalExtraExpense'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   ['tsUber','tsDidi','tsIndriver','tsExternal','tsGas','tsFuel','tsTravel','tsPrivate','tsSchools','tsEmployees'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
   document.getElementById('tsTransferMethod').value = ''; document.getElementById('tsTransferImgBox').style.display = 'block'; ['tsTransferImg','tsGasImgs','tsFuelImgs'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  document.getElementById('tsGasPreview').innerHTML = ''; document.getElementById('tsFuelPreview').innerHTML = '';
+  const gasNoteReset = document.getElementById('tsGasFileNote'), fuelNoteReset = document.getElementById('tsFuelFileNote'); if (gasNoteReset) gasNoteReset.textContent = 'لم يتم اختيار صور بعد'; if (fuelNoteReset) fuelNoteReset.textContent = 'لم يتم اختيار صور بعد';
   fsExtraExpenses = []; tsExtraExpenses = []; renderExtraExpenses('fs'); renderExtraExpenses('ts'); selectedEndLocation = null;
 }
 
