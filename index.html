@@ -1127,10 +1127,31 @@ async function handleLogin() {
   err.textContent = ''; if (!user || !pass) { err.textContent = 'أدخل اليوزر والباسورد'; return; }
   disableBtn('loginBtn', '⏳ جاري الدخول...');
   try {
-    await auth.signInWithEmailAndPassword(user + FAKE_DOMAIN, pass);
-    const admin = (await getAdmins()).find(a => a.username === user);
+    const cred = await auth.signInWithEmailAndPassword(user + FAKE_DOMAIN, pass);
+    const uid = cred.user?.uid || auth.currentUser?.uid || '';
+    // البحث بالـ UID الأول: بعد نجاح تسجيل الدخول بناخد UID حساب Firebase
+    // وندور بيه في admins على المستند اللي authUid بتاعه مطابق.
+    const admins = await getAdmins();
+    let admin = uid ? admins.find(a => a.authUid && a.authUid === uid) : null;
+    if (!admin) {
+      // توافق رجعي مع المستندات القديمة اللي اتعملت من غير authUid:
+      // ندور باليوزر، ولو لقيناه نحفظ الـ UID الحالي فيه تلقائيًا عشان المرة الجاية البحث يبقى بالـ UID.
+      admin = admins.find(a => a.username === user);
+      if (admin && uid && admin.authUid !== uid) {
+        try { await updateAdminDB(admin.id, { authUid: uid }); admin.authUid = uid; }
+        catch (e) { console.warn('تم الدخول لكن تعذر حفظ authUid للأدمن:', e); }
+      }
+    }
     if (admin) { currentUser = { role:'admin', adminId: admin.id, name: admin.name, username: admin.username }; localStorage.setItem('mashwarak_session', JSON.stringify(currentUser)); enterDashboard(); return; }
-    const cap = (await getCaptains()).find(c => c.username === user);
+    const captains = await getCaptains();
+    let cap = uid ? captains.find(c => c.authUid && c.authUid === uid) : null;
+    if (!cap) {
+      cap = captains.find(c => c.username === user);
+      if (cap && uid && cap.authUid !== uid) {
+        try { await updateCaptainDB(cap.id, { authUid: uid }); cap.authUid = uid; }
+        catch (e) { console.warn('تم الدخول لكن تعذر حفظ authUid للكابتن:', e); }
+      }
+    }
     if (cap) { currentUser = { role:'captain', id: cap.id, name: cap.name, username: cap.username }; localStorage.setItem('mashwarak_session', JSON.stringify(currentUser)); enterDashboard(); return; }
     await auth.signOut(); err.textContent = '❌ الحساب غير مرتبط';
   } catch (e) { err.textContent = '❌ بيانات الدخول غير صحيحة'; } finally { enableBtn('loginBtn'); }
