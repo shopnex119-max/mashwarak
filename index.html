@@ -483,7 +483,7 @@ body{font-size:16px;line-height:1.55}
         <div style="color:#344054;font-weight:700;">⏱️ مدة الشيفت: <strong id="shiftDurationDisplay">-</strong></div>
         <div style="color:#344054;font-weight:700;">ساعات التأخير بعد 13 ساعة: <strong id="shiftLateHoursDisplay">0</strong></div>
         <div style="color:#344054;font-weight:700;">غرامة التأخير: <strong id="shiftLateFeeDisplay" style="color:#c62828;">0 جنيه</strong></div>
-        <div style="width:100%;font-size:12px;color:#667085;">الشيفت العادي (ثابت / تلت): 12 ساعة + ساعة سماح (الإجمالي 13 ساعة)، وبعدها 200 جنيه عن كل ساعة إضافية أو جزء منها. الشفت الكامل: مدته 24 ساعة، وبعد 24 ساعة ودقيقة تُفرض مديونية ثابتة 400 جنيه مرة واحدة. تُسجل الغرامة كمديونية مستقلة عند اعتماد الشيفت.</div>
+        <div style="width:100%;font-size:12px;color:#667085;">الشيفت العادي (ثابت / تلت): 12 ساعة + ساعة سماح (الإجمالي 13 ساعة)، وبعدها 200 جنيه عن كل ساعة إضافية أو جزء منها. الشفت الكامل: مدته 24 ساعة، وبعد 24 ساعة ودقيقة تُفرض مديونية 400 جنيه عن كل ساعة تأخير إضافية أو جزء منها فوق الـ 24 ساعة. تُسجل الغرامة كمديونية مستقلة عند اعتماد الشيفت.</div>
       </div>
       <div id="changeSystemBox" style="background:rgba(33,150,243,0.08);border:1px solid rgba(33,150,243,0.3);border-radius:12px;padding:12px;margin-bottom:12px;">
         <div style="color:#2196F3;font-weight:bold;font-size:13px;margin-bottom:8px;">🔄 هل ترغب في تغيير نظام الشيفت؟</div>
@@ -652,11 +652,64 @@ body{font-size:16px;line-height:1.55}
     <div id="adminReviewControls" style="display:none;margin-top:20px;padding-top:20px;border-top:2px dashed rgba(255,193,7,0.3);">
       <div style="color:#FFC107;font-weight:bold;margin-bottom:12px;font-size:16px;">⚖️ إجراءات المراجعة:</div>
       <div style="background:rgba(255,255,255,0.05);padding:12px;border-radius:12px;margin-bottom:15px;">
+        <div style="color:#FFC107;font-weight:bold;margin-bottom:8px;">✏️ صلاحية الأدمن: عدّل أي بيان في الشيفت قبل الموافقة (لو ما عدّلتش حاجة، احفظ على طول أو وافق مباشرة)</div>
         <div class="form-group"><label style="color:#FFC107;">كيلوهات البداية والنهاية (قابلة للتعديل)</label>
-          <div class="form-row"><input type="number" id="editKmStart" placeholder="بداية"><input type="number" id="editKmEnd" placeholder="نهاية"></div>
+          <div class="form-row"><input type="number" id="editKmStart" placeholder="بداية" oninput="recalcAdminEditPreview()"><input type="number" id="editKmEnd" placeholder="نهاية" oninput="recalcAdminEditPreview()"></div>
         </div>
-        <div class="form-group"><label style="color:#FFC107;">تعديل المبلغ المحول</label><input type="number" id="editTransferred" placeholder="المبلغ"></div>
-        <div class="form-group"><label style="color:#FFC107;">المتبقي بعد التعديل</label><input type="number" id="editRemaining" readonly style="background:rgba(0,0,0,0.5);"></div>
+        <div id="editFixedFields" style="display:none;">
+          <div style="color:#FFC107;font-weight:bold;margin:10px 0 8px;">🔒 تعديل بيانات الثابت</div>
+          <div class="form-row-3">
+            <div class="form-group"><label style="color:#FFC107;">سفر</label><input type="number" id="editTravel" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+            <div class="form-group"><label style="color:#FFC107;">خاصة</label><input type="number" id="editPrivate" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+            <div class="form-group"><label style="color:#FFC107;">مدارس</label><input type="number" id="editSchools" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label style="color:#FFC107;">موظفيين</label><input type="number" id="editEmployees" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+            <div class="form-group"><label style="color:#FFC107;">قيمة الشريحة (تتحدد من الكيلوهات)</label><input type="number" id="editTierValue" readonly style="background:rgba(0,0,0,0.5);"></div>
+          </div>
+        </div>
+        <div id="editThirdFields" style="display:none;">
+          <div style="color:#FFC107;font-weight:bold;margin:10px 0 8px;">⚖️ تعديل بيانات التلت والتلتين</div>
+          <div class="form-row">
+            <div class="form-group"><label style="color:#FFC107;">أوبر</label><input type="number" id="editUber" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+            <div class="form-group"><label style="color:#FFC107;">ديدي</label><input type="number" id="editDidi" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label style="color:#FFC107;">إندرايفر</label><input type="number" id="editIndriver" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+            <div class="form-group"><label style="color:#FFC107;">مشوار خارجي</label><input type="number" id="editExternal" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group"><label style="color:#FFC107;">سفر</label><input type="number" id="editTravelT" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+            <div class="form-group"><label style="color:#FFC107;">خاصة</label><input type="number" id="editPrivateT" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+            <div class="form-group"><label style="color:#FFC107;">مدارس</label><input type="number" id="editSchoolsT" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label style="color:#FFC107;">موظفيين</label><input type="number" id="editEmployeesT" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+            <div class="form-group"><label style="color:#FFC107;">الحد الأدنى لصافي الشيفت</label><input type="number" id="editMinimumNet" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label style="color:#FFC107;">إجمالي الغاز (جنيه)</label><input type="number" id="editGas" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+            <div class="form-group"><label style="color:#FFC107;">إجمالي البنزين (جنيه)</label><input type="number" id="editFuel" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+          </div>
+        </div>
+        <div class="form-group"><label style="color:#FFC107;" id="editExtraExpenseTotalLabel">إجمالي المصروفات الإضافية (جنيه)</label><input type="number" id="editExtraExpenseTotal" value="0" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+        <div id="editExtraExpensesNote" style="display:none;font-size:12px;color:#FFC107;margin:-6px 0 10px;">ملحوظة: في نظام التلت والتلتين الحقل ده هو مصروفات غير الغاز والبنزين (غسيل وكاوتش وغيره)، والغاز والبنزين بيتجمعوا عليه من الحقول اللي فوق. وتفاصيل المصروفات القديمة بتفضل ظاهرة في المراجعة للاسترشاد.</div>
+        <div class="form-group"><label style="color:#FFC107;">تعديل المبلغ المحول</label><input type="number" id="editTransferred" placeholder="المبلغ" min="0" step="0.01" oninput="recalcAdminEditPreview()"></div>
+        <div class="form-group"><label style="color:#FFC107;">طريقة التحويل</label><select id="editTransferMethod"><option value="">-- اختر --</option><option value="محفظة">محفظة</option><option value="انستاباي">انستاباي</option><option value="تحويل بنكي">تحويل بنكي</option><option value="كاش">كاش</option></select></div>
+        <div style="background:rgba(239,83,80,0.12);border:1px solid rgba(239,83,80,0.45);border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="color:#EF5350;font-weight:bold;margin-bottom:8px;">⏰ غرامة التأخير (قابلة للتعديل من الأدمن)</div>
+          <div style="font-size:12px;color:#FFC107;margin-bottom:8px;">الغرامة المحسوبة تلقائيًا: <strong id="editAutoLateFeeLabel">-</strong> — عدّلها زي ما تحب قبل الموافقة (0 = إلغاء الغرامة).</div>
+          <div class="form-row">
+            <div class="form-group"><label style="color:#FFC107;">غرامة التأخير (جنيه)</label><input type="number" id="editLateFee" value="0" min="0" step="0.01"></div>
+            <div class="form-group"><label style="color:#FFC107;">ساعات التأخير (للعرض فقط)</label><input type="number" id="editLateHours" readonly style="background:rgba(0,0,0,0.5);"></div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;"><label style="color:#FFC107;">سبب تعديل الغرامة (اختياري، بيظهر في سجل المديونية)</label><input type="text" id="editLateFeeReason" placeholder="مثال: تخفيض الغرامة لظروف الكابتن"></div>
+        </div>
+        <div class="form-row-3" style="margin-bottom:12px;">
+          <div class="form-group"><label style="color:#FFC107;">الإيراد بعد التعديل</label><input type="number" id="editRevenuePreview" readonly style="background:rgba(0,0,0,0.5);"></div>
+          <div class="form-group"><label style="color:#FFC107;">المصروف بعد التعديل</label><input type="number" id="editExpensePreview" readonly style="background:rgba(0,0,0,0.5);"></div>
+          <div class="form-group"><label style="color:#FFC107;">المتبقي بعد التعديل</label><input type="number" id="editRemaining" readonly style="background:rgba(0,0,0,0.5);"></div>
+        </div>
         <button class="btn btn-blue btn-small" onclick="saveAdminEdit()" style="width:100%;">💾 حفظ التعديلات</button>
       </div>
       <div style="display:flex;gap:10px;">
@@ -685,10 +738,10 @@ function parseFullDateTime(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 // قواعد مدة الشيفت والغرامة:
-// - الشفت الكامل (full): مدته 24 ساعة. بعد 24 ساعة ودقيقة من البداية تتفرض مديونية ثابتة 400 جنيه مرة واحدة.
+// - الشفت الكامل (full): مدته 24 ساعة. بعد 24 ساعة ودقيقة من البداية تتفرض غرامة 400 جنيه عن كل ساعة تأخير إضافية أو جزء منها فوق الـ 24 ساعة.
 // - باقي الشيفتات (صباحي/مسائي - ثابت وتلت): 12 ساعة + ساعة سماح = 13 ساعة، وبعدها 200 جنيه عن كل ساعة إضافية أو جزء منها.
 const FULL_SHIFT_LIMIT_MS = (24 * 60 + 1) * 60 * 1000; // 24 ساعة ودقيقة
-const FULL_SHIFT_LATE_FEE = 400;
+const FULL_SHIFT_LATE_FEE = 400; // جنيه عن كل ساعة تأخير (أو جزء منها) بعد 24 ساعة ودقيقة للشفت الكامل
 // إجازة بدون رصيد: اليوم الواحد اللي فوق رصيد الإجازات = مديونية 600 جنيه،
 // وتتفرض فقط عند موافقة الأدمن على الطلب (الرفض لا يفرض أي مبلغ).
 const EXCESS_LEAVE_DAY_FEE = 600;
@@ -700,7 +753,10 @@ function getShiftDurationInfo(startTime, endTime = new Date(), shiftType = '') {
   const isFull = shiftType === 'full';
   if (isFull) {
     const exceeded = durationMs >= FULL_SHIFT_LIMIT_MS;
-    return { valid: true, durationMinutes, lateMinutes: exceeded ? Math.ceil((durationMs - FULL_SHIFT_LIMIT_MS) / 60000) : 0, lateHours: exceeded ? 1 : 0, lateFee: exceeded ? FULL_SHIFT_LATE_FEE : 0, isFull: true, limitHours: 24 };
+    const lateMs = exceeded ? Math.max(0, durationMs - FULL_SHIFT_LIMIT_MS) : 0;
+    // ساعات التأخير محسوبة فوق الـ 24 ساعة: أي جزء من الساعة يتحسب ساعة كاملة (400 جنيه)
+    const lateHours = exceeded ? Math.max(1, Math.ceil(Math.max(0, durationMs - 24 * 3600000) / 3600000)) : 0;
+    return { valid: true, durationMinutes, lateMinutes: exceeded ? Math.ceil(lateMs / 60000) : 0, lateHours, lateFee: lateHours * FULL_SHIFT_LATE_FEE, isFull: true, limitHours: 24 };
   }
   const lateMs = Math.max(0, durationMs - 13 * 60 * 60 * 1000);
   const lateMinutes = lateMs > 0 ? Math.ceil(lateMs / 60000) : 0;
@@ -708,8 +764,9 @@ function getShiftDurationInfo(startTime, endTime = new Date(), shiftType = '') {
   return { valid: true, durationMinutes, lateMinutes, lateHours, lateFee: lateHours * 200, isFull: false, limitHours: 13 };
 }
 // فرض تلقائي للشفت الكامل: لو الشيفت الكامل لسه مفتوح وعدّى 24 ساعة ودقيقة،
-// بتتفرض مديونية 400 جنيه ثابتة مرة واحدة على الكابتن فورًا (بدون انتظار قفل الشيفت)،
-// وdoc id ثابت لكل شيفت فمفيش تكرار مهما اتكرر الفحص.
+// بتتفرض مديونية 400 جنيه عن كل ساعة تأخير إضافية (أو جزء منها) على الكابتن فورًا
+// (بدون انتظار قفل الشيفت)، وdoc id ثابت لكل شيفت فمفيش تكرار؛ وكل ساعة جديدة
+// بتزوّد مبلغ نفس المديونية بالفرق بس (400 جنيه) لحد ما الشيفت يتقفل.
 let fullShiftAutoFeeRunning = false;
 async function enforceFullShiftAutoFee() {
   if (fullShiftAutoFeeRunning || !currentUser) return;
@@ -717,14 +774,25 @@ async function enforceFullShiftAutoFee() {
   try {
     const openShifts = (await getTransactions()).filter(s => s.shift === 'full' && s.status === 'open');
     if (!openShifts.length) return;
-    const existingDebts = await getDebts();
     for (const s of openShifts) {
       const info = getShiftDurationInfo(s.startTime, new Date(), s.shift);
       if (!info.valid || !info.lateFee) continue;
-      if (existingDebts.some(d => d.shiftId === s.id && d.type === 'late_fee')) continue;
+      const targetFee = info.lateFee;
+      const reason = `غرامة تأخير الشفت الكامل بعد 24 ساعة ودقيقة (${info.lateHours} ساعة × 400 جنيه = ${targetFee} جنيه) — فرض تلقائي`;
+      const ref = db.collection(COL_DEBTS).doc(`shift_late_fee_${s.id}`);
       const balance = (await captainDebtBalance(s.captainId)).balance;
-      await addShiftDebtOnce(s.id, 'late_fee', { captainId: s.captainId, shiftId: s.id, date: s.date || todayStr(), system: s.system, amount: FULL_SHIFT_LATE_FEE, balanceAfter: balance + FULL_SHIFT_LATE_FEE, type: 'late_fee', reason: 'غرامة تأخير الشفت الكامل بعد 24 ساعة ودقيقة (400 جنيه) — فرض تلقائي' });
-      console.log('تم فرض غرامة الشفت الكامل التلقائية على الشيفت:', s.id);
+      await db.runTransaction(async transaction => {
+        const snap = await transaction.get(ref);
+        if (!snap.exists) {
+          transaction.set(ref, { captainId: s.captainId, shiftId: s.id, date: s.date || todayStr(), system: s.system, amount: targetFee, balanceAfter: balance + targetFee, type: 'late_fee', reason, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        } else {
+          const currentAmount = Math.max(0, Number(snap.data().amount) || 0);
+          if (currentAmount < targetFee) {
+            transaction.update(ref, { amount: targetFee, balanceAfter: balance - currentAmount + targetFee, reason });
+          }
+        }
+      });
+      console.log('تم تحديث غرامة الشفت الكامل التلقائية على الشيفت:', s.id, targetFee);
     }
   } catch (e) { console.error('خطأ في فحص غرامة الشفت الكامل التلقائية:', e); }
   finally { fullShiftAutoFeeRunning = false; }
@@ -743,7 +811,7 @@ function updateShiftDurationDisplay(shift) {
   durationEl.textContent = info.valid ? formatShiftDuration(info.durationMinutes) : 'غير متاح';
   const limitLabelEl = lateHoursEl.closest('div');
   if (limitLabelEl) limitLabelEl.childNodes[0].textContent = info.isFull ? 'غرامة الشفت الكامل (بعد 24 ساعة ودقيقة): ' : 'ساعات التأخير بعد 13 ساعة: ';
-  lateHoursEl.textContent = info.valid ? (info.isFull ? (info.lateFee ? 'تم تجاوز الحد — 400 جنيه ثابتة' : 'لا يوجد') : (info.lateHours ? `${info.lateHours} ساعة محسوبة` : 'لا يوجد')) : '-';
+  lateHoursEl.textContent = info.valid ? (info.isFull ? (info.lateFee ? `${info.lateHours} ساعة × 400 جنيه` : 'لا يوجد') : (info.lateHours ? `${info.lateHours} ساعة محسوبة` : 'لا يوجد')) : '-';
   feeEl.textContent = info.valid ? `${info.lateFee} جنيه` : '-';
   card.style.background = info.lateFee ? '#fff1f0' : '#fffaf0';
   card.style.borderColor = info.lateFee ? '#f3b4b0' : '#f0d58c';
@@ -839,9 +907,27 @@ async function approveShiftAtomically(shift) {
       balanceAfter += remaining;
       transaction.set(remainingRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: remaining, balanceAfter, type: 'shift_remaining', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
     }
-    if (lateFee > 0 && !lateSnap.exists) {
-      balanceAfter += lateFee;
-      transaction.set(lateRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: lateFee, balanceAfter, type: 'late_fee', reason: (latest.shift === 'full' || shift.shift === 'full') ? 'غرامة تأخير الشفت الكامل بعد 24 ساعة ودقيقة (400 جنيه)' : 'غرامة تأخير بعد 13 ساعة', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const isFullShift = (latest.shift === 'full' || shift.shift === 'full');
+    const fullLateHours = Math.max(1, Math.round(lateFee / FULL_SHIFT_LATE_FEE));
+    let lateReason = isFullShift ? `غرامة تأخير الشفت الكامل بعد 24 ساعة ودقيقة (${fullLateHours} ساعة × 400 جنيه = ${lateFee} جنيه)` : 'غرامة تأخير بعد 13 ساعة';
+    if (latest.adminEditedLateFee) lateReason = `غرامة تأخير معدّلة من الأدمن (${lateFee} جنيه)` + (latest.lateFeeReason ? ` — ${latest.lateFeeReason}` : '');
+    if (lateFee > 0) {
+      if (!lateSnap.exists) {
+        balanceAfter += lateFee;
+        transaction.set(lateRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: lateFee, balanceAfter, type: 'late_fee', reason: lateReason, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      } else {
+        const currentLateAmount = Math.max(0, Number(lateSnap.data().amount) || 0);
+        if (lateFee !== currentLateAmount) {
+          balanceAfter += (lateFee - currentLateAmount);
+          transaction.update(lateRef, { amount: lateFee, balanceAfter, reason: lateReason });
+        }
+      }
+    } else if (lateSnap.exists) {
+      const currentLateAmount = Math.max(0, Number(lateSnap.data().amount) || 0);
+      if (currentLateAmount > 0) {
+        balanceAfter -= currentLateAmount;
+        transaction.update(lateRef, { amount: 0, balanceAfter, reason: lateReason });
+      }
     }
     transaction.update(shiftRef, { status: 'closed', approvedAt: firebase.firestore.FieldValue.serverTimestamp(), approvedBy: currentUser?.name || 'الأدمن' });
     return { alreadyClosed: false };
@@ -2310,7 +2396,7 @@ async function showDetails(id) {
     <div><strong style="color:#FFC107;">الوردية:</strong> ${shiftName(s.shift)}</div>
     <div><strong style="color:#FFC107;">الحالة:</strong> ${statusBadge(s.status)}</div>
     <div><strong style="color:#FFC107;">مدة الشيفت:</strong> ${formatShiftDuration(durationMinutes)}</div>
-    <div><strong style="color:#FFC107;">${s.shift === 'full' ? 'غرامة الشفت الكامل (بعد 24 ساعة ودقيقة):' : 'ساعات التأخير المحتسبة:'}</strong> ${s.shift === 'full' ? (lateFee > 0 ? 'تم تجاوز الحد — 400 جنيه ثابتة' : 'لا يوجد') : lateHours}</div>
+    <div><strong style="color:#FFC107;">${s.shift === 'full' ? 'غرامة الشفت الكامل (بعد 24 ساعة ودقيقة):' : 'ساعات التأخير المحتسبة:'}</strong> ${s.shift === 'full' ? (lateFee > 0 ? `${lateHours} ساعة × 400 جنيه` : 'لا يوجد') : lateHours}</div>
     <div><strong style="color:#EF5350;">غرامة التأخير:</strong> ${lateFee} ج (مديونية مستقلة عند الاعتماد)</div>
     <hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;">
     <div><strong style="color:#FFC107;">الإيراد:</strong> ${s.revenue || 0} ج</div>
@@ -2363,20 +2449,49 @@ async function showDetails(id) {
   
   document.getElementById('detailsContent').innerHTML = html;
   const adminControls = document.getElementById('adminReviewControls');
-  if (currentUser.role === 'admin' && s.status === 'pending') { adminControls.style.display = 'block'; document.getElementById('editKmStart').value = s.startOdometer || 0; document.getElementById('editKmEnd').value = s.kmEnd || 0; document.getElementById('editTransferred').value = s.transferred || 0; document.getElementById('editRemaining').value = s.remaining || 0; currentReviewShiftId = s.id; } else { adminControls.style.display = 'none'; }
+  if (currentUser.role === 'admin' && s.status === 'pending') { adminControls.style.display = 'block'; document.getElementById('editKmStart').value = s.startOdometer || 0; document.getElementById('editKmEnd').value = s.kmEnd || 0; document.getElementById('editTransferred').value = s.transferred || 0; document.getElementById('editRemaining').value = s.remaining || 0; currentReviewShiftId = s.id; currentReviewShift = s; document.getElementById('editFixedFields').style.display = s.system === 'fixed' ? 'block' : 'none'; document.getElementById('editThirdFields').style.display = s.system === 'third' ? 'block' : 'none'; document.getElementById('editTravel').value = s.travel || 0; document.getElementById('editPrivate').value = s.privateTrips || 0; document.getElementById('editSchools').value = s.schoolTrips || 0; document.getElementById('editEmployees').value = s.employeeTrips || 0; document.getElementById('editUber').value = s.uber || 0; document.getElementById('editDidi').value = s.didi || 0; document.getElementById('editIndriver').value = s.indriver || 0; document.getElementById('editExternal').value = s.external || 0; document.getElementById('editTravelT').value = s.travel || 0; document.getElementById('editPrivateT').value = s.privateTrips || 0; document.getElementById('editSchoolsT').value = s.schoolTrips || 0; document.getElementById('editEmployeesT').value = s.employeeTrips || 0; document.getElementById('editMinimumNet').value = s.minimumNet || 0; document.getElementById('editGas').value = s.gas || 0; document.getElementById('editFuel').value = s.fuel || 0; document.getElementById('editExtraExpenseTotal').value = s.system === 'third' ? Math.max(0, roundMoney((Number(s.expense) || 0) - (Number(s.gas) || 0) - (Number(s.fuel) || 0))) : (s.extraExpenseTotal || 0); document.getElementById('editExtraExpensesNote').style.display = s.system === 'third' ? 'block' : 'none'; document.getElementById('editExtraExpenseTotalLabel').textContent = s.system === 'third' ? 'المصروفات الإضافية بدون الغاز والبنزين (جنيه)' : 'إجمالي المصروفات الإضافية (جنيه)'; document.getElementById('editTransferMethod').value = s.transferMethod || ''; document.getElementById('editLateFee').value = lateFee; document.getElementById('editLateHours').value = lateHours; document.getElementById('editAutoLateFeeLabel').textContent = savedDuration.lateFee + ' جنيه (' + savedDuration.lateHours + ' ساعة تأخير)'; document.getElementById('editLateFeeReason').value = ''; recalcAdminEditPreview(); } else { adminControls.style.display = 'none'; currentReviewShift = null; }
   document.getElementById('detailsModal').style.display = 'block';
 }
 
-function closeDetails() { document.getElementById('detailsModal').style.display = 'none'; currentReviewShiftId = null; }
+function closeDetails() { document.getElementById('detailsModal').style.display = 'none'; currentReviewShiftId = null; currentReviewShift = null; }
 
 /* ============================================================
    19. إجراءات الأدمن (موافقة / رفض / تعديل)
    ============================================================ */
+let currentReviewShift = null;
+function adminEditNum(id) { const v = parseFloat(document.getElementById(id)?.value); return Number.isFinite(v) ? v : 0; }
+async function recalcAdminEditPreview() {
+  const remEl = document.getElementById('editRemaining'); if (!remEl) return;
+  const s = currentReviewShift; if (!s) return;
+  try {
+    const newKmStart = adminEditNum('editKmStart'), newKmEnd = adminEditNum('editKmEnd'), newTrans = adminEditNum('editTransferred');
+    const kmUsed = newKmEnd - newKmStart;
+    if (kmUsed < 0) { remEl.value = '-'; return; }
+    if (s.system === 'fixed') {
+      const cap = (await getCaptains()).find(c => c.id === s.captainId), tiers = cap?.tiers || { t1:0, t2:0, t3:0 };
+      const trips = [adminEditNum('editTravel'), adminEditNum('editPrivate'), adminEditNum('editSchools'), adminEditNum('editEmployees')];
+      const totals = fixedShiftTotals(kmUsed, tiers, trips, adminEditNum('editExtraExpenseTotal'), newTrans);
+      document.getElementById('editTierValue').value = totals.tier.value;
+      document.getElementById('editRevenuePreview').value = totals.revenue;
+      document.getElementById('editExpensePreview').value = totals.expense;
+      remEl.value = totals.remaining;
+    } else {
+      const revenues = [adminEditNum('editUber'), adminEditNum('editDidi'), adminEditNum('editIndriver'), adminEditNum('editExternal'), adminEditNum('editTravelT'), adminEditNum('editPrivateT'), adminEditNum('editSchoolsT'), adminEditNum('editEmployeesT')];
+      const expenseTotal = adminEditNum('editGas') + adminEditNum('editFuel') + adminEditNum('editExtraExpenseTotal');
+      const totals = thirdShiftTotals(revenues, expenseTotal, newTrans);
+      document.getElementById('editRevenuePreview').value = totals.revenue;
+      document.getElementById('editExpensePreview').value = totals.expense;
+      remEl.value = totals.remaining;
+    }
+  } catch (e) { console.error('تعذر حساب معاينة التعديل:', e); }
+}
 async function approveShift() {
   if (!currentReviewShiftId) return;
-  if (!confirm('تأكيد الموافقة النهائية؟ سيتم إضافة المتبقي وغرامة التأخير المستقلة إلى مديونية الكابتن.')) return;
+  if (!confirm('تأكيد الموافقة النهائية؟ سيتم حفظ أي تعديلات غير محفوظة ثم إضافة المتبقي وغرامة التأخير (بالمبلغ المعدّل) إلى مديونية الكابتن.')) return;
   showLoading('جاري الموافقة...');
   try {
+    const saved = await saveAdminEdit(true);
+    if (!saved) return;
     const s = (await getTransactions()).find(t => t.id === currentReviewShiftId);
     if (!s) throw new Error('الشيفت غير موجود');
     const result = await approveShiftAtomically(s);
@@ -2402,46 +2517,60 @@ async function rejectShift() {
   finally { hideLoading(); }
 }
 
-async function saveAdminEdit() {
-  if (!currentReviewShiftId) return;
+async function saveAdminEdit(silent = false) {
+  if (!currentReviewShiftId) return false;
   const newKmStartInput = document.getElementById('editKmStart').value.trim();
   const newKmEnd = parseFloat(document.getElementById('editKmEnd').value) || 0;
   const newTrans = roundMoney(parseFloat(document.getElementById('editTransferred').value) || 0);
-  showLoading('جاري التعديل...');
+  const newLateFee = roundMoney(Math.max(0, parseFloat(document.getElementById('editLateFee').value) || 0));
+  const newLateFeeReason = document.getElementById('editLateFeeReason').value.trim();
+  if (!silent) showLoading('جاري التعديل...');
   try {
     const s = (await getTransactions()).find(t => t.id === currentReviewShiftId);
     if (!s) throw new Error('الشيفت غير موجود');
+    if (s.status !== 'pending') { toast('الشيفت لم يعد معلقًا للمراجعة', 'error'); return false; }
     const newKmStart = newKmStartInput === '' ? (Number(s.startOdometer) || 0) : parseFloat(newKmStartInput);
-    if (!Number.isFinite(newKmStart) || newKmStart < 0) { toast('كيلوهات البداية غير صحيحة', 'error'); return; }
-    if (newKmEnd <= newKmStart) { toast('قراءة نهاية العداد لازم تكون أكبر من قراءة البداية', 'error'); return; }
-    if (newTrans < 0) { toast('المبلغ المحول لا يمكن أن يكون سالبًا', 'error'); return; }
+    if (!Number.isFinite(newKmStart) || newKmStart < 0) { toast('كيلوهات البداية غير صحيحة', 'error'); return false; }
+    if (newKmEnd <= newKmStart) { toast('قراءة نهاية العداد لازم تكون أكبر من قراءة البداية', 'error'); return false; }
+    if (newTrans < 0) { toast('المبلغ المحول لا يمكن أن يكون سالبًا', 'error'); return false; }
+    if (newLateFee < 0) { toast('غرامة التأخير لا يمكن أن تكون سالبة', 'error'); return false; }
     const fixedKmUsed = newKmEnd - newKmStart;
-    let updateData = { startOdometer: newKmStart, kmEnd: newKmEnd, kmUsed: fixedKmUsed, transferred: newTrans };
+    const autoDuration = getShiftDurationInfo(s.startTime, s.closedAt || s.endTime, s.shift);
+    const lateHoursToSave = autoDuration.valid ? autoDuration.lateHours : (Number(s.lateHours) || 0);
+    let updateData = { startOdometer: newKmStart, kmEnd: newKmEnd, kmUsed: fixedKmUsed, transferred: newTrans, lateFee: newLateFee, lateHours: lateHoursToSave, adminEditedLateFee: true, lateFeeEditedBy: currentUser?.name || 'الأدمن', lateFeeEditedAt: nowFull() };
+    if (newLateFeeReason) updateData.lateFeeReason = newLateFeeReason;
+    const editTransferMethod = document.getElementById('editTransferMethod').value;
+    if (editTransferMethod) updateData.transferMethod = editTransferMethod;
+    const newExtraExpenseTotal = roundMoney(Math.max(0, parseFloat(document.getElementById('editExtraExpenseTotal').value) || 0));
     if (s.system === 'fixed') {
       const cap = (await getCaptains()).find(c => c.id === s.captainId), tiers = cap?.tiers || { t1:0, t2:0, t3:0 };
-      const trips = [s.travel, s.privateTrips, s.schoolTrips, s.employeeTrips].map(v => Number(v) || 0);
-      const savedExpense = s.extraExpenseTotal != null && Number.isFinite(Number(s.extraExpenseTotal)) ? Number(s.extraExpenseTotal) : (Number(s.expense) || 0);
-      const totals = fixedShiftTotals(fixedKmUsed, tiers, trips, savedExpense, newTrans);
-      if (!['الأولى','الثانية','الثالثة'].includes(totals.tier.label)) { toast('المسافة خارج شرائح النظام الثابت (1 إلى 600 كم)', 'error'); return; }
-      if (totals.net < 0) { toast('المصروفات أكبر من الإيراد؛ راجع بيانات الشيفت', 'error'); return; }
-      if (newTrans > totals.net) { toast(`المحول ${newTrans} ج أكبر من الصافي المتاح ${totals.net} ج`, 'error'); return; }
+      const trips = [adminEditNum('editTravel'), adminEditNum('editPrivate'), adminEditNum('editSchools'), adminEditNum('editEmployees')].map(v => Math.max(0, v));
+      const totals = fixedShiftTotals(fixedKmUsed, tiers, trips, newExtraExpenseTotal, newTrans);
+      if (!['الأولى','الثانية','الثالثة'].includes(totals.tier.label)) { toast('المسافة خارج شرائح النظام الثابت (1 إلى 600 كم)', 'error'); return false; }
+      if (totals.net < 0) { toast('المصروفات أكبر من الإيراد؛ راجع بيانات الشيفت', 'error'); return false; }
+      if (newTrans > totals.net) { toast(`المحول ${newTrans} ج أكبر من الصافي المتاح ${totals.net} ج`, 'error'); return false; }
       updateData.tierValue = totals.tier.value; updateData.tier = totals.tier.label; updateData.revenue = totals.revenue; updateData.expense = totals.expense; updateData.extraExpenseTotal = totals.expense;
       updateData.travel = trips[0]; updateData.privateTrips = trips[1]; updateData.schoolTrips = trips[2]; updateData.employeeTrips = trips[3]; updateData.remaining = totals.remaining;
     } else {
-      const revenues = [s.uber, s.didi, s.indriver, s.external, s.travel, s.privateTrips, s.schoolTrips, s.employeeTrips].map(v => Number(v) || 0);
-      const savedExpense = s.expense != null && Number.isFinite(Number(s.expense)) ? Number(s.expense) : (Number(s.gas || 0) + Number(s.fuel || 0) + Number(s.extraExpenseTotal || 0));
-      const totals = thirdShiftTotals(revenues, savedExpense, newTrans);
-      const minimumNet = Math.max(0, Number(s.minimumNet) || 0);
-      if (totals.net < 0) { toast('المصروفات أكبر من الإيراد؛ راجع بيانات الشيفت', 'error'); return; }
-      if (minimumNet > 0 && totals.net < minimumNet) { toast(`الصافي ${totals.net} ج أقل من الحد الأدنى ${minimumNet} ج`, 'error'); return; }
-      if (newTrans > totals.carShare) { toast(`المحول ${newTrans} ج أكبر من نصيب السيارة ${totals.carShare} ج`, 'error'); return; }
+      const revenues = [adminEditNum('editUber'), adminEditNum('editDidi'), adminEditNum('editIndriver'), adminEditNum('editExternal'), adminEditNum('editTravelT'), adminEditNum('editPrivateT'), adminEditNum('editSchoolsT'), adminEditNum('editEmployeesT')].map(v => Math.max(0, v));
+      const newGas = roundMoney(Math.max(0, adminEditNum('editGas'))), newFuel = roundMoney(Math.max(0, adminEditNum('editFuel')));
+      const expenseTotal = roundMoney(newGas + newFuel + newExtraExpenseTotal);
+      const totals = thirdShiftTotals(revenues, expenseTotal, newTrans);
+      const minimumNet = Math.max(0, adminEditNum('editMinimumNet'));
+      if (totals.net < 0) { toast('المصروفات أكبر من الإيراد؛ راجع بيانات الشيفت', 'error'); return false; }
+      if (minimumNet > 0 && totals.net < minimumNet) { toast(`الصافي ${totals.net} ج أقل من الحد الأدنى ${minimumNet} ج`, 'error'); return false; }
+      if (newTrans > totals.carShare) { toast(`المحول ${newTrans} ج أكبر من نصيب السيارة ${totals.carShare} ج`, 'error'); return false; }
+      updateData.uber = revenues[0]; updateData.didi = revenues[1]; updateData.indriver = revenues[2]; updateData.external = revenues[3];
+      updateData.travel = revenues[4]; updateData.privateTrips = revenues[5]; updateData.schoolTrips = revenues[6]; updateData.employeeTrips = revenues[7];
+      updateData.gas = newGas; updateData.fuel = newFuel; updateData.extraExpenseTotal = totals.expense; updateData.extraGas = newGas; updateData.extraFuel = newFuel; updateData.minimumNet = minimumNet;
       updateData.revenue = totals.revenue; updateData.expense = totals.expense; updateData.captainShare = totals.captainShare; updateData.carShare = totals.carShare; updateData.remaining = totals.remaining;
     }
     await updatePendingShiftDB(s.id, updateData);
     document.getElementById('editRemaining').value = updateData.remaining;
-    toast('✏️ تم التعديل'); await showDetails(s.id);
-  } catch (e) { console.error(e); toast('خطأ: ' + e.message, 'error'); }
-  finally { hideLoading(); }
+    if (!silent) { toast('✏️ تم حفظ التعديلات'); await showDetails(s.id); }
+    return true;
+  } catch (e) { console.error(e); toast('خطأ: ' + e.message, 'error'); return false; }
+  finally { if (!silent) hideLoading(); }
 }
 
 /* ============================================================
