@@ -38,6 +38,9 @@ const db = firebase.firestore();
 // جلسة منفصلة لإنشاء حسابات الكباتن بدون تسجيل خروج الأدمن من النظام.
 const captainApp = firebase.initializeApp(firebaseConfig, 'captainAccountCreator');
 const captainAuth = captainApp.auth();
+// جلسة منفصلة لإنشاء وتعديل وحذف حسابات الأدمنز بدون تسجيل خروج الأدمن الحالي.
+const adminApp = firebase.initializeApp(firebaseConfig, 'adminAccountCreator');
+const adminAuth = adminApp.auth();
 
 const CLOUDINARY_CLOUD_NAME = 'majzvjb2';
 const CLOUDINARY_UPLOAD_PRESET = 'mashwarak_preset';
@@ -183,11 +186,12 @@ body{font-size:16px;line-height:1.55}
     <button class="tab-btn" data-notification-tab="tab-leaves" onclick="switchTab('tab-leaves', this)">🏖️ الإجازات</button>
     <button class="tab-btn" onclick="switchTab('tab-debts-admin', this)">💰 المديونيات</button>
     <button class="tab-btn" onclick="switchTab('tab-reports', this)">📈 التقارير</button>
+    <button class="tab-btn" onclick="switchTab('tab-admins', this)">👑 الأدمنز</button>
     <div class="sidebar-settings">
       <div class="sidebar-settings-title">⚙️ إعدادات الأدمن</div>
       <button class="sidebar-action" onclick="exportExcel()">📊 تصدير البيانات إلى Excel</button>
       <button class="sidebar-action" onclick="changeAdminPassword()">🔐 تغيير كلمة مرور الأدمن</button>
-      <button class="sidebar-action" onclick="addNewAdmin()">👑 إضافة أدمن جديد</button>
+      <button class="sidebar-action" onclick="openAdminsTab()">👑 إدارة الأدمنز (إضافة / تعديل / حذف)</button>
     </div>
   </div>
 
@@ -287,6 +291,23 @@ body{font-size:16px;line-height:1.55}
     </div>
     <div class="section-title">قائمة الكباتن</div>
     <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>اليوزر</th><th>النظام</th><th>محل الإقامة</th><th>الوردية</th><th>السيارة</th><th>إيرادات</th><th>مصروفات</th><th>الصافي</th><th>مديونية</th><th>رصيد الإجازات</th><th>إجراءات</th></tr></thead><tbody id="captainsTable"></tbody></table></div>
+  </div>
+
+  <div id="tab-admins" class="tab-content">
+    <div class="section-title" id="admFormTitle">➕ إضافة أدمن جديد</div>
+    <input type="hidden" id="admEditId" value="">
+    <div class="form-row">
+      <div class="form-group"><label>اسم الأدمن</label><input type="text" id="admName" placeholder="مثال: محمد أحمد"></div>
+      <div class="form-group"><label>اسم المستخدم (إنجليزي)</label><input type="text" id="admUser" placeholder="ahmed_admin" autocomplete="off"></div>
+    </div>
+    <div class="form-group"><label>كلمة المرور</label><input type="password" id="admPass" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="new-password"></div>
+    <div class="status-bar">عند التعديل اترك كلمة المرور فارغة للإبقاء على الحالية. وتغيير اسم المستخدم هينشئ حساب دخول جديد باليوزر الجديد ويحذف حساب الدخول القديم تلقائيًا.</div>
+    <div class="form-row" style="margin-top:8px;">
+      <button class="btn btn-gold" id="admSubmitBtn" onclick="submitAdminForm()">➕ إضافة الأدمن</button>
+      <button class="btn btn-outline" type="button" id="admCancelBtn" style="display:none;" onclick="cancelEditAdmin()">إلغاء التعديل</button>
+    </div>
+    <div class="section-title">قائمة الأدمنز</div>
+    <div class="table-wrap"><table><thead><tr><th>الاسم</th><th>اليوزر</th><th>النوع</th><th>تاريخ الإنشاء</th><th>إجراءات</th></tr></thead><tbody id="adminsTable"></tbody></table></div>
   </div>
 
   <div id="tab-cars" class="tab-content">
@@ -462,7 +483,7 @@ body{font-size:16px;line-height:1.55}
         <div style="color:#344054;font-weight:700;">⏱️ مدة الشيفت: <strong id="shiftDurationDisplay">-</strong></div>
         <div style="color:#344054;font-weight:700;">ساعات التأخير بعد 13 ساعة: <strong id="shiftLateHoursDisplay">0</strong></div>
         <div style="color:#344054;font-weight:700;">غرامة التأخير: <strong id="shiftLateFeeDisplay" style="color:#c62828;">0 جنيه</strong></div>
-        <div style="width:100%;font-size:12px;color:#667085;">مدة الشيفت الأساسية 12 ساعة + ساعة سماح (الإجمالي 13 ساعة). بعدها 200 جنيه عن كل ساعة إضافية أو جزء منها، وتُسجل الغرامة كمديونية مستقلة عند اعتماد الشيفت.</div>
+        <div style="width:100%;font-size:12px;color:#667085;">الشيفت العادي (ثابت / تلت): 12 ساعة + ساعة سماح (الإجمالي 13 ساعة)، وبعدها 200 جنيه عن كل ساعة إضافية أو جزء منها. الشفت الكامل: مدته 24 ساعة، وبعد 24 ساعة ودقيقة تُفرض مديونية ثابتة 400 جنيه مرة واحدة. تُسجل الغرامة كمديونية مستقلة عند اعتماد الشيفت.</div>
       </div>
       <div id="changeSystemBox" style="background:rgba(33,150,243,0.08);border:1px solid rgba(33,150,243,0.3);border-radius:12px;padding:12px;margin-bottom:12px;">
         <div style="color:#2196F3;font-weight:bold;font-size:13px;margin-bottom:8px;">🔄 هل ترغب في تغيير نظام الشيفت؟</div>
@@ -545,13 +566,15 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>مدارس</label><input type="number" id="tsSchools" value="0" oninput="calcThird()"></div>
         </div>
         <div class="form-group"><label>موظفيين</label><input type="number" id="tsEmployees" value="0" oninput="calcThird()"></div>
-        <div class="section-title">⛽ إيصالات الغاز والبنزين</div>
-        <div style="color:#667085;font-size:13px;margin-bottom:10px;">سجّل مبلغ الغاز والبنزين من قائمة المصروفات أدناه، وارفع صور الإيصالات هنا.</div>
-        <input type="number" id="tsGas" value="0" hidden>
-        <input type="number" id="tsFuel" value="0" hidden>
+        <div class="section-title">⛽ الغاز والبنزين</div>
+        <div style="color:#667085;font-size:13px;margin-bottom:10px;">اكتب إجمالي مبلغ الغاز والبنزين لليوم كله، وارفع صور كل الإيصالات (تقدر ترفع أكتر من صورة لأنك ممكن تموّل أكتر من مرة على مدار اليوم). لو كتبت مبلغ لازم ترفق صورة واحدة على الأقل.</div>
         <div class="form-row">
-          <div class="form-group"><label>صور الغاز (متعدد)</label><input type="file" id="tsGasImgs" accept="image/*" multiple onchange="previewMulti('tsGasImgs','tsGasPreview')"><div id="tsGasPreview" class="img-preview"></div></div>
-          <div class="form-group"><label>صور البنزين (متعدد)</label><input type="file" id="tsFuelImgs" accept="image/*" multiple onchange="previewMulti('tsFuelImgs','tsFuelPreview')"><div id="tsFuelPreview" class="img-preview"></div></div>
+          <div class="form-group"><label>إجمالي الغاز (جنيه)</label><input type="number" id="tsGas" value="0" min="0" step="0.01" oninput="calcThird()"></div>
+          <div class="form-group"><label>إجمالي البنزين (جنيه)</label><input type="number" id="tsFuel" value="0" min="0" step="0.01" oninput="calcThird()"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>صور إيصالات الغاز (متعدد)</label><input type="file" id="tsGasImgs" accept="image/*" multiple onchange="previewMulti('tsGasImgs','tsGasPreview')"><div id="tsGasPreview" class="img-preview"></div></div>
+          <div class="form-group"><label>صور إيصالات البنزين (متعدد)</label><input type="file" id="tsFuelImgs" accept="image/*" multiple onchange="previewMulti('tsFuelImgs','tsFuelPreview')"><div id="tsFuelPreview" class="img-preview"></div></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label>نصيب الكابتن (⅓)</label><input type="number" id="tsCaptainShare" readonly style="background:rgba(255,193,7,0.1);"></div>
@@ -629,8 +652,8 @@ body{font-size:16px;line-height:1.55}
     <div id="adminReviewControls" style="display:none;margin-top:20px;padding-top:20px;border-top:2px dashed rgba(255,193,7,0.3);">
       <div style="color:#FFC107;font-weight:bold;margin-bottom:12px;font-size:16px;">⚖️ إجراءات المراجعة:</div>
       <div style="background:rgba(255,255,255,0.05);padding:12px;border-radius:12px;margin-bottom:15px;">
-        <div class="form-group"><label style="color:#FFC107;">كيلوهات البداية (ثابتة) / تعديل النهاية</label>
-          <div class="form-row"><input type="number" id="editKmStart" placeholder="بداية" readonly><input type="number" id="editKmEnd" placeholder="نهاية"></div>
+        <div class="form-group"><label style="color:#FFC107;">كيلوهات البداية والنهاية (قابلة للتعديل)</label>
+          <div class="form-row"><input type="number" id="editKmStart" placeholder="بداية"><input type="number" id="editKmEnd" placeholder="نهاية"></div>
         </div>
         <div class="form-group"><label style="color:#FFC107;">تعديل المبلغ المحول</label><input type="number" id="editTransferred" placeholder="المبلغ"></div>
         <div class="form-group"><label style="color:#FFC107;">المتبقي بعد التعديل</label><input type="number" id="editRemaining" readonly style="background:rgba(0,0,0,0.5);"></div>
@@ -661,23 +684,66 @@ function parseFullDateTime(value) {
   const date = new Date(match[1] + 'T' + match[2]);
   return Number.isNaN(date.getTime()) ? null : date;
 }
-function getShiftDurationInfo(startTime, endTime = new Date()) {
+// قواعد مدة الشيفت والغرامة:
+// - الشفت الكامل (full): مدته 24 ساعة. بعد 24 ساعة ودقيقة من البداية تتفرض مديونية ثابتة 400 جنيه مرة واحدة.
+// - باقي الشيفتات (صباحي/مسائي - ثابت وتلت): 12 ساعة + ساعة سماح = 13 ساعة، وبعدها 200 جنيه عن كل ساعة إضافية أو جزء منها.
+const FULL_SHIFT_LIMIT_MS = (24 * 60 + 1) * 60 * 1000; // 24 ساعة ودقيقة
+const FULL_SHIFT_LATE_FEE = 400;
+// إجازة بدون رصيد: اليوم الواحد اللي فوق رصيد الإجازات = مديونية 600 جنيه،
+// وتتفرض فقط عند موافقة الأدمن على الطلب (الرفض لا يفرض أي مبلغ).
+const EXCESS_LEAVE_DAY_FEE = 600;
+function getShiftDurationInfo(startTime, endTime = new Date(), shiftType = '') {
   const start = parseFullDateTime(startTime), end = parseFullDateTime(endTime);
-  if (!start || !end) return { valid: false, durationMinutes: 0, lateMinutes: 0, lateHours: 0, lateFee: 0 };
+  if (!start || !end) return { valid: false, durationMinutes: 0, lateMinutes: 0, lateHours: 0, lateFee: 0, isFull: shiftType === 'full', limitHours: shiftType === 'full' ? 24 : 13 };
   const durationMs = Math.max(0, end.getTime() - start.getTime());
   const durationMinutes = Math.floor(durationMs / 60000);
+  const isFull = shiftType === 'full';
+  if (isFull) {
+    const exceeded = durationMs >= FULL_SHIFT_LIMIT_MS;
+    return { valid: true, durationMinutes, lateMinutes: exceeded ? Math.ceil((durationMs - FULL_SHIFT_LIMIT_MS) / 60000) : 0, lateHours: exceeded ? 1 : 0, lateFee: exceeded ? FULL_SHIFT_LATE_FEE : 0, isFull: true, limitHours: 24 };
+  }
   const lateMs = Math.max(0, durationMs - 13 * 60 * 60 * 1000);
   const lateMinutes = lateMs > 0 ? Math.ceil(lateMs / 60000) : 0;
   const lateHours = lateMs > 0 ? Math.ceil(lateMs / 3600000) : 0;
-  return { valid: true, durationMinutes, lateMinutes, lateHours, lateFee: lateHours * 200 };
+  return { valid: true, durationMinutes, lateMinutes, lateHours, lateFee: lateHours * 200, isFull: false, limitHours: 13 };
+}
+// فرض تلقائي للشفت الكامل: لو الشيفت الكامل لسه مفتوح وعدّى 24 ساعة ودقيقة،
+// بتتفرض مديونية 400 جنيه ثابتة مرة واحدة على الكابتن فورًا (بدون انتظار قفل الشيفت)،
+// وdoc id ثابت لكل شيفت فمفيش تكرار مهما اتكرر الفحص.
+let fullShiftAutoFeeRunning = false;
+async function enforceFullShiftAutoFee() {
+  if (fullShiftAutoFeeRunning || !currentUser) return;
+  fullShiftAutoFeeRunning = true;
+  try {
+    const openShifts = (await getTransactions()).filter(s => s.shift === 'full' && s.status === 'open');
+    if (!openShifts.length) return;
+    const existingDebts = await getDebts();
+    for (const s of openShifts) {
+      const info = getShiftDurationInfo(s.startTime, new Date(), s.shift);
+      if (!info.valid || !info.lateFee) continue;
+      if (existingDebts.some(d => d.shiftId === s.id && d.type === 'late_fee')) continue;
+      const balance = (await captainDebtBalance(s.captainId)).balance;
+      await addShiftDebtOnce(s.id, 'late_fee', { captainId: s.captainId, shiftId: s.id, date: s.date || todayStr(), system: s.system, amount: FULL_SHIFT_LATE_FEE, balanceAfter: balance + FULL_SHIFT_LATE_FEE, type: 'late_fee', reason: 'غرامة تأخير الشفت الكامل بعد 24 ساعة ودقيقة (400 جنيه) — فرض تلقائي' });
+      console.log('تم فرض غرامة الشفت الكامل التلقائية على الشيفت:', s.id);
+    }
+  } catch (e) { console.error('خطأ في فحص غرامة الشفت الكامل التلقائية:', e); }
+  finally { fullShiftAutoFeeRunning = false; }
+}
+let fullShiftAutoFeeTimer = null;
+function startFullShiftAutoFeeWatch() {
+  if (fullShiftAutoFeeTimer) return;
+  enforceFullShiftAutoFee();
+  fullShiftAutoFeeTimer = setInterval(enforceFullShiftAutoFee, 60000);
 }
 function formatShiftDuration(minutes) { const hours = Math.floor(minutes / 60), mins = minutes % 60; return hours ? (mins ? `${hours} ساعة و${mins} دقيقة` : `${hours} ساعة`) : `${mins} دقيقة`; }
 function updateShiftDurationDisplay(shift) {
-  const info = getShiftDurationInfo(shift && shift.startTime);
+  const info = getShiftDurationInfo(shift && shift.startTime, new Date(), shift && shift.shift);
   const durationEl = document.getElementById('shiftDurationDisplay'), lateHoursEl = document.getElementById('shiftLateHoursDisplay'), feeEl = document.getElementById('shiftLateFeeDisplay'), card = document.getElementById('shiftDurationCard');
   if (!durationEl || !lateHoursEl || !feeEl || !card) return;
   durationEl.textContent = info.valid ? formatShiftDuration(info.durationMinutes) : 'غير متاح';
-  lateHoursEl.textContent = info.valid ? (info.lateHours ? `${info.lateHours} ساعة محسوبة` : 'لا يوجد') : '-';
+  const limitLabelEl = lateHoursEl.closest('div');
+  if (limitLabelEl) limitLabelEl.childNodes[0].textContent = info.isFull ? 'غرامة الشفت الكامل (بعد 24 ساعة ودقيقة): ' : 'ساعات التأخير بعد 13 ساعة: ';
+  lateHoursEl.textContent = info.valid ? (info.isFull ? (info.lateFee ? 'تم تجاوز الحد — 400 جنيه ثابتة' : 'لا يوجد') : (info.lateHours ? `${info.lateHours} ساعة محسوبة` : 'لا يوجد')) : '-';
   feeEl.textContent = info.valid ? `${info.lateFee} جنيه` : '-';
   card.style.background = info.lateFee ? '#fff1f0' : '#fffaf0';
   card.style.borderColor = info.lateFee ? '#f3b4b0' : '#f0d58c';
@@ -741,6 +807,7 @@ async function deleteTransactionDB(id) { await db.collection(COL_TRANS).doc(id).
 async function getAdmins() { const snap = await db.collection(COL_ADMINS).get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); }
 async function addAdminDB(data) { const ref = await db.collection(COL_ADMINS).add(data); return ref.id; }
 async function updateAdminDB(id, data) { await db.collection(COL_ADMINS).doc(id).update(data); }
+async function deleteAdminDB(id) { await db.collection(COL_ADMINS).doc(id).delete(); }
 async function getDebts() { const snap = await db.collection(COL_DEBTS).orderBy('createdAt', 'desc').get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); }
 async function addDebtDB(data) { const ref = await db.collection(COL_DEBTS).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
 async function addShiftDebtOnce(shiftId, debtType, data) {
@@ -774,7 +841,7 @@ async function approveShiftAtomically(shift) {
     }
     if (lateFee > 0 && !lateSnap.exists) {
       balanceAfter += lateFee;
-      transaction.set(lateRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: lateFee, balanceAfter, type: 'late_fee', reason: 'غرامة تأخير بعد 13 ساعة', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      transaction.set(lateRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: lateFee, balanceAfter, type: 'late_fee', reason: (latest.shift === 'full' || shift.shift === 'full') ? 'غرامة تأخير الشفت الكامل بعد 24 ساعة ودقيقة (400 جنيه)' : 'غرامة تأخير بعد 13 ساعة', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
     }
     transaction.update(shiftRef, { status: 'closed', approvedAt: firebase.firestore.FieldValue.serverTimestamp(), approvedBy: currentUser?.name || 'الأدمن' });
     return { alreadyClosed: false };
@@ -844,8 +911,15 @@ async function decideLeaveRequestDB(id, decision, rejectReason = '') {
       }
       if (!request.leaveCycleStart || request.leaveCycleStart !== state.cycleStart) return { staleCycle: true };
       const days = Math.floor(Number(request.days) || 0);
-      if (days < 1 || state.balance < days) throw new Error(`الرصيد المتاح ${state.balance} يوم، ولا يكفي لطلب ${days} يوم`);
-      transaction.update(captainRef, { leaveBalance: state.balance - days, leaveCycleStart: state.cycleStart, leaveCycleDays: 30, leaveAllowance: 4 });
+      if (days < 1) throw new Error('عدد أيام الإجازة غير صحيح في الطلب');
+      const fromBalance = Math.min(state.balance, days);
+      const excessDays = days - fromBalance;
+      transaction.update(captainRef, { leaveBalance: state.balance - fromBalance, leaveCycleStart: state.cycleStart, leaveCycleDays: 30, leaveAllowance: 4 });
+      if (excessDays > 0) {
+        // الأيام فوق الرصيد: مديونية 600 جنيه عن كل يوم، تُفرض هنا فقط عند موافقة الأدمن.
+        const excessDebtRef = db.collection(COL_DEBTS).doc(`leave_excess_${requestRef.id}`);
+        transaction.set(excessDebtRef, { captainId: request.captainId, leaveRequestId: requestRef.id, date: request.startDate || todayStr(), system: captain.system || '', amount: excessDays * EXCESS_LEAVE_DAY_FEE, balanceAfter: null, type: 'leave_excess', excessDays, daysFromBalance: fromBalance, reason: `إجازة بدون رصيد: ${excessDays} يوم × ${EXCESS_LEAVE_DAY_FEE} جنيه`, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      }
     }
     transaction.update(requestRef, { status: decision, rejectReason: decision === 'rejected' ? rejectReason.trim() : '', decisionBy: currentUser?.name || 'الأدمن', decisionAt: firebase.firestore.FieldValue.serverTimestamp() });
     return { staleCycle: false };
@@ -1063,7 +1137,7 @@ async function handleLogin() {
 }
 async function logout() { document.getElementById('dashboard').style.display = 'none'; document.getElementById('loginScreen').style.display = 'block'; stopRealtimeListeners(); try { await auth.signOut(); } catch(e) {} localStorage.removeItem('mashwarak_session'); currentUser = null; document.getElementById('dashboard').style.display = 'none'; document.getElementById('loginScreen').style.display = 'block'; document.getElementById('loginUser').value = ''; document.getElementById('loginPass').value = ''; }
 function enterDashboard() {
-  document.getElementById('loginScreen').style.display = 'none'; document.getElementById('dashboard').style.display = 'block'; document.getElementById('currentUserName').textContent = currentUser.name; startRealtimeListeners(); refreshNotificationBell();
+  document.getElementById('loginScreen').style.display = 'none'; document.getElementById('dashboard').style.display = 'block'; document.getElementById('currentUserName').textContent = currentUser.name; startRealtimeListeners(); refreshNotificationBell(); startFullShiftAutoFeeWatch();
   if (currentUser.role === 'admin') { document.getElementById('dashTitle').textContent = 'لوحة تحكم الأدمن'; document.getElementById('adminTabs').style.display = 'flex'; document.getElementById('captainTabs').style.display = 'none'; switchTab('tab-overview', document.querySelector('#adminTabs .tab-btn')); }
   else { document.getElementById('dashTitle').textContent = 'لوحة الكابتن'; document.getElementById('adminTabs').style.display = 'none'; document.getElementById('captainTabs').style.display = 'flex'; switchTab('tab-myhome', document.querySelector('#captainTabs .tab-btn')); }
 }
@@ -1077,7 +1151,7 @@ async function switchTab(tabId, btn) {
    7. وظائف الأدمن
    ============================================================ */
 async function renderAdmin() {
-  const tasks = [renderOverview, renderCaptainsTable, renderCarsTable, renderVehicleMaintenanceTable, renderAllTransactions, renderReports, renderDebtsAdmin, renderLeavePage, fillCaptainFilter, fillCarDropdowns];
+  const tasks = [renderOverview, renderCaptainsTable, renderAdminsTable, renderCarsTable, renderVehicleMaintenanceTable, renderAllTransactions, renderReports, renderDebtsAdmin, renderLeavePage, fillCaptainFilter, fillCarDropdowns];
   for (const task of tasks) { try { await task(); } catch (e) { console.error('خطأ في تحديث قسم الإدارة:', task.name, e); } }
 }
 
@@ -1789,10 +1863,12 @@ function fixedShiftTotals(kmUsed, tiers, tripAmounts, expenseTotal, transferred)
   const net = roundMoney(revenue - expense);
   return { tier, revenue, expense, net, transferred: roundMoney(transferred), remaining: roundMoney(net - transferred) };
 }
+// قاعدة التلت والتلتين: إجمالي المصروفات (ومنها الغاز والبنزين) بيتخصم من الإيراد الأول،
+// وبعدين الصافي الناتج هو اللي بيتقسم: تلت للكابتن وتلتين للسيارة.
 function thirdShiftTotals(revenueAmounts, expenseTotal, transferred) {
   const revenue = roundMoney(revenueAmounts.reduce((sum, value) => sum + (Number(value) || 0), 0));
   const expense = roundMoney(expenseTotal);
-  const net = roundMoney(revenue - expense);
+  const net = roundMoney(revenue - expense); // الصافي بعد خصم كل المصروفات (غاز + بنزين + باقي المصروفات) قبل القسمة
   const captainShare = roundMoney(net / 3);
   const carShare = roundMoney(net - captainShare); // conserve every piastre while preserving the 1/3–2/3 split
   return { revenue, expense, net, captainShare, carShare, transferred: roundMoney(transferred), remaining: roundMoney(carShare - transferred) };
@@ -1825,9 +1901,10 @@ function calcThird() {
   const kmUsed = kmEnd > kmStart ? kmEnd - kmStart : 0;
   document.getElementById('tsKmUsed').value = kmUsed;
   const extra = getExtraExpensesTotal('ts');
-  const totals = thirdShiftTotals(revenues, extra.total, trans);
-  document.getElementById('tsGas').value = extra.gas;
-  document.getElementById('tsFuel').value = extra.fuel;
+  const gasField = Math.max(0, parseFloat(document.getElementById('tsGas').value) || 0);
+  const fuelField = Math.max(0, parseFloat(document.getElementById('tsFuel').value) || 0);
+  const combined = { ...extra, gas: extra.gas + gasField, fuel: extra.fuel + fuelField, total: extra.total + gasField + fuelField };
+  const totals = thirdShiftTotals(revenues, combined.total, trans);
   document.getElementById('tsTotalExtraExpense').value = totals.expense;
   document.getElementById('tsNet').value = totals.net.toFixed(2);
   document.getElementById('tsTotalRevenue').value = totals.revenue;
@@ -1884,14 +1961,32 @@ async function renderCloseShift() {
 /* ============================================================
    15. المصروفات الإضافية
    ============================================================ */
-function addExtraExpense(prefix) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; list.push({ name: '', amount: 0 }); renderExtraExpenses(prefix); if (prefix === 'fs') calcFixed(); else calcThird(); }
+function addExtraExpense(prefix) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; list.push({ name: '', amount: 0, imgFile: null, imgName: '' }); renderExtraExpenses(prefix); if (prefix === 'fs') calcFixed(); else calcThird(); }
 function removeExtraExpense(prefix, index) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; list.splice(index, 1); renderExtraExpenses(prefix); if (prefix === 'fs') calcFixed(); else calcThird(); }
-function updateExtraExpense(prefix, index, field, value) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; if (field === 'amount') list[index].amount = Math.max(0, parseFloat(value) || 0); else list[index].name = value; if (prefix === 'fs') calcFixed(); else calcThird(); }
+function updateExtraExpense(prefix, index, field, value) { const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses; if (field === 'amount') list[index].amount = Math.max(0, parseFloat(value) || 0); else list[index].name = value; if (field === 'name') renderExtraExpenses(prefix); if (prefix === 'fs') calcFixed(); else calcThird(); }
+function updateExtraExpenseImg(prefix, index, input) {
+  const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses;
+  const file = input.files && input.files[0];
+  if (!file) return;
+  list[index].imgFile = file; list[index].imgName = file.name;
+  const box = document.getElementById(prefix + 'ExpImgPreview' + index);
+  if (box) box.textContent = '✅ تم اختيار صورة: ' + file.name;
+}
+function validateTireExpensePhotos(prefix) {
+  const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses;
+  const tireBad = list.filter(e => e.name === 'كاوتش' && Number(e.amount) > 0 && !e.imgFile && !e.img);
+  if (tireBad.length) { toast('صورة إثبات الكاوتش (المسمار) مطلوبة لكل مصروف كاوتش قبل إرسال الإغلاق', 'error'); return false; }
+  return true;
+}
 function renderExtraExpenses(prefix) {
   const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses, container = document.getElementById(prefix + 'ExtraExpensesList'); if (!container) return;
   if (list.length === 0) { container.innerHTML = '<div style="color:#9E9E9E;font-size:12px;text-align:center;">لا توجد مصروفات إضافية</div>'; return; }
-  const expenseTypes = prefix === 'fs' ? ['غسيل', 'كوتش'] : ['غسيل', 'كوتش', 'غاز', 'بنزين'];
-  container.innerHTML = list.map((item, i) => `<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;"><select class="extra-expense-input" onchange="updateExtraExpense('${prefix}', ${i}, 'name', this.value)" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><option value="">اختر نوع المصروف</option>${expenseTypes.map(type => `<option value="${type}" ${item.name === type ? 'selected' : ''}>${type}</option>`).join('')}</select><input class="extra-expense-input" type="number" min="0" step="0.01" value="${item.amount || ''}" placeholder="المبلغ" oninput="updateExtraExpense('${prefix}', ${i}, 'amount', this.value)" style="width:110px;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><button type="button" onclick="removeExtraExpense('${prefix}', ${i})" aria-label="حذف المصروف" style="background:#EF5350;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;">🗑️</button></div>`).join('');
+  const expenseTypes = prefix === 'fs' ? ['غسيل', 'كوتش', 'كاوتش'] : ['غسيل', 'كوتش', 'كاوتش', 'غاز', 'بنزين'];
+  container.innerHTML = list.map((item, i) => {
+    const needsPhoto = item.name === 'كاوتش';
+    const photoHtml = needsPhoto ? `<div style="margin:4px 0 10px;background:#fff8e1;border:1px dashed #eda400;border-radius:10px;padding:8px;"><label style="display:block;font-size:12px;font-weight:bold;color:#8a6d00;margin-bottom:6px;">📸 صورة إثبات الكاوتش (المسمار قبل ما يتعمل) *</label><input type="file" accept="image/*" onchange="updateExtraExpenseImg('${prefix}', ${i}, this)" style="width:100%;font-size:12px;"><div id="${prefix}ExpImgPreview${i}" style="font-size:12px;color:#667085;margin-top:4px;">${item.imgFile ? '✅ تم اختيار صورة: ' + reportEscape(item.imgName || 'صورة الكاوتش') : (item.img ? '✅ توجد صورة محفوظة لهذا المصروف' : 'لم يتم اختيار صورة بعد — الصورة مطلوبة لمصروف الكاوتش')}</div></div>` : '';
+    return `<div style="border:1px solid rgba(239,83,80,0.15);border-radius:10px;padding:6px;margin-bottom:8px;"><div style="display:flex;gap:6px;align-items:center;"><select class="extra-expense-input" onchange="updateExtraExpense('${prefix}', ${i}, 'name', this.value)" style="flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><option value="">اختر نوع المصروف</option>${expenseTypes.map(type => `<option value="${type}" ${item.name === type ? 'selected' : ''}>${type}</option>`).join('')}</select><input class="extra-expense-input" type="number" min="0" step="0.01" value="${item.amount || ''}" placeholder="المبلغ" oninput="updateExtraExpense('${prefix}', ${i}, 'amount', this.value)" style="width:110px;padding:8px;border-radius:8px;border:1px solid rgba(255,193,7,0.2);background:#fff;color:#000;font-size:12px;"><button type="button" onclick="removeExtraExpense('${prefix}', ${i})" aria-label="حذف المصروف" style="background:#EF5350;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer;">🗑️</button></div>${photoHtml}</div>`;
+  }).join('');
 }
 function getExtraExpensesTotal(prefix) {
   const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses;
@@ -1915,8 +2010,8 @@ async function closeShift() {
   disableBtn('closeShiftBtn', '⏳ جاري الحفظ ورفع الصور...');
   try {
     const closeMoment = new Date(), closedAtText = formatFullDateTime(closeMoment);
-    const durationInfo = getShiftDurationInfo(shift.startTime, closeMoment);
-    let updateData = { endLocation: selectedEndLocation, endTime: closedAtText, status: 'pending', closedAt: closedAtText, system: closingSystem, shiftDurationMinutes: durationInfo.durationMinutes, lateMinutes: durationInfo.lateMinutes, lateHours: durationInfo.lateHours, lateFee: durationInfo.lateFee };
+    const durationInfo = getShiftDurationInfo(shift.startTime, closeMoment, shift.shift);
+    let updateData = { endLocation: selectedEndLocation, endTime: closedAtText, status: 'pending', closedAt: closedAtText, system: closingSystem, shiftDurationMinutes: durationInfo.durationMinutes, lateMinutes: durationInfo.lateMinutes, lateHours: durationInfo.lateHours, lateFee: durationInfo.lateFee, lateFeeLimitHours: durationInfo.limitHours, lateFeeIsFullShift: !!durationInfo.isFull };
     const kmStart = Number(shift.startOdometer) || 0;
     if (closingSystem === 'fixed') {
       const kmEnd = parseFloat(document.getElementById('fsKmEnd').value) || 0;
@@ -1929,6 +2024,7 @@ async function closeShift() {
       if (trips.some(v => v < 0)) { toast('قيم المشاوير الإضافية لا يمكن أن تكون سالبة', 'error'); return; }
       if (!transMethod) { toast('اختر طريقة التحويل', 'error'); return; }
       if (transMethod !== 'كاش' && !transImg) { toast('صورة التحويل مطلوبة', 'error'); return; }
+      if (!validateTireExpensePhotos('fs')) return;
       const cap = (await getCaptains()).find(c => c.id === shift.captainId);
       const kmUsed = kmEnd - kmStart, extraExp = getExtraExpensesTotal('fs');
       const totals = fixedShiftTotals(kmUsed, cap?.tiers || { t1:0, t2:0, t3:0 }, trips, extraExp.total, transferred);
@@ -1940,7 +2036,9 @@ async function closeShift() {
       let endOdoImgUrl = null;
       if (window.capturedEndImage) { const blob = await (await fetch(window.capturedEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); }
       const transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null;
-      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed, tier: totals.tier.label, tierValue: totals.tier.value, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, travel: trips[0], privateTrips: trips[1], schoolTrips: trips[2], employeeTrips: trips[3], extraExpenses: extraExp.list.filter(e => e.name && Number(e.amount) > 0), extraExpenseTotal: totals.expense, extraFuel: 0, extraGas: 0 };
+      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed, tier: totals.tier.label, tierValue: totals.tier.value, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, travel: trips[0], privateTrips: trips[1], schoolTrips: trips[2], employeeTrips: trips[3], extraExpenses: [], extraExpenseTotal: totals.expense, extraFuel: 0, extraGas: 0 };
+      for (let i = 0; i < extraExp.list.length; i++) { const it = extraExp.list[i]; if (it.imgFile) { try { it.img = await uploadFile(it.imgFile, 'tires'); } catch (e) { it.img = ''; } } }
+      updateData.extraExpenses = extraExp.list.filter(e => e.name && Number(e.amount) > 0).map(e => ({ name: e.name, amount: e.amount, img: e.img || '' }));
       window.capturedEndImage = null;
     } else if (closingSystem === 'third') {
       const kmEnd = parseFloat(document.getElementById('tsKmEnd').value) || 0;
@@ -1953,8 +2051,14 @@ async function closeShift() {
       if (revenues.some(v => v < 0)) { toast('الإيرادات لا يمكن أن تكون سالبة', 'error'); return; }
       if (!transMethod) { toast('اختر طريقة التحويل', 'error'); return; }
       if (transMethod !== 'كاش' && !transImg) { toast('صورة التحويل مطلوبة', 'error'); return; }
+      if (!validateTireExpensePhotos('ts')) return;
+      const gasFieldAmt = Math.max(0, parseFloat(document.getElementById('tsGas').value) || 0);
+      const fuelFieldAmt = Math.max(0, parseFloat(document.getElementById('tsFuel').value) || 0);
+      if (gasFieldAmt > 0 && document.getElementById('tsGasImgs').files.length === 0) { toast('ارفع صورة واحدة على الأقل من إيصالات الغاز', 'error'); return; }
+      if (fuelFieldAmt > 0 && document.getElementById('tsFuelImgs').files.length === 0) { toast('ارفع صورة واحدة على الأقل من إيصالات البنزين', 'error'); return; }
       const cap = (await getCaptains()).find(c => c.id === shift.captainId);
-      const minimumNet = Math.max(0, Number(cap?.minimumNet) || 0), extraExp = getExtraExpensesTotal('ts');
+      const minimumNet = Math.max(0, Number(cap?.minimumNet) || 0), extraExpRaw = getExtraExpensesTotal('ts');
+      const extraExp = { ...extraExpRaw, gas: extraExpRaw.gas + gasFieldAmt, fuel: extraExpRaw.fuel + fuelFieldAmt, total: extraExpRaw.total + gasFieldAmt + fuelFieldAmt };
       const totals = thirdShiftTotals(revenues, extraExp.total, transferred);
       if (transInput === '' && totals.carShare > 0) { toast('اكتب مبلغ التحويل؛ اكتب 0 صراحةً لو لم يتم تحويل مبلغ', 'error'); return; }
       if (totals.net < 0) { toast('إجمالي المصروفات أكبر من الإيراد؛ لا يمكن إرسال الإغلاق', 'error'); return; }
@@ -1964,10 +2068,13 @@ async function closeShift() {
       showLoading('جاري رفع الصور...');
       const transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null;
       const gasUrls = await uploadFiles(document.getElementById('tsGasImgs').files, 'gas'), fuelUrls = await uploadFiles(document.getElementById('tsFuelImgs').files, 'fuel');
+      const tireUrlsByIndex = {};
+      for (let i = 0; i < tsExtraExpenses.length; i++) { const it = tsExtraExpenses[i]; if (it.imgFile) { try { tireUrlsByIndex[i] = await uploadFile(it.imgFile, 'tires'); } catch (e) { tireUrlsByIndex[i] = ''; } } }
+      const extraListWithImgs = extra.list.map((e, i) => ({ name: e.name, amount: e.amount, img: e.img || tireUrlsByIndex[i] || '' }));
       let endOdoImgUrl = null;
       if (window.capturedTsEndImage) { const blob = await (await fetch(window.capturedTsEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); }
       const extra = extraExp;
-      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed: kmEnd - kmStart, uber: revenues[0], didi: revenues[1], indriver: revenues[2], external: revenues[3], travel: revenues[4], privateTrips: revenues[5], schoolTrips: revenues[6], employeeTrips: revenues[7], gas: extra.gas, fuel: extra.fuel, captainShare: totals.captainShare, carShare: totals.carShare, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extra.list.filter(e => e.name && Number(e.amount) > 0), extraExpenseTotal: totals.expense, extraFuel: extra.fuel, extraGas: extra.gas };
+      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed: kmEnd - kmStart, uber: revenues[0], didi: revenues[1], indriver: revenues[2], external: revenues[3], travel: revenues[4], privateTrips: revenues[5], schoolTrips: revenues[6], employeeTrips: revenues[7], gas: extra.gas, fuel: extra.fuel, captainShare: totals.captainShare, carShare: totals.carShare, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraListWithImgs.filter(e => e.name && Number(e.amount) > 0), extraExpenseTotal: totals.expense, extraFuel: extra.fuel, extraGas: extra.gas };
       window.capturedTsEndImage = null;
     } else { toast('نظام الإغلاق غير معروف', 'error'); return; }
     await updateTransactionDB(shift.id, updateData);
@@ -2043,12 +2150,12 @@ async function submitLeaveRequest() {
   if (!reason) { toast('اكتب سبب طلب الإجازة', 'error'); return; }
   const cap = await getCaptainLeaveData(currentUser.id);
   const balance = Math.max(0, Math.min(4, Math.floor(Number(cap?.leaveBalance) || 0)));
-  if (balance < days) { toast(`رصيدك ${balance} يوم فقط، ولا يكفي لطلب ${days} يوم`, 'error'); return; }
+  const excessDays = Math.max(0, days - balance);
   const btn = document.getElementById('leaveRequestBtn'); if (btn) btn.disabled = true;
   try {
     await addLeaveRequestDB({ captainId: currentUser.id, captainName: currentUser.name, startDate, days, reason, leaveCycleStart: cap.leaveCycleStart, status: 'pending', createdDate: todayStr(), rejectReason: '' });
     document.getElementById('leaveReason').value = ''; document.getElementById('leaveStartDate').value = ''; document.getElementById('leaveDays').value = '1';
-    toast('📨 تم إرسال طلب الإجازة للأدمن للمراجعة');
+    toast(excessDays > 0 ? `📨 تم إرسال الطلب للأدمن. رصيدك ${balance} يوم، والـ${excessDays} يوم الزيادة = مديونية ${excessDays * EXCESS_LEAVE_DAY_FEE} جنيه عند موافقة الأدمن` : '📨 تم إرسال طلب الإجازة للأدمن للمراجعة');
     await renderLeavePage(); refreshNotificationBell();
   } catch (e) { console.error(e); toast('تعذر إرسال الطلب: ' + e.message, 'error'); }
   finally { if (btn) btn.disabled = false; }
@@ -2062,10 +2169,20 @@ async function decideLeaveRequest(id, decision) {
     if (rejectReason === null) return;
     rejectReason = rejectReason.trim();
     if (!rejectReason) { toast('سبب الرفض مطلوب', 'error'); return; }
-  } else if (!confirm('تأكيد الموافقة؟ سيتم خصم أيام الطلب من رصيد الإجازات مباشرة.')) return;
+  } else {
+    const req = (await getLeaveRequests()).find(r => r.id === id);
+    const capData = req ? await getCaptainLeaveData(req.captainId).catch(() => null) : null;
+    const balNow = Math.max(0, Math.min(4, Math.floor(Number(capData?.leaveBalance) || 0)));
+    const reqDays = Math.floor(Number(req?.days) || 0);
+    const excessNow = Math.max(0, reqDays - balNow);
+    const msg = excessNow > 0
+      ? `تأكيد الموافقة؟ رصيد الكابتن ${balNow} يوم فقط من طلب ${reqDays} يوم. هيتخصم ${Math.min(balNow, reqDays)} يوم من الرصيد، والـ${excessNow} يوم الزيادة هيتفرضوا مديونية ${excessNow * EXCESS_LEAVE_DAY_FEE} جنيه (${EXCESS_LEAVE_DAY_FEE} جنيه لليوم).`
+      : 'تأكيد الموافقة؟ سيتم خصم أيام الطلب من رصيد الإجازات مباشرة.';
+    if (!confirm(msg)) return;
+  }
   try {
     await decideLeaveRequestDB(id, decision, rejectReason);
-    toast(decision === 'approved' ? '✅ تمت الموافقة وخصم الأيام من الرصيد' : 'تم رفض الطلب وإرسال سبب الرفض للكابتن');
+    toast(decision === 'approved' ? '✅ تمت الموافقة وتحديث الرصيد والمديونية' : 'تم رفض الطلب وإرسال سبب الرفض للكابتن');
     await renderLeavePage(); refreshNotificationBell();
     const activeTab = document.querySelector('.tab-content.active')?.id;
     if (activeTab === 'tab-captains') await renderCaptainsTable();
@@ -2127,7 +2244,7 @@ async function renderMyDebts() {
   
   const debtTbody = document.getElementById('debtsTable'); debtTbody.innerHTML = '';
   (await getDebts()).filter(d => d.captainId === currentUser.id).forEach(d => {
-    const debtLabel = d.type === 'late_fee' ? '⏰ غرامة تأخير' : systemBadge(d.system);
+    const debtLabel = d.type === 'late_fee' ? '⏰ غرامة تأخير' : (d.type === 'leave_excess' ? '🏖️ إجازة بدون رصيد' : systemBadge(d.system));
     debtTbody.innerHTML += `<tr><td>${d.date || '-'}</td><td>${debtLabel}</td><td style="color:#EF5350;font-weight:bold;">+${d.amount}</td><td style="color:#FFC107;">${d.balanceAfter}</td></tr>`;
   });
   updatePayHint();
@@ -2160,7 +2277,7 @@ async function submitPayment() {
 async function showDetails(id) {
   const s = (await getTransactions()).find(t => t.id === id); if (!s) return; const cap = (await getCaptains()).find(c => c.id === s.captainId);
   
-  const savedDuration = getShiftDurationInfo(s.startTime, s.closedAt || s.endTime);
+  const savedDuration = getShiftDurationInfo(s.startTime, s.closedAt || s.endTime, s.shift);
   const durationMinutes = s.shiftDurationMinutes != null ? Number(s.shiftDurationMinutes) : savedDuration.durationMinutes;
   const lateHours = s.lateHours != null ? Number(s.lateHours) : savedDuration.lateHours;
   const lateFee = s.lateFee != null ? Number(s.lateFee) : savedDuration.lateFee;
@@ -2172,7 +2289,7 @@ async function showDetails(id) {
     <div><strong style="color:#FFC107;">الوردية:</strong> ${shiftName(s.shift)}</div>
     <div><strong style="color:#FFC107;">الحالة:</strong> ${statusBadge(s.status)}</div>
     <div><strong style="color:#FFC107;">مدة الشيفت:</strong> ${formatShiftDuration(durationMinutes)}</div>
-    <div><strong style="color:#FFC107;">ساعات التأخير المحتسبة:</strong> ${lateHours}</div>
+    <div><strong style="color:#FFC107;">${s.shift === 'full' ? 'غرامة الشفت الكامل (بعد 24 ساعة ودقيقة):' : 'ساعات التأخير المحتسبة:'}</strong> ${s.shift === 'full' ? (lateFee > 0 ? 'تم تجاوز الحد — 400 جنيه ثابتة' : 'لا يوجد') : lateHours}</div>
     <div><strong style="color:#EF5350;">غرامة التأخير:</strong> ${lateFee} ج (مديونية مستقلة عند الاعتماد)</div>
     <hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;">
     <div><strong style="color:#FFC107;">الإيراد:</strong> ${s.revenue || 0} ج</div>
@@ -2192,8 +2309,22 @@ async function showDetails(id) {
     html += `<hr style="border-color:rgba(239,83,80,0.2);margin:10px 0;"><div style="color:#EF5350;font-size:13px;margin-top:8px;"><div style="color:#EF5350;font-weight:bold;margin-bottom:4px;">💸 المصروفات:</div><div>تم خصم المصروفات المسجلة من الإيراد</div></div>`;
     if (visibleExtraExpenses.length > 0) {
       html += `<div style="color:#EF5350;font-size:13px;margin-top:4px;"><strong>تفاصيل المصروفات:</strong><br>`;
-      visibleExtraExpenses.forEach(e => { html += `• ${e.name}: ${e.amount} ج<br>`; });
+      visibleExtraExpenses.forEach(e => {
+        html += `• ${e.name}: ${e.amount} ج`;
+        if (e.name === 'كاوتش' && e.img) html += `<br><img src="${e.img}" alt="صورة إثبات الكاوتش" loading="lazy" style="max-width:260px;width:100%;border-radius:10px;border:1px solid #EF5350;margin:4px 0 8px;cursor:zoom-in;" onclick="window.open(this.src,'_blank')">`;
+        else if (e.name === 'كاوتش') html += ` <span style="color:#EF5350;">(بدون صورة إثبات)</span>`;
+        html += `<br>`;
+      });
       html += `</div>`;
+    }
+    if (s.system === 'third') {
+      const gasImgs = Array.isArray(s.gasImgs) ? s.gasImgs : [];
+      const fuelImgs = Array.isArray(s.fuelImgs) ? s.fuelImgs : [];
+      if (gasImgs.length || fuelImgs.length) {
+        html += `<div style="color:#FFC107;font-size:13px;font-weight:bold;margin-top:10px;">⛽ صور إيصالات الغاز والبنزين:</div>`;
+        if (gasImgs.length) html += `<div style="color:#BDBDBD;font-size:13px;margin-top:4px;">غاز (${gasImgs.length}):</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;">${gasImgs.map(u => `<img src="${u}" alt="إيصال غاز" loading="lazy" style="width:150px;height:150px;object-fit:cover;border-radius:10px;border:1px solid #FFC107;cursor:zoom-in;" onclick="window.open(this.src,'_blank')">`).join('')}</div>`;
+        if (fuelImgs.length) html += `<div style="color:#BDBDBD;font-size:13px;margin-top:4px;">بنزين (${fuelImgs.length}):</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;">${fuelImgs.map(u => `<img src="${u}" alt="إيصال بنزين" loading="lazy" style="width:150px;height:150px;object-fit:cover;border-radius:10px;border:1px solid #2196F3;cursor:zoom-in;" onclick="window.open(this.src,'_blank')">`).join('')}</div>`;
+      }
     }
     html += `<div style="color:#EF5350;font-size:13px;margin-top:4px;font-weight:bold;">إجمالي المصروفات: ${s.extraExpenseTotal} ج</div>`;
   }
@@ -2252,17 +2383,19 @@ async function rejectShift() {
 
 async function saveAdminEdit() {
   if (!currentReviewShiftId) return;
+  const newKmStartInput = document.getElementById('editKmStart').value.trim();
   const newKmEnd = parseFloat(document.getElementById('editKmEnd').value) || 0;
   const newTrans = roundMoney(parseFloat(document.getElementById('editTransferred').value) || 0);
   showLoading('جاري التعديل...');
   try {
     const s = (await getTransactions()).find(t => t.id === currentReviewShiftId);
     if (!s) throw new Error('الشيفت غير موجود');
-    const newKmStart = Number(s.startOdometer) || 0;
+    const newKmStart = newKmStartInput === '' ? (Number(s.startOdometer) || 0) : parseFloat(newKmStartInput);
+    if (!Number.isFinite(newKmStart) || newKmStart < 0) { toast('كيلوهات البداية غير صحيحة', 'error'); return; }
     if (newKmEnd <= newKmStart) { toast('قراءة نهاية العداد لازم تكون أكبر من قراءة البداية', 'error'); return; }
     if (newTrans < 0) { toast('المبلغ المحول لا يمكن أن يكون سالبًا', 'error'); return; }
     const fixedKmUsed = newKmEnd - newKmStart;
-    let updateData = { kmEnd: newKmEnd, kmUsed: fixedKmUsed, transferred: newTrans };
+    let updateData = { startOdometer: newKmStart, kmEnd: newKmEnd, kmUsed: fixedKmUsed, transferred: newTrans };
     if (s.system === 'fixed') {
       const cap = (await getCaptains()).find(c => c.id === s.captainId), tiers = cap?.tiers || { t1:0, t2:0, t3:0 };
       const trips = [s.travel, s.privateTrips, s.schoolTrips, s.employeeTrips].map(v => Number(v) || 0);
@@ -2366,19 +2499,205 @@ async function changeAdminPassword() {
   } catch (e) { toast('❌ غير صحيحة', 'error'); } 
 }
 
-async function addNewAdmin() { 
-  if (!currentUser || currentUser.role !== 'admin') return; 
-  const name = prompt('اسم الأدمن:'), username = prompt('اسم المستخدم (إنجليزي):'); 
-  if (!name || !/^[a-zA-Z0-9_]+$/.test(username)) { toast('بيانات غلط', 'error'); return; } 
-  const password = prompt('كلمة المرور (6+):'); 
-  if (!password || password.length < 6) { toast('قصيرة', 'error'); return; } 
-  showLoading('جاري الإنشاء...'); 
-  try { 
-    const oldUser = auth.currentUser, userCred = await auth.createUserWithEmailAndPassword(username + FAKE_DOMAIN, password); 
-    await addAdminDB({ username, name, password, main: false, authUid: userCred.user.uid, createdAt: todayStr() }); 
-    await auth.updateCurrentUser(oldUser); 
-    toast('✅ تم إضافة الأدمن'); 
-  } catch (e) { toast('خطأ: ' + e.message, 'error'); } finally { hideLoading(); } 
+/* ============================================================
+   إدارة الأدمنز: إضافة / تعديل / حذف
+   كل العمليات بتتم بجلسة adminAuth المنفصلة، فالأدمن الحالي
+   يفضل مسجل دخوله في التطبيق الرئيسي طول الوقت.
+   ============================================================ */
+function openAdminsTab() {
+  const btn = document.querySelector('#adminTabs .tab-btn[onclick*="tab-admins"]');
+  if (btn) switchTab('tab-admins', btn);
+  setTimeout(() => { const f = document.getElementById('admName'); if (f) f.focus(); }, 150);
+}
+// توافق مع أي زر قديم بينادي addNewAdmin: بيفتح تبويب الأدمنز بدل الـ prompt
+async function addNewAdmin() { openAdminsTab(); }
+
+function resetAdminForm() {
+  document.getElementById('admEditId').value = '';
+  document.getElementById('admName').value = '';
+  document.getElementById('admUser').value = '';
+  document.getElementById('admUser').disabled = false;
+  const pass = document.getElementById('admPass');
+  pass.value = '';
+  pass.placeholder = 'كلمة المرور (6 أحرف على الأقل)';
+  document.getElementById('admFormTitle').textContent = '➕ إضافة أدمن جديد';
+  document.getElementById('admSubmitBtn').textContent = '➕ إضافة الأدمن';
+  document.getElementById('admCancelBtn').style.display = 'none';
+}
+function cancelEditAdmin() { resetAdminForm(); }
+
+async function renderAdminsTable() {
+  const tbody = document.getElementById('adminsTable');
+  if (!tbody) return;
+  const admins = await getAdmins();
+  if (!admins.length) { tbody.innerHTML = '<tr><td colspan="5" class="empty-msg">لا يوجد أدمنز</td></tr>'; return; }
+  tbody.innerHTML = admins.map(a => {
+    const isSelf = a.id === currentUser?.adminId || (currentUser && a.username === currentUser.username);
+    const isMain = a.main === true;
+    const badges = [isMain ? '<span style="background:#eda40020;color:#b87800;border:1px solid #eda400;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:bold;">👑 رئيسي</span>' : '', isSelf ? '<span style="background:#1d4ed81a;color:#1d4ed8;border:1px solid #1d4ed8;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:bold;">أنت</span>' : ''].filter(Boolean).join(' ');
+    const canDelete = !isSelf && !isMain && admins.length > 1;
+    const deleteBtn = canDelete
+      ? `<button class="btn btn-danger btn-small" onclick="deleteAdmin('${a.id}')">🗑️ حذف</button>`
+      : `<span style="color:#98a2b3;font-size:12px;">${isSelf ? 'الحساب الحالي' : isMain ? 'الأدمن الرئيسي' : '-'}</span>`;
+    return `<tr><td>${reportEscape(a.name || '-')}</td><td>${reportEscape(a.username || '-')}</td><td>${badges || '<span style="color:#667085">أدمن</span>'}</td><td>${reportEscape(a.createdAt || '-')}</td><td><button class="btn btn-gold btn-small" onclick="startEditAdmin('${a.id}')">✏️ تعديل</button> ${deleteBtn}</td></tr>`;
+  }).join('');
+}
+
+async function startEditAdmin(id) {
+  if (!currentUser || currentUser.role !== 'admin') { toast('تعديل الأدمنز للأدمن فقط', 'error'); return; }
+  const a = (await getAdmins()).find(x => x.id === id);
+  if (!a) { toast('الأدمن غير موجود', 'error'); return; }
+  document.getElementById('admEditId').value = a.id;
+  document.getElementById('admName').value = a.name || '';
+  const userField = document.getElementById('admUser');
+  userField.value = a.username || '';
+  userField.disabled = false;
+  const pass = document.getElementById('admPass');
+  pass.value = '';
+  pass.placeholder = 'اتركها فارغة للإبقاء على كلمة المرور الحالية';
+  document.getElementById('admFormTitle').textContent = '✏️ تعديل الأدمن: ' + (a.name || a.username || '');
+  document.getElementById('admSubmitBtn').textContent = '💾 حفظ التعديلات';
+  document.getElementById('admCancelBtn').style.display = 'block';
+  document.getElementById('tab-admins')?.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('admName').focus();
+}
+function editAdmin(id) { return startEditAdmin(id); }
+
+async function submitAdminForm() {
+  if (!currentUser || currentUser.role !== 'admin') { toast('هذه العملية للأدمن فقط', 'error'); return; }
+  const editId = document.getElementById('admEditId').value;
+  const name = document.getElementById('admName').value.trim();
+  const user = document.getElementById('admUser').value.trim();
+  const pass = document.getElementById('admPass').value.trim();
+  if (!name) { toast('أدخل اسم الأدمن', 'error'); return; }
+  if (!/^[a-zA-Z0-9_]+$/.test(user)) { toast('اليوزر إنجليزي وأرقام و _ فقط', 'error'); return; }
+  if (!editId && (!pass || pass.length < 6)) { toast('كلمة المرور لازم تكون 6 أحرف على الأقل', 'error'); return; }
+  if (editId && pass && pass.length < 6) { toast('كلمة المرور الجديدة لازم تكون 6 أحرف على الأقل', 'error'); return; }
+  showLoading(editId ? 'جاري حفظ التعديلات...' : 'جاري إنشاء حساب الأدمن...');
+  let secondarySignedIn = false;
+  try {
+    const admins = await getAdmins();
+    if (admins.some(a => a.id !== editId && String(a.username || '').trim().toLowerCase() === user.toLowerCase())) {
+      toast('اليوزر ده مستخدم كأدمن بالفعل، اختر يوزر تاني', 'error'); return;
+    }
+    const captains = await getCaptains().catch(() => []);
+    if (captains.some(c => String(c.username || '').trim().toLowerCase() === user.toLowerCase())) {
+      toast('اليوزر ده مستخدم ككابتن بالفعل، اختر يوزر تاني', 'error'); return;
+    }
+    if (!editId) {
+      // ---- إضافة أدمن جديد ----
+      let userCred;
+      try {
+        userCred = await adminAuth.createUserWithEmailAndPassword(user + FAKE_DOMAIN, pass);
+        secondarySignedIn = true;
+      } catch (createError) {
+        if (createError.code !== 'auth/email-already-in-use') throw createError;
+        userCred = await adminAuth.signInWithEmailAndPassword(user + FAKE_DOMAIN, pass);
+        secondarySignedIn = true;
+      }
+      await addAdminDB({ username: user, name, password: pass, main: false, authUid: userCred.user.uid, createdAt: todayStr() });
+      await adminAuth.signOut(); secondarySignedIn = false;
+      resetAdminForm();
+      toast('✅ تم إضافة الأدمن بنجاح');
+    } else {
+      // ---- تعديل أدمن موجود ----
+      const target = admins.find(a => a.id === editId);
+      if (!target) throw new Error('الأدمن غير موجود');
+      const isSelfEdit = target.id === currentUser.adminId || target.username === currentUser.username;
+      const usernameChanged = target.username !== user;
+      const effectivePass = pass || target.password || '';
+      let newAuthUid = target.authUid || null;
+      let authNote = '';
+      if (usernameChanged) {
+        if (!effectivePass || effectivePass.length < 6) {
+          toast('لتغيير اليوزر لازم تدخل كلمة مرور (6 أحرف على الأقل)', 'error'); return;
+        }
+        const cred = await adminAuth.createUserWithEmailAndPassword(user + FAKE_DOMAIN, effectivePass);
+        secondarySignedIn = true; newAuthUid = cred.user.uid;
+        await adminAuth.signOut(); secondarySignedIn = false;
+        if (target.password) {
+          try {
+            await adminAuth.signInWithEmailAndPassword(target.username + FAKE_DOMAIN, target.password);
+            secondarySignedIn = true;
+            const oldAuthUser = adminAuth.currentUser;
+            if (oldAuthUser) await oldAuthUser.delete();
+            await adminAuth.signOut(); secondarySignedIn = false;
+          } catch (e) {
+            console.error('تعذر حذف حساب الدخول القديم بعد تغيير اليوزر:', e);
+            authNote = 'تم تغيير اليوزر، لكن تعذر حذف حساب الدخول القديم تلقائيًا';
+            try { await adminAuth.signOut(); } catch (_) {}
+            secondarySignedIn = false;
+          }
+        }
+      } else if (pass && target.password) {
+        try {
+          await adminAuth.signInWithEmailAndPassword(user + FAKE_DOMAIN, target.password);
+          secondarySignedIn = true;
+          await adminAuth.currentUser.updatePassword(pass);
+          await adminAuth.signOut(); secondarySignedIn = false;
+        } catch (e) {
+          console.error('تعذر تغيير كلمة مرور الدخول للأدمن:', e);
+          authNote = 'تم تحديث البيانات، لكن تعذر تغيير كلمة مرور الدخول تلقائيًا';
+          try { await adminAuth.signOut(); } catch (_) {}
+          secondarySignedIn = false;
+        }
+      }
+      const data = { name, username: user, authUid: newAuthUid, updatedAt: todayStr() };
+      if (pass || usernameChanged) data.password = effectivePass;
+      await updateAdminDB(editId, data);
+      if (isSelfEdit) {
+        currentUser.name = name; currentUser.username = user;
+        localStorage.setItem('mashwarak_session', JSON.stringify(currentUser));
+        document.getElementById('currentUserName').textContent = name;
+        if (usernameChanged && !authNote) authNote = 'اتغير يوزرك، المرة الجاية سجل دخولك باليوزر الجديد';
+      }
+      resetAdminForm();
+      toast('✅ تم حفظ تعديلات الأدمن' + (authNote ? ' — ' + authNote : ''));
+    }
+    await renderAdminsTable();
+  } catch (e) {
+    if (secondarySignedIn) { try { await adminAuth.signOut(); } catch (_) {} }
+    console.error('submitAdminForm failed:', e);
+    const msg = e.code === 'auth/email-already-in-use' ? 'حساب الدخول لليوزر ده موجود بالفعل في Firebase Authentication' : e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' ? 'حساب الدخول موجود لكن كلمة المرور غير صحيحة' : e.code === 'auth/weak-password' ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : e.code === 'auth/invalid-email' ? 'اسم المستخدم غير صحيح' : e.code === 'permission-denied' ? 'صلاحيات Firestore لا تسمح بالحفظ' : e.message;
+    toast('❌ خطأ: ' + msg, 'error');
+  } finally { hideLoading(); }
+}
+
+async function deleteAdmin(id) {
+  if (!currentUser || currentUser.role !== 'admin') { toast('حذف الأدمنز للأدمن فقط', 'error'); return; }
+  const admins = await getAdmins();
+  const target = admins.find(a => a.id === id);
+  if (!target) { toast('الأدمن غير موجود', 'error'); return; }
+  if (target.id === currentUser.adminId || target.username === currentUser.username) { toast('لا تقدر تحذف حسابك الحالي وانت مسجل بيه', 'error'); return; }
+  if (target.main === true) { toast('لا يمكن حذف الأدمن الرئيسي', 'error'); return; }
+  if (admins.length <= 1) { toast('لا يمكن حذف آخر أدمن في النظام', 'error'); return; }
+  if (!confirm(`حذف الأدمن "${target.name || target.username}" وحساب الدخول نهائيًا؟`)) return;
+  showLoading('جاري حذف الأدمن وحساب الدخول...');
+  let secondarySignedIn = false;
+  try {
+    let authDeleted = false;
+    if (target.username && target.password) {
+      try {
+        await adminAuth.signInWithEmailAndPassword(target.username + FAKE_DOMAIN, target.password);
+        secondarySignedIn = true;
+        const authUser = adminAuth.currentUser;
+        if (authUser) await authUser.delete();
+        authDeleted = true;
+        await adminAuth.signOut(); secondarySignedIn = false;
+      } catch (e) {
+        console.error('تعذر حذف حساب دخول الأدمن:', e);
+        try { await adminAuth.signOut(); } catch (_) {}
+        secondarySignedIn = false;
+      }
+    }
+    await deleteAdminDB(id);
+    if (document.getElementById('admEditId')?.value === id) resetAdminForm();
+    toast(authDeleted ? '🗑️ تم حذف الأدمن وحساب الدخول نهائيًا' : '🗑️ تم حذف سجل الأدمن، لكن تعذر حذف حساب الدخول القديم');
+    await renderAdminsTable();
+  } catch (e) {
+    if (secondarySignedIn) { try { await adminAuth.signOut(); } catch (_) {} }
+    console.error(e); toast('خطأ أثناء الحذف: ' + e.message, 'error');
+  } finally { hideLoading(); }
 }
 
 /* ============================================================
