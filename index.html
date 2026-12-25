@@ -348,12 +348,28 @@ body{font-size:16px;line-height:1.55}
 
   <div id="tab-trans" class="tab-content">
     <div class="section-title">كل الشيفتات والمراجعة</div>
+    <div class="status-bar" style="margin-bottom:10px;">اختار الكابتن من الفلتر عشان تشوف كل شفتاته، وبعدين صفي بالحالة: <strong>🟢 شغال (مفتوح)</strong> / <strong>🟡 معلق (في انتظار المراجعة)</strong> / <strong>🔴 مغلق (معتمد)</strong>.</div>
     <div class="form-row-3">
-      <div class="form-group"><label>فلترة الكابتن</label><select id="filterCaptain" onchange="renderAllTransactions()"><option value="all">الكل</option></select></div>
+      <div class="form-group"><label>👤 اختار الكابتن</label><select id="filterCaptain" onchange="onCaptainShiftFilterChange()"><option value="all">كل الكباتن</option></select></div>
       <div class="form-group"><label>فلترة النظام</label><select id="filterSystem" onchange="renderAllTransactions()"><option value="all">الكل</option><option value="fixed">🔒 ثابت</option><option value="third">⚖️ تلت</option></select></div>
-      <div class="form-group"><label>فلترة الحالة</label><select id="filterStatus" onchange="renderAllTransactions()"><option value="all">الكل</option><option value="open">🟢 مفتوح</option><option value="pending">🟡 معلق</option><option value="closed">🔴 مغلق</option></select></div>
+      <div class="form-group"><label>فلترة الحالة</label><select id="filterStatus" onchange="renderAllTransactions()"><option value="all">الكل</option><option value="open">🟢 شغال (مفتوح)</option><option value="pending">🟡 معلق (مراجعة)</option><option value="closed">🔴 مغلق (معتمد)</option></select></div>
     </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" class="btn btn-outline btn-small" onclick="setShiftStatusQuick('all')">الكل</button>
+      <button type="button" class="btn btn-outline btn-small" onclick="setShiftStatusQuick('open')">🟢 الشغال</button>
+      <button type="button" class="btn btn-outline btn-small" onclick="setShiftStatusQuick('pending')">🟡 المعلق</button>
+      <button type="button" class="btn btn-gold btn-small" onclick="setShiftStatusQuick('closed')">🔴 المغلق بس</button>
+      <button type="button" class="btn btn-outline btn-small" onclick="clearShiftFilters()">🧹 مسح الفلاتر</button>
+    </div>
+    <div id="captainShiftSummary" class="status-bar" style="margin-bottom:10px;">اختار كابتن عشان تشوف ملخص شفتاته (شغال / معلق / مغلق) هنا.</div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>النظام</th><th>التاريخ</th><th>الإيراد</th><th>الصافي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="allTransTable"></tbody></table></div>
+    <div class="section-title">🔴 الشفتات المغلقة (المعتمدة) — مراجعة كاملة</div>
+    <div id="closedShiftsMeta" class="status-bar">كل الشفتات اللي الأدمن اعتمدها، وتقدر تراجع تفاصيل أي شفت منها بالكامل.</div>
+    <div class="form-row">
+      <div class="form-group"><label>فلترة التاريخ (المغلقة)</label><input type="date" id="closedFilterDate" onchange="renderClosedShifts()"></div>
+      <div class="form-group" style="display:flex;gap:10px;align-items:flex-end;"><button type="button" class="btn btn-outline btn-small" onclick="document.getElementById('closedFilterDate').value='';renderClosedShifts()">مسح تاريخ المغلقة</button></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>النظام</th><th>التاريخ</th><th>الوردية</th><th>الإيراد</th><th>المصروف</th><th>الصافي</th><th>المحول</th><th>المتبقي / الرصيد</th><th>غرامة التأخير</th><th>إجراءات</th></tr></thead><tbody id="closedShiftsTable"></tbody></table></div>
   </div>
 
   <div id="tab-debts-admin" class="tab-content">
@@ -996,6 +1012,31 @@ async function approveShiftAtomically(shift) {
     }
     transaction.update(shiftRef, { status: 'closed', remaining, signedRemaining, overTransfer, approvedAt: firebase.firestore.FieldValue.serverTimestamp(), approvedBy: currentUser?.name || 'الأدمن' });
     return { alreadyClosed: false };
+  });
+}
+async function reopenClosedShiftAtomically(shiftId) {
+  const shiftRef = db.collection(COL_TRANS).doc(shiftId);
+  const priorDebts = (await getDebts()).filter(d => d.shiftId === shiftId);
+  const balanceInfoBefore = priorDebts.length ? await captainDebtBalance(priorDebts[0].captainId) : null;
+  return db.runTransaction(async transaction => {
+    const shiftSnap = await transaction.get(shiftRef);
+    if (!shiftSnap.exists) throw new Error('الشيفت غير موجود');
+    const latest = shiftSnap.data();
+    if (latest.status !== 'closed') throw new Error('الشيفت ده مش مغلق (معتمد) عشان يترجع للمراجعة');
+    const debtSnaps = [];
+    for (const d of priorDebts) debtSnaps.push(await transaction.get(db.collection(COL_DEBTS).doc(d.id)));
+    // الرصيد الحالي للكابتن قبل التصفير (لو قراءة الرصيد فشلت نرجع لصفر)
+    let balanceAfter = balanceInfoBefore ? balanceInfoBefore.netBalance : 0;
+    // تصفير كل قيود الشفت الحالي بالمبلغ الحالي — الرصيد بيتحرك عكسيًا بالفرق بس، والقيد بيتحفظ بصفر للمراجعة التاريخية
+    debtSnaps.forEach(snap => {
+      if (!snap.exists) return;
+      const d = snap.data();
+      const amt = Number(d.amount) || 0;
+      if (amt !== 0) balanceAfter = roundMoney(balanceAfter - amt);
+      transaction.update(snap.ref, { amount: 0, balanceAfter, reason: (d.reason || 'مديونية الشفت') + ' (تم تصفيره — الشفت اترجع للمراجعة)' });
+    });
+    transaction.update(shiftRef, { status: 'pending', reopenedAt: firebase.firestore.FieldValue.serverTimestamp(), reopenedBy: currentUser?.name || 'الأدمن', approvedAt: null, approvedBy: '' });
+    return { zeroed: priorDebts.length };
   });
 }
 async function getPayments() { const snap = await db.collection(COL_PAYMENTS).orderBy('createdAt', 'desc').get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); }
@@ -1770,17 +1811,72 @@ async function fillCarDropdowns() {
   const maintenanceDate = document.getElementById('vehicleMaintenanceDate'); if (maintenanceDate && !maintenanceDate.value) maintenanceDate.value = todayStr();
 }
 
-async function fillCaptainFilter() { const sel = document.getElementById('filterCaptain'); if (!sel) return; const val = sel.value || 'all'; sel.innerHTML = '<option value="all">الكل</option>'; (await getCaptains()).forEach(c => { sel.innerHTML += `<option value="${c.id}">${c.name}</option>`; }); sel.value = val; }
+async function fillCaptainFilter() { const sel = document.getElementById('filterCaptain'); if (!sel) return; const val = sel.value || 'all'; sel.innerHTML = '<option value="all">كل الكباتن</option>'; (await getCaptains()).forEach(c => { sel.innerHTML += `<option value="${c.id}">${c.name}</option>`; }); sel.value = val; }
+function setShiftStatusQuick(status) { const sel = document.getElementById('filterStatus'); if (sel) sel.value = status; renderAllTransactions(); }
+function clearShiftFilters() { const cap = document.getElementById('filterCaptain'), sys = document.getElementById('filterSystem'), st = document.getElementById('filterStatus'), dt = document.getElementById('closedFilterDate'); if (cap) cap.value = 'all'; if (sys) sys.value = 'all'; if (st) st.value = 'all'; if (dt) dt.value = ''; renderAllTransactions(); }
+async function onCaptainShiftFilterChange() { await renderAllTransactions(); }
+async function renderCaptainShiftSummary(captainId) {
+  const box = document.getElementById('captainShiftSummary'); if (!box) return;
+  if (!captainId || captainId === 'all') { box.textContent = 'اختار كابتن عشان تشوف ملخص شفتاته (شغال / معلق / مغلق) هنا.'; return; }
+  const captains = await getCaptains(), cap = captains.find(c => c.id === captainId);
+  const mine = (await getTransactions()).filter(s => s.captainId === captainId);
+  const open = mine.filter(s => s.status === 'open'), pending = mine.filter(s => s.status === 'pending'), closed = mine.filter(s => s.status === 'closed');
+  const rev = closed.reduce((sum, s) => sum + (Number(s.revenue) || 0), 0);
+  const net = closed.reduce((sum, s) => sum + ((Number(s.revenue) || 0) - (Number(s.expense) || 0)), 0);
+  const openText = open.length ? open.map(s => `${reportShiftDate(s) || '-'} (${shiftName(s.shift)} — بدأ ${s.startTime || '-'})`).join('، ') : 'مفيش شفت شغال دلوقتي';
+  box.innerHTML = `<strong>${reportEscape(cap ? cap.name : 'الكابتن')}</strong> — كل شفتاته: <strong>${mine.length}</strong> (🟢 شغال: <strong>${open.length}</strong> | 🟡 معلق: <strong>${pending.length}</strong> | 🔴 مغلق: <strong>${closed.length}</strong>)<br>الشغال حاليًا: ${reportEscape(openText)}<br>إجمالي المغلق: إيراد ${reportAmount(roundMoney(rev))} ج — صافي ${reportAmount(roundMoney(net))} ج`;
+}
 
 async function renderAllTransactions() {
   const filterCap = document.getElementById('filterCaptain').value, filterSystem = document.getElementById('filterSystem').value, filterStatus = document.getElementById('filterStatus').value;
+  renderCaptainShiftSummary(filterCap);
   let shifts = await getTransactions(); if (filterCap !== 'all') shifts = shifts.filter(s => s.captainId === filterCap); if (filterSystem !== 'all') shifts = shifts.filter(s => s.system === filterSystem); if (filterStatus !== 'all') shifts = shifts.filter(s => s.status === filterStatus);
   const captains = await getCaptains(), tbody = document.getElementById('allTransTable'); tbody.innerHTML = '';
   if (shifts.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">لا توجد عمليات</td></tr>'; return; }
-  shifts.forEach(s => { const cap = captains.find(c => c.id === s.captainId); tbody.innerHTML += `<tr><td>${cap ? cap.name : 'محذوف'}</td><td>${systemBadge(s.system)}</td><td>${s.date || '-'}</td><td style="color:#FFC107;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue||0) - (s.expense||0)}</td><td>${statusBadge(s.status)}</td><td><button class="btn btn-outline btn-small" onclick="showDetails('${s.id}')">${s.status === 'pending' ? '🔍 مراجعة' : 'عرض'}</button> <button class="btn btn-danger btn-small" onclick="deleteTrans('${s.id}')">حذف</button></td></tr>`; });
+  shifts.forEach(s => { const cap = captains.find(c => c.id === s.captainId); tbody.innerHTML += `<tr><td>${cap ? cap.name : 'محذوف'}</td><td>${systemBadge(s.system)}</td><td>${s.date || '-'}</td><td style="color:#FFC107;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue||0) - (s.expense||0)}</td><td>${statusBadge(s.status)}</td><td><button class="btn btn-outline btn-small" onclick="showDetails('${s.id}')">${s.status === 'pending' ? '🔍 مراجعة' : (s.status === 'closed' ? '🔴 مراجعة كاملة' : 'عرض')}</button>${s.status === 'closed' ? ` <button class="btn btn-outline btn-small" onclick="reopenClosedShift('${s.id}')">↩️ إرجاع للمراجعة</button>` : ''} <button class="btn btn-danger btn-small" onclick="deleteTrans('${s.id}')">حذف</button></td></tr>`; });
+  renderClosedShifts();
 }
 
+async function renderClosedShifts() {
+  const tbody = document.getElementById('closedShiftsTable'); if (!tbody) return;
+  const capFilter = document.getElementById('filterCaptain')?.value || 'all';
+  const sysFilter = document.getElementById('filterSystem')?.value || 'all';
+  const dateFilter = document.getElementById('closedFilterDate')?.value || '';
+  let shifts = (await getTransactions()).filter(s => s.status === 'closed');
+  if (capFilter !== 'all') shifts = shifts.filter(s => s.captainId === capFilter);
+  if (sysFilter !== 'all') shifts = shifts.filter(s => s.system === sysFilter);
+  if (dateFilter) shifts = shifts.filter(s => (s.date || reportShiftDate(s) || '') === dateFilter);
+  const captains = await getCaptains();
+  const meta = document.getElementById('closedShiftsMeta');
+  if (meta) meta.textContent = shifts.length ? `يوجد ${shifts.length} شفت مغلق (معتمد)${capFilter !== 'all' ? ' للكابتن المختار' : ''} — دوس «مراجعة كاملة» لأي شفت عشان تشوف كل تفاصيله وصوره واعتماده، أو «إرجاع للمراجعة» لو عايز تعدّله.` : 'لا توجد شفتات مغلقة مطابقة للفلاتر.';
+  if (!shifts.length) { tbody.innerHTML = '<tr><td colspan="11" class="empty-msg">لا توجد شفتات مغلقة</td></tr>'; return; }
+  tbody.innerHTML = '';
+  shifts.forEach(s => {
+    const cap = captains.find(c => c.id === s.captainId);
+    const over = Number(s.overTransfer) > 0 || Number(s.signedRemaining) < 0;
+    const remText = over ? `<span style="color:#388e3c;font-weight:bold;">رصيد له ${reportAmount(s.overTransfer != null ? s.overTransfer : Math.abs(Number(s.signedRemaining) || 0))} ج</span>` : `<span style="color:#EF5350;font-weight:bold;">${reportAmount(s.remaining)} ج</span>`;
+    const late = Number(s.lateFee) || 0;
+    tbody.innerHTML += `<tr><td>${reportEscape(cap ? cap.name : 'محذوف')}</td><td>${systemBadge(s.system)}</td><td>${reportEscape(s.date || reportShiftDate(s) || '-')}</td><td>${shiftName(s.shift)}</td><td style="color:#FFC107;">${reportAmount(s.revenue)} ج</td><td style="color:#EF5350;">${reportAmount(s.expense)} ج</td><td style="color:#FFC107;font-weight:bold;">${reportAmount((Number(s.revenue)||0) - (Number(s.expense)||0))} ج</td><td>${reportAmount(s.transferred)} ج</td><td>${remText}</td><td style="color:${late > 0 ? '#EF5350' : '#9E9E9E'};">${reportAmount(late)} ج</td><td><button class="btn btn-gold btn-small" onclick="showDetails('${reportEscape(s.id)}')">🔴 مراجعة كاملة</button> <button class="btn btn-outline btn-small" onclick="reopenClosedShift('${reportEscape(s.id)}')">↩️ إرجاع للمراجعة</button></td></tr>`;
+  });
+}
 async function deleteTrans(id) { if (!confirm('حذف الشيفت نهائياً؟')) return; showLoading('جاري الحذف...'); try { await deleteTransactionDB(id); toast('🗑️ تم الحذف'); await renderAdmin(); } finally { hideLoading(); } }
+async function reopenClosedShift(id) {
+  if (!currentUser || currentUser.role !== 'admin') { toast('إرجاع الشفت للأدمن فقط', 'error'); return; }
+  const s = (await getTransactions()).find(x => x.id === id);
+  if (!s || s.status !== 'closed') { toast('الشيفت ده مش مغلق (معتمد) حاليًا', 'error'); return; }
+  const cap = (await getCaptains()).find(c => c.id === s.captainId);
+  if (!confirm(`إرجاع الشفت المغلق بتاع ${cap ? cap.name : 'الكابتن'} (${s.date || '-'} — ${systemName(s.system)}) للمراجعة؟\n\nهيتم تصفير قيود مديونية الشفت ده حاليًا (المتبقي / التحويل الزائد / الغرامة)، والشفت هيرجع «معلق» تقدر تعدّل أي حاجة فيه وتوافق عليه من جديد — والمديونية هتتظبط على المبالغ الجديدة من غير تكرار.`)) return;
+  showLoading('جاري إرجاع الشفت للمراجعة...');
+  try {
+    await reopenClosedShiftAtomically(id);
+    toast('↩️ تم إرجاع الشفت للمراجعة وتصفير قيوده — تقدر تعدّله وتوافق عليه من جديد');
+    closeDetails();
+    await renderAdmin();
+    const btn = document.querySelector('#adminTabs [data-notification-tab="tab-trans"]');
+    if (btn) await switchTab('tab-trans', btn);
+  } catch (e) { console.error(e); toast('تعذر إرجاع الشفت: ' + e.message, 'error'); }
+  finally { hideLoading(); }
+}
 
 async function renderDebtsAdmin() {
   const [captains, debts, payments] = await Promise.all([getCaptains(), getDebts(), getPayments()]);
@@ -2630,12 +2726,17 @@ async function showDetails(id) {
     ${Number(s.overTransfer) > 0 || Number(s.signedRemaining) < 0 ? `<div><strong style="color:#388e3c;">رصيد زائد للكابتن (تحويل أكتر من المطلوب):</strong> ${s.overTransfer != null ? s.overTransfer : Math.abs(Number(s.signedRemaining) || 0)} ج — بيتخصم من مديونيته</div>` : `<div><strong style="color:#FFC107;">المتبقي (مديونية عليه):</strong> ${s.remaining || 0} ج</div>`}
     <div><strong style="color:#FFC107;">طريقة التحويل:</strong> ${s.transferMethod || '-'}</div>
     <div><strong style="color:#FFC107;">كيلوهات:</strong> ${s.startOdometer || 0} → ${s.kmEnd || 0} (مستهلك: ${s.kmUsed || 0})</div>
+    <div><strong style="color:#FFC107;">وقت البداية:</strong> ${s.startTime || '-'}${s.startLocation ? ' — 📍 ' + reportEscape(String(s.startLocation)) : ''}</div>
+    <div><strong style="color:#FFC107;">وقت الإغلاق:</strong> ${s.closedAt || s.endTime || '-'}${s.endLocation ? ' — 📍 ' + reportEscape(String(s.endLocation)) : ''}</div>
+    ${s.status === 'closed' ? `<div><strong style="color:#388e3c;">✅ اعتمد بواسطة:</strong> ${reportEscape(s.approvedBy || 'الأدمن')}${s.approvedAt?.toDate ? ' — ' + s.approvedAt.toDate().toLocaleString('ar-EG') : (s.approvedAt ? ' — ' + reportEscape(String(s.approvedAt)) : '')}</div>` : ''}
+    ${s.adminEditedLateFee ? `<div><strong style="color:#FFC107;">✏️ الغرامة معدّلة من الأدمن:</strong> ${reportEscape(s.lateFeeEditedBy || 'الأدمن')}${s.lateFeeEditedAt ? ' — ' + reportEscape(String(s.lateFeeEditedAt)) : ''}${s.lateFeeReason ? ' — السبب: ' + reportEscape(s.lateFeeReason) : ''}</div>` : ''}
+    ${s.rejectReason ? `<div><strong style="color:#EF5350;">❌ سبب رفض سابق:</strong> ${reportEscape(s.rejectReason)}${s.rejectedBy ? ' (' + reportEscape(s.rejectedBy) + ')' : ''}</div>` : ''}
   </div>`;
   
   if (s.system === 'fixed') { html += `<hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;"><div style="color:#BDBDBD;font-size:13px;line-height:2;"><div><strong style="color:#FFC107;">الشريحة:</strong> ${s.tier || '-'}</div><div><strong style="color:#FFC107;">قيمة الشريحة:</strong> ${s.tierValue || 0} ج</div><div><strong style="color:#FFC107;">مشاوير سفر:</strong> ${s.travel || 0}</div><div><strong style="color:#FFC107;">مشاوير خاصة:</strong> ${s.privateTrips || 0}</div><div><strong style="color:#FFC107;">دورات مدارس:</strong> ${s.schoolTrips || 0}</div><div><strong style="color:#FFC107;">دورات موظفيين:</strong> ${s.employeeTrips || 0}</div></div>`; }
   else if (s.system === 'third') { html += `<hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;"><div style="color:#BDBDBD;font-size:13px;line-height:2;"><div><strong style="color:#FFC107;">أوبر:</strong> ${s.uber || 0}</div><div><strong style="color:#FFC107;">ديدي:</strong> ${s.didi || 0}</div><div><strong style="color:#FFC107;">إندرايفر:</strong> ${s.indriver || 0}</div><div><strong style="color:#FFC107;">مشوار خارجي:</strong> ${s.external || 0}</div><div><strong style="color:#EF5350;">غاز:</strong> ${s.gas || 0}</div><div><strong style="color:#EF5350;">بنزين:</strong> ${s.fuel || 0}</div><div><strong style="color:#FFC107;">الحد الأدنى للصافي:</strong> ${s.minimumNet || 0} ج</div><div><strong style="color:#FFC107;">نصيب الكابتن:</strong> ${s.captainShare || 0}</div><div><strong style="color:#FFC107;">نصيب السيارة:</strong> ${s.carShare || 0}</div></div>`; }
   
-  if (s.extraExpenseTotal > 0) {
+  if ((Number(s.extraExpenseTotal) || 0) > 0 || (Number(s.expense) || 0) > 0) {
     const visibleExtraExpenses = (s.extraExpenses || []).filter(e => !(s.system === 'third' && ['غاز', 'بنزين'].includes(e.name)));
     html += `<hr style="border-color:rgba(239,83,80,0.2);margin:10px 0;"><div style="color:#EF5350;font-size:13px;margin-top:8px;"><div style="color:#EF5350;font-weight:bold;margin-bottom:4px;">💸 المصروفات:</div><div>تم خصم المصروفات المسجلة من الإيراد</div></div>`;
     if (visibleExtraExpenses.length > 0) {
@@ -2670,7 +2771,25 @@ async function showDetails(id) {
   const meterImagesHtml = `<hr style="border-color:rgba(255,193,7,0.35);margin:16px 0 10px;"><div style="color:#FFC107;font-weight:bold;font-size:15px;margin-bottom:10px;">📷 صور العداد للمراجعة</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;">${renderReviewImage('📸 عداد البداية', startImg, s.startOdometer, 'rgba(255,193,7,0.55)')}${renderReviewImage('📸 عداد النهاية', endImg, s.kmEnd, 'rgba(33,150,243,0.65)')}</div>`;
   html += meterImagesHtml;
   if (transferImg) html += `<div style="margin-top:12px;">${renderReviewImage('📄 صورة التحويل', transferImg, s.transferred, 'rgba(255,193,7,0.4)')}</div>`;
-  
+
+  // قيود المديونية اللي اتسجلت على الكابتن من الشفت ده (متبقي / تحويل زائد / غرامة) — للمراجعة الكاملة بعد الإغلاق
+  try {
+    const shiftDebts = (await getDebts()).filter(d => d.shiftId === s.id);
+    if (shiftDebts.length) {
+      html += `<hr style="border-color:rgba(255,193,7,0.35);margin:16px 0 10px;"><div style="color:#FFC107;font-weight:bold;font-size:15px;margin-bottom:8px;">📌 قيود المديونية من الشفت ده</div>`;
+      shiftDebts.forEach(d => {
+        const amt = Number(d.amount) || 0;
+        const label = d.type === 'late_fee' ? '⏰ غرامة تأخير' : (d.type === 'over_transfer' ? '💚 تحويل زائد (رصيد له)' : (d.type === 'shift_remaining' ? '📥 متبقي الشيفت' : (d.type || 'مديونية')));
+        html += `<div style="color:#BDBDBD;font-size:13px;line-height:1.9;">• ${label}: <strong style="color:${amt < 0 ? '#388e3c' : '#EF5350'};">${amt < 0 ? amt : '+' + amt} ج</strong>${d.reason ? ' — ' + reportEscape(d.reason) : ''}${d.balanceAfter != null ? ` <span style="color:#9E9E9E;">(الرصيد بعدها: ${reportEscape(String(d.balanceAfter))} ج)</span>` : ''}</div>`;
+      });
+    } else if (s.status === 'closed') {
+      html += `<hr style="border-color:rgba(255,193,7,0.2);margin:16px 0 10px;"><div style="color:#9E9E9E;font-size:13px;">لا توجد قيود مديونية مسجلة من الشفت ده (المحول مطابق للمطلوب ولا توجد غرامة).</div>`;
+    }
+  } catch (e) { console.warn('تعذر قراءة قيود مديونية الشفت:', e); }
+
+  if (currentUser.role === 'admin' && s.status === 'closed') {
+    html += `<hr style="border-color:rgba(255,193,7,0.35);margin:16px 0 10px;"><div style="background:rgba(255,193,7,0.08);border:1px solid rgba(255,193,7,0.4);border-radius:12px;padding:12px;"><div style="color:#FFC107;font-weight:bold;margin-bottom:6px;">↩️ إرجاع الشفت المغلق للمراجعة</div><div style="color:#BDBDBD;font-size:12px;line-height:1.8;margin-bottom:10px;">لو فيه أي تعديل على الشفت ده، رجّعه للمراجعة: هيتصفّر قيود مديونيته الحالية ويرجع «معلق»، وبعدين عدّل اللي انت عايزه ووافق عليه من جديد.</div><button type="button" class="btn btn-gold btn-small" onclick="reopenClosedShift('${reportEscape(s.id)}')">↩️ إرجاع الشفت للمراجعة</button></div>`;
+  }
   document.getElementById('detailsContent').innerHTML = html;
   const adminControls = document.getElementById('adminReviewControls');
   if (currentUser.role === 'admin' && s.status === 'pending') { adminControls.style.display = 'block'; document.getElementById('editKmStart').value = s.startOdometer || 0; document.getElementById('editKmEnd').value = s.kmEnd || 0; document.getElementById('editTransferred').value = s.transferred || 0; document.getElementById('editRemaining').value = s.remaining || 0; currentReviewShiftId = s.id; currentReviewShift = s; document.getElementById('editFixedFields').style.display = s.system === 'fixed' ? 'block' : 'none'; document.getElementById('editThirdFields').style.display = s.system === 'third' ? 'block' : 'none'; document.getElementById('editTravel').value = s.travel || 0; document.getElementById('editPrivate').value = s.privateTrips || 0; document.getElementById('editSchools').value = s.schoolTrips || 0; document.getElementById('editEmployees').value = s.employeeTrips || 0; document.getElementById('editUber').value = s.uber || 0; document.getElementById('editDidi').value = s.didi || 0; document.getElementById('editIndriver').value = s.indriver || 0; document.getElementById('editExternal').value = s.external || 0; document.getElementById('editTravelT').value = s.travel || 0; document.getElementById('editPrivateT').value = s.privateTrips || 0; document.getElementById('editSchoolsT').value = s.schoolTrips || 0; document.getElementById('editEmployeesT').value = s.employeeTrips || 0; document.getElementById('editMinimumNet').value = s.minimumNet || 0; document.getElementById('editGas').value = s.gas || 0; document.getElementById('editFuel').value = s.fuel || 0; document.getElementById('editExtraExpenseTotal').value = s.system === 'third' ? Math.max(0, roundMoney((Number(s.expense) || 0) - (Number(s.gas) || 0) - (Number(s.fuel) || 0))) : (s.extraExpenseTotal || 0); document.getElementById('editExtraExpensesNote').style.display = s.system === 'third' ? 'block' : 'none'; document.getElementById('editExtraExpenseTotalLabel').textContent = s.system === 'third' ? 'المصروفات الإضافية بدون الغاز والبنزين (جنيه)' : 'إجمالي المصروفات الإضافية (جنيه)'; document.getElementById('editTransferMethod').value = s.transferMethod || ''; document.getElementById('editLateFee').value = lateFee; document.getElementById('editLateHours').value = lateHours; document.getElementById('editAutoLateFeeLabel').textContent = savedDuration.lateFee + ' جنيه (' + savedDuration.lateHours + ' ساعة تأخير)'; document.getElementById('editLateFeeReason').value = ''; recalcAdminEditPreview(); } else { adminControls.style.display = 'none'; currentReviewShift = null; }
