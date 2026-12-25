@@ -376,6 +376,9 @@ body{font-size:16px;line-height:1.55}
     <div class="section-title">💸 طلبات السلفة للمراجعة</div>
     <div id="adminLoanMeta" class="status-bar">طلبات السلف الواردة من الكباتن.</div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>التاريخ</th><th>المبلغ</th><th>السبب</th><th>الحالة</th><th>قرار الأدمن / سبب الرفض</th><th>إجراءات</th></tr></thead><tbody id="adminLoansTable"></tbody></table></div>
+    <div class="section-title">🧾 سجل إجراءات الأدمن</div>
+    <div class="status-bar">يسجل اسم الأدمن ونوع الإجراء وتاريخه وتفاصيله.</div>
+    <div class="table-wrap"><table><thead><tr><th>التاريخ والوقت</th><th>الأدمن</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody id="adminAuditTable"></tbody></table></div>
     <div class="section-title">💰 مديونيات الكباتن</div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>إجمالي المديونية</th><th>إجمالي المسدد</th><th>الرصيد الحالي</th><th>إجراءات</th></tr></thead><tbody id="debtsAdminTable"></tbody></table></div>
     <div class="section-title">📌 تفاصيل كل مديونية</div>
@@ -752,6 +755,23 @@ body{font-size:16px;line-height:1.55}
    ============================================================ */
 const COL_CAPTAINS = 'captains', COL_TRANS = 'transactions', COL_CARS = 'cars', COL_MAINT = 'vehicleMaintenance';
 const COL_ADMINS = 'admins', COL_DEBTS = 'debts', COL_PAYMENTS = 'payments', COL_LEAVES = 'leaveRequests', COL_LOANS = 'loanRequests';
+const COL_AUDIT = 'adminAuditLogs';
+async function logAdminAction(action, details) {
+  if (currentUser?.role !== 'admin') return;
+  try { await db.collection(COL_AUDIT).add({ adminId: currentUser.adminId || currentUser.id || '', adminName: currentUser.name || currentUser.username || 'أدمن', adminUsername: currentUser.username || '', action: String(action || ''), details: String(details || ''), createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdAtLocal: new Date().toISOString() }); }
+  catch (e) { console.error('تعذر حفظ سجل الأدمن:', e); }
+}
+async function getAdminAuditLogs() { const snap = await db.collection(COL_AUDIT).orderBy('createdAt','desc').limit(200).get(); return snap.docs.map(d => ({id:d.id,...d.data()})); }
+async function renderAdminAuditLogs() {
+  const tbody = document.getElementById('adminAuditTable'); if (!tbody) return;
+  try {
+    const logs = await getAdminAuditLogs();
+    tbody.innerHTML = logs.length ? logs.map(x => {
+      const dt = x.createdAt?.toDate ? x.createdAt.toDate().toLocaleString('ar-EG') : (x.createdAtLocal || '-');
+      return `<tr><td>${reportEscape(dt)}</td><td>${reportEscape(x.adminName || '-')} ${x.adminUsername ? '(' + reportEscape(x.adminUsername) + ')' : ''}</td><td>${reportEscape(x.action || '-')}</td><td>${reportEscape(x.details || '-')}</td></tr>`;
+    }).join('') : '<tr><td colspan="4" class="empty-msg">لا توجد إجراءات مسجلة</td></tr>';
+  } catch (e) { console.error(e); tbody.innerHTML = '<tr><td colspan="4" class="empty-msg">تعذر تحميل السجل؛ راجع صلاحيات Firestore</td></tr>'; }
+}
 
 function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
@@ -1893,9 +1913,10 @@ async function renderDebtsAdmin() {
       if (loanTbody) loanTbody.innerHTML = loanRequests.length ? loanRequests.map(r => {
         const cap = captains.find(c => c.id === r.captainId);
         const decision = r.status === 'rejected' ? `سبب الرفض: ${r.rejectReason || '-'}` : r.status === 'approved' ? `تمت الموافقة بواسطة ${r.decisionBy || 'الأدمن'} — اتسجلت مديونية عليه` : '-';
-        const actions = r.status === 'pending' ? `<button class="btn btn-gold btn-small" onclick="decideLoanRequest('${reportEscape(r.id)}','approved')">موافقة</button> <button class="btn btn-danger btn-small" onclick="decideLoanRequest('${reportEscape(r.id)}','rejected')">رفض</button>` : '-';
+        const actions = r.status === 'pending' ? `<button class="btn btn-gold btn-small" onclick="decideLoanRequest('${reportEscape(r.id)}','approved')">موافقة</button> <button class="btn btn-danger btn-small" onclick="decideLoanRequest('${reportEscape(r.id)}','rejected')">رفض</button>` : (r.status === 'rejected' || r.status === 'approved' ? `<button class="btn btn-danger btn-small" onclick="deleteLoanRequest('${reportEscape(r.id)}')">🗑️ حذف الطلب</button>` : '-');
         return `<tr><td>${reportEscape(cap?.name || r.captainName || 'كابتن محذوف')}</td><td>${reportEscape(r.date || '-')}</td><td style="color:#FFC107;font-weight:bold;">${reportAmount(r.amount)} ج</td><td>${reportEscape(r.reason || '-')}</td><td>${loanStatusBadge(r.status)}</td><td>${reportEscape(decision)}</td><td>${actions}</td></tr>`;
       }).join('') : '<tr><td colspan="7" class="empty-msg">لا توجد طلبات سلفة</td></tr>';
+      await renderAdminAuditLogs();
     } catch (e) { console.error('تعذر قراءة طلبات السلفة:', e); }
   }
   const tbody = document.getElementById('debtsAdminTable'); tbody.innerHTML = '';
@@ -2643,10 +2664,36 @@ async function decideLoanRequest(id, decision) {
   }
   try {
     await decideLoanRequestDB(id, decision, rejectReason);
+    const decidedReq = (await getLoanRequests()).find(x => x.id === id);
+    await logAdminAction(decision === 'approved' ? 'الموافقة على طلب سلفة' : 'رفض طلب سلفة', `الكابتن: ${decidedReq?.captainName || '-'}، المبلغ: ${decidedReq?.amount || 0} جنيه${rejectReason ? '، السبب: ' + rejectReason : ''}، رقم الطلب: ${id}`);
     toast(decision === 'approved' ? '✅ تمت الموافقة وتسجيل السلفة مديونية على الكابتن' : 'تم رفض طلب السلفة وإرسال سبب الرفض للكابتن');
     await renderDebtsAdmin(); refreshNotificationBell();
   } catch (e) { console.error(e); toast('لم يتم تحديث الطلب: ' + e.message, 'error'); }
 }
+async function deleteLoanRequest(id) {
+  if (!currentUser || currentUser.role !== 'admin') { toast('حذف طلبات السلفة للأدمن فقط', 'error'); return; }
+  const req = (await getLoanRequests()).find(r => r.id === id);
+  if (!req || !['rejected','approved'].includes(req.status)) { toast('يمكن حذف الطلبات المرفوضة أو الموافق عليها فقط', 'error'); return; }
+  const approved = req.status === 'approved';
+  const msg = approved
+    ? `حذف طلب السلفة الموافق عليه للكابتن ${req.captainName || ''} بمبلغ ${req.amount || 0} جنيه؟ سيتم حذف قيد مديونية السلفة المرتبط به أيضًا. هذا إجراء نهائي.`
+    : `حذف طلب السلفة المرفوض للكابتن ${req.captainName || ''}؟ هذا إجراء نهائي.`;
+  if (!confirm(msg)) return;
+  showLoading('جاري حذف طلب السلفة...');
+  try {
+    if (approved) {
+      const debtRef = db.collection(COL_DEBTS).doc(`loan_${id}`);
+      const debtSnap = await debtRef.get();
+      if (debtSnap.exists) await debtRef.delete();
+    }
+    await db.collection(COL_LOANS).doc(id).delete();
+    await logAdminAction(approved ? 'حذف طلب سلفة موافق عليه' : 'حذف طلب سلفة مرفوض', `الكابتن: ${req.captainName || '-'}، المبلغ: ${req.amount || 0} جنيه، رقم الطلب: ${id}${approved ? '، وحُذف قيد المديونية المرتبط' : ''}`);
+    toast('🗑️ تم حذف طلب السلفة');
+    await renderDebtsAdmin(); refreshNotificationBell();
+  } catch (e) { console.error(e); toast('تعذر حذف طلب السلفة: ' + e.message, 'error'); }
+  finally { hideLoading(); }
+}
+
 async function renderMyDebts() {
   const bal = await captainDebtBalance(currentUser.id);
   const balEl = document.getElementById('debtCurrentBalance');
