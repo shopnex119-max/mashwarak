@@ -533,7 +533,7 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>الصافي بعد المصروفات</label><input type="number" id="fsNet" readonly style="background:rgba(255,193,7,0.1);color:#c98200;font-weight:bold;"></div>
           <div class="form-group"><label>المبلغ المحول فعليًا *</label><input type="number" id="fsTransferred" placeholder="اكتب المبلغ المحول" oninput="calcFixed()"></div>
           <div class="form-group"><label>إجمالي الإيراد</label><input type="number" id="fsRevenue" readonly style="background:rgba(255,193,7,0.1);color:#FFC107;"></div>
-          <div class="form-group"><label>المتبقي بعد التحويل</label><input type="number" id="fsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
+          <div class="form-group"><label>المتبقي بعد التحويل (سالب = رصيد زائد ليك)</label><input type="number" id="fsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
         </div>
       </div>
 
@@ -597,7 +597,7 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>الصافي بعد المصروفات</label><input type="number" id="tsNet" readonly style="background:rgba(255,193,7,0.1);color:#c98200;font-weight:bold;"></div>
           <div class="form-group"><label>المبلغ المحول فعليًا *</label><input type="number" id="tsTransferred" placeholder="اكتب المبلغ المحول" oninput="calcThird()"></div>
           <div class="form-group"><label>إجمالي الإيراد</label><input type="number" id="tsTotalRevenue" readonly style="background:rgba(255,193,7,0.1);"></div>
-          <div class="form-group"><label>المتبقي بعد التحويل</label><input type="number" id="tsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
+          <div class="form-group"><label>المتبقي بعد التحويل (سالب = رصيد زائد ليك)</label><input type="number" id="tsRemaining" readonly style="background:rgba(255,193,7,0.1);"></div>
         </div>
       </div>
 
@@ -709,7 +709,7 @@ body{font-size:16px;line-height:1.55}
         <div class="form-row-3" style="margin-bottom:12px;">
           <div class="form-group"><label style="color:#FFC107;">الإيراد بعد التعديل</label><input type="number" id="editRevenuePreview" readonly style="background:rgba(0,0,0,0.5);"></div>
           <div class="form-group"><label style="color:#FFC107;">المصروف بعد التعديل</label><input type="number" id="editExpensePreview" readonly style="background:rgba(0,0,0,0.5);"></div>
-          <div class="form-group"><label style="color:#FFC107;">المتبقي بعد التعديل</label><input type="number" id="editRemaining" readonly style="background:rgba(0,0,0,0.5);"></div>
+          <div class="form-group"><label style="color:#FFC107;">المتبقي بعد التعديل (سالب = رصيد زائد للكابتن)</label><input type="number" id="editRemaining" readonly style="background:rgba(0,0,0,0.5);"></div>
         </div>
         <button class="btn btn-blue btn-small" onclick="saveAdminEdit()" style="width:100%;">💾 حفظ التعديلات</button>
       </div>
@@ -897,33 +897,70 @@ async function addShiftDebtOnce(shiftId, debtType, data) {
 async function approveShiftAtomically(shift) {
   const shiftRef = db.collection(COL_TRANS).doc(shift.id);
   const remainingRef = db.collection(COL_DEBTS).doc(`shift_shift_remaining_${shift.id}`);
+  const overRef = db.collection(COL_DEBTS).doc(`shift_over_transfer_${shift.id}`);
   const lateRef = db.collection(COL_DEBTS).doc(`shift_late_fee_${shift.id}`);
   const priorDebts = await getDebts();
-  const hasLegacyRemaining = priorDebts.some(d => d.shiftId === shift.id && d.type === 'shift_remaining');
-  const balanceBefore = (await captainDebtBalance(shift.captainId)).balance;
+  // قيود قديمة (legacy) لنفس الشيفت بمعرفات غير قياسية: لازم تتصفّر وتتسوى بالفرق عشان متتحسبش مرتين ولا تفضل عالقة بمبلغ قديم
+  const legacyRemainingDocs = priorDebts.filter(d => d.shiftId === shift.id && d.type === 'shift_remaining' && d.id !== `shift_shift_remaining_${shift.id}`);
+  const legacyOverDocs = priorDebts.filter(d => d.shiftId === shift.id && d.type === 'over_transfer' && d.id !== `shift_over_transfer_${shift.id}`);
+  const balanceInfoBefore = await captainDebtBalance(shift.captainId);
+  const balanceBefore = balanceInfoBefore.netBalance;
   return db.runTransaction(async transaction => {
-    const [shiftSnap, remainingSnap, lateSnap] = await Promise.all([transaction.get(shiftRef), transaction.get(remainingRef), transaction.get(lateRef)]);
+    const [shiftSnap, remainingSnap, overSnap, lateSnap] = await Promise.all([transaction.get(shiftRef), transaction.get(remainingRef), transaction.get(overRef), transaction.get(lateRef)]);
     if (!shiftSnap.exists) throw new Error('الشيفت غير موجود');
     const latest = shiftSnap.data();
     if (latest.status === 'closed') return { alreadyClosed: true };
     if (latest.status !== 'pending') throw new Error('الشيفت لم يعد معلقًا للمراجعة');
     const date = latest.date || shift.date || todayStr();
-    const remaining = roundMoney(Math.max(0, Number(latest.remaining) || 0)), lateFee = Math.max(0, Number(latest.lateFee) || 0);
+    const transferredAmt = roundMoney(Math.max(0, Number(latest.transferred) || 0));
+    const dueBase = latest.system === 'fixed' ? roundMoney(Number(latest.net != null ? latest.net : (Number(latest.revenue) || 0) - (Number(latest.expense) || 0)) || 0) : roundMoney(Number(latest.carShare) || 0);
+    const signedRemaining = roundMoney(dueBase - transferredAmt);
+    const remaining = roundMoney(Math.max(0, signedRemaining));
+    const overTransfer = roundMoney(Math.max(0, -signedRemaining));
+    const lateFee = Math.max(0, Number(latest.lateFee) || 0);
     let balanceAfter = balanceBefore;
     // المتبقي بعد التحويل = مديونية على الكابتن: بنظبط مستند مديونية المتبقي على المبلغ النهائي بالفرق بس
     // (إنشاء لو لسه مش موجود، أو تعديل بالفرق لو موجود من قبل، أو تصفير لو المتبقي بقى صفر بعد تعديل الأدمن)
     const remainingReason = 'متبقي الشيفت بعد التحويل (مديونية)';
-    if (!remainingSnap.exists && !hasLegacyRemaining) {
+    const legacyRemainingTotal = roundMoney(legacyRemainingDocs.reduce((s, d) => s + Math.max(0, Number(d.amount) || 0), 0));
+    const canonicalRemainingAmount = remainingSnap.exists ? Math.max(0, Number(remainingSnap.data().amount) || 0) : 0;
+    const existingRemainingTotal = roundMoney(canonicalRemainingAmount + legacyRemainingTotal);
+    if (!remainingSnap.exists && legacyRemainingDocs.length === 0) {
       if (remaining > 0) {
         balanceAfter = roundMoney(balanceAfter + remaining);
         transaction.set(remainingRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: remaining, balanceAfter, type: 'shift_remaining', reason: remainingReason, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
       }
-    } else if (remainingSnap.exists) {
-      const currentRemainingAmount = Math.max(0, Number(remainingSnap.data().amount) || 0);
-      if (roundMoney(currentRemainingAmount) !== remaining) {
-        balanceAfter = roundMoney(balanceAfter + (remaining - currentRemainingAmount));
-        transaction.update(remainingRef, { amount: remaining, balanceAfter, reason: remainingReason });
+    } else {
+      // تصفير أي قيود legacy، ثم ظبط القيد القياسي على المتبقي النهائي بالفرق بس (من غير تكرار)
+      const remainingBalanceAfter = roundMoney(balanceAfter + (remaining - existingRemainingTotal));
+      legacyRemainingDocs.forEach(d => { transaction.update(db.collection(COL_DEBTS).doc(d.id), { amount: 0, balanceAfter: remainingBalanceAfter, reason: remainingReason + ' (تصفير قيد قديم)' }); });
+      if (remainingSnap.exists) {
+        if (roundMoney(canonicalRemainingAmount) !== remaining) transaction.update(remainingRef, { amount: remaining, balanceAfter: remainingBalanceAfter, reason: remainingReason });
+      } else if (remaining > 0) {
+        transaction.set(remainingRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: remaining, balanceAfter: remainingBalanceAfter, type: 'shift_remaining', reason: remainingReason, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
       }
+      balanceAfter = remainingBalanceAfter;
+    }
+    // التحويل الزائد عن المطلوب = رصيد للكابتن (مبلغ سالب في المديونيات) بيتخصم من اللي عليه،
+    // ولو الأدمن عدّل التحويل نزولًا بنظبطه بالفرق أو بنصفّره.
+    const overReason = 'تحويل زائد عن المطلوب في الشيفت (رصيد للكابتن)';
+    const legacyOverTotal = roundMoney(legacyOverDocs.reduce((s, d) => s + Math.abs(Number(d.amount) || 0), 0));
+    const canonicalOverAmount = overSnap.exists ? Math.abs(Number(overSnap.data().amount) || 0) : 0;
+    const existingOverTotal = roundMoney(canonicalOverAmount + legacyOverTotal);
+    if (!overSnap.exists && legacyOverDocs.length === 0) {
+      if (overTransfer > 0) {
+        balanceAfter = roundMoney(balanceAfter - overTransfer);
+        transaction.set(overRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: -overTransfer, balanceAfter, type: 'over_transfer', reason: overReason, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      }
+    } else {
+      const overBalanceAfter = roundMoney(balanceAfter + (existingOverTotal - overTransfer));
+      legacyOverDocs.forEach(d => { transaction.update(db.collection(COL_DEBTS).doc(d.id), { amount: 0, balanceAfter: overBalanceAfter, reason: overReason + ' (تصفير قيد قديم)' }); });
+      if (overSnap.exists) {
+        if (roundMoney(canonicalOverAmount) !== overTransfer) transaction.update(overRef, { amount: -overTransfer, balanceAfter: overBalanceAfter, reason: overReason });
+      } else if (overTransfer > 0) {
+        transaction.set(overRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: -overTransfer, balanceAfter: overBalanceAfter, type: 'over_transfer', reason: overReason, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      }
+      balanceAfter = overBalanceAfter;
     }
     const isFullShift = (latest.shift === 'full' || shift.shift === 'full');
     const fullLateHours = Math.max(1, Math.round(lateFee / FULL_SHIFT_LATE_FEE));
@@ -931,23 +968,23 @@ async function approveShiftAtomically(shift) {
     if (latest.adminEditedLateFee) lateReason = `غرامة تأخير معدّلة من الأدمن (${lateFee} جنيه)` + (latest.lateFeeReason ? ` — ${latest.lateFeeReason}` : '');
     if (lateFee > 0) {
       if (!lateSnap.exists) {
-        balanceAfter += lateFee;
+        balanceAfter = roundMoney(balanceAfter + lateFee);
         transaction.set(lateRef, { captainId: shift.captainId, shiftId: shift.id, date, system: latest.system || shift.system, amount: lateFee, balanceAfter, type: 'late_fee', reason: lateReason, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
       } else {
         const currentLateAmount = Math.max(0, Number(lateSnap.data().amount) || 0);
         if (lateFee !== currentLateAmount) {
-          balanceAfter += (lateFee - currentLateAmount);
+          balanceAfter = roundMoney(balanceAfter + (lateFee - currentLateAmount));
           transaction.update(lateRef, { amount: lateFee, balanceAfter, reason: lateReason });
         }
       }
     } else if (lateSnap.exists) {
       const currentLateAmount = Math.max(0, Number(lateSnap.data().amount) || 0);
       if (currentLateAmount > 0) {
-        balanceAfter -= currentLateAmount;
+        balanceAfter = roundMoney(balanceAfter - currentLateAmount);
         transaction.update(lateRef, { amount: 0, balanceAfter, reason: lateReason });
       }
     }
-    transaction.update(shiftRef, { status: 'closed', approvedAt: firebase.firestore.FieldValue.serverTimestamp(), approvedBy: currentUser?.name || 'الأدمن' });
+    transaction.update(shiftRef, { status: 'closed', remaining, signedRemaining, overTransfer, approvedAt: firebase.firestore.FieldValue.serverTimestamp(), approvedBy: currentUser?.name || 'الأدمن' });
     return { alreadyClosed: false };
   });
 }
@@ -1058,9 +1095,10 @@ async function deleteCaptainFull(id) {
 }
 async function captainDebtBalance(capId) {
   const debts = await getDebts(); const payments = await getPayments();
-  const totalAdd = debts.filter(d => d.captainId === capId).reduce((s, d) => s + (d.amount || 0), 0);
-  const totalPaid = payments.filter(p => p.captainId === capId).reduce((s, p) => s + (p.amount || 0), 0);
-  return { totalAdd, totalPaid, balance: Math.max(0, totalAdd - totalPaid) };
+  const totalAdd = roundMoney(debts.filter(d => d.captainId === capId).reduce((s, d) => s + (Number(d.amount) || 0), 0));
+  const totalPaid = roundMoney(payments.filter(p => p.captainId === capId).reduce((s, p) => s + (Number(p.amount) || 0), 0));
+  const netBalance = roundMoney(totalAdd - totalPaid);
+  return { totalAdd, totalPaid, balance: roundMoney(Math.max(0, netBalance)), credit: roundMoney(Math.max(0, -netBalance)), netBalance };
 }
 
 /* ============================================================
@@ -1688,15 +1726,17 @@ async function renderDebtsAdmin() {
   for (const c of captains) {
     const totalAdd = debts.filter(d => d.captainId === c.id).reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
     const totalPaid = payments.filter(p => p.captainId === c.id).reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-    const balance = Math.max(0, totalAdd - totalPaid);
-    tbody.innerHTML += `<tr><td>${reportEscape(c.name || '-')}</td><td style="color:#FFC107;">${reportAmount(totalAdd)}</td><td style="color:#FFC107;">${reportAmount(totalPaid)}</td><td style="color:${balance > 0 ? '#EF5350' : '#FFC107'};font-weight:bold;">${reportAmount(balance)}</td><td><button class="btn btn-outline btn-small" onclick="showCaptainDebts('${reportEscape(c.id)}')">تفاصيل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${reportEscape(c.id)}')">حذف الكابتن</button></td></tr>`;
+    const netBal = roundMoney(totalAdd - totalPaid);
+    const balance = Math.max(0, netBal), credit = Math.max(0, -netBal);
+    const balanceText = credit > 0 ? `رصيد له ${reportAmount(credit)} ج` : reportAmount(balance);
+    tbody.innerHTML += `<tr><td>${reportEscape(c.name || '-')}</td><td style="color:#FFC107;">${reportAmount(totalAdd)}</td><td style="color:#FFC107;">${reportAmount(totalPaid)}</td><td style="color:${credit > 0 ? '#388e3c' : (balance > 0 ? '#EF5350' : '#FFC107')};font-weight:bold;">${balanceText}</td><td><button class="btn btn-outline btn-small" onclick="showCaptainDebts('${reportEscape(c.id)}')">تفاصيل</button> <button class="btn btn-danger btn-small" onclick="deleteCaptain('${reportEscape(c.id)}')">حذف الكابتن</button></td></tr>`;
   }
   const debtTbody = document.getElementById('allDebtsTable'); debtTbody.innerHTML = '';
   if (!debts.length) debtTbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد مديونيات</td></tr>';
   debts.forEach(d => {
     const cap = captains.find(c => c.id === d.captainId);
     const reason = d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : (d.type || 'مديونية'));
-    debtTbody.innerHTML += `<tr><td>${reportEscape(cap ? cap.name : 'محذوف')}</td><td>${reportEscape(d.date || '-')}</td><td style="color:#EF5350;font-weight:bold;">${reportAmount(d.amount)} ج</td><td>${reportEscape(reason)}</td><td>${reportEscape(d.shiftId || '-')}</td><td><button class="btn btn-danger btn-small" onclick="deleteDebt('${reportEscape(d.id)}')">حذف المديونية</button></td></tr>`;
+    debtTbody.innerHTML += `<tr><td>${reportEscape(cap ? cap.name : 'محذوف')}</td><td>${reportEscape(d.date || '-')}</td><td style="color:${(Number(d.amount) || 0) < 0 ? '#388e3c' : '#EF5350'};font-weight:bold;">${reportAmount(d.amount)} ج</td><td>${reportEscape(reason)}</td><td>${reportEscape(d.shiftId || '-')}</td><td><button class="btn btn-danger btn-small" onclick="deleteDebt('${reportEscape(d.id)}')">حذف المديونية</button></td></tr>`;
   });
   const payTbody = document.getElementById('allPaymentsTable'); payTbody.innerHTML = '';
   if (!payments.length) payTbody.innerHTML = '<tr><td colspan="5" class="empty-msg">لا توجد تسديدات</td></tr>';
@@ -1719,8 +1759,9 @@ async function deleteDebt(id) {
 async function showCaptainDebts(capId) {
   const cap = (await getCaptains()).find(c => c.id === capId), bal = await captainDebtBalance(capId);
   const items = (await getDebts()).filter(d => d.captainId === capId);
-  const lines = items.map(d => `${d.date || '-'} — ${d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : 'مديونية شيفت')} +${d.amount} ج`).join('\n');
-  alert(`💰 مديونيات ${cap ? cap.name : 'الكابتن'}\n\nالتراكم: ${bal.totalAdd} ج\nالمسدد: ${bal.totalPaid} ج\nالرصيد: ${bal.balance} ج\n\nتفاصيل الإضافات:\n${lines || 'لا توجد إضافات'}`);
+  const lines = items.map(d => `${d.date || '-'} — ${d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : (d.type === 'over_transfer' ? 'تحويل زائد (رصيد له)' : 'مديونية شيفت'))} ${Number(d.amount) < 0 ? '' : '+'}${d.amount} ج`).join('\n');
+  const balLine = bal.credit > 0 ? `الرصيد الدائن له: ${bal.credit} ج (بيتخصم من مديونيته الجاية)` : `الرصيد: ${bal.balance} ج`;
+  alert(`💰 مديونيات ${cap ? cap.name : 'الكابتن'}\n\nالتراكم (شامل خصم الرصيد الزائد): ${bal.totalAdd} ج\nالمسدد: ${bal.totalPaid} ج\n${balLine}\n\nتفاصيل الإضافات:\n${lines || 'لا توجد إضافات'}`);
 }
 
 function localDateInputValue(date) {
@@ -1987,7 +2028,8 @@ function fixedShiftTotals(kmUsed, tiers, tripAmounts, expenseTotal, transferred)
   const expense = roundMoney(expenseTotal);
   const net = roundMoney(revenue - expense);
   const transferredAmt = roundMoney(transferred);
-  return { tier, revenue, expense, net, transferred: transferredAmt, remaining: roundMoney(Math.max(0, net - transferredAmt)) };
+  const signedRemaining = roundMoney(net - transferredAmt);
+  return { tier, revenue, expense, net, transferred: transferredAmt, remaining: roundMoney(Math.max(0, signedRemaining)), signedRemaining, overTransfer: roundMoney(Math.max(0, -signedRemaining)) };
 }
 // قاعدة التلت والتلتين: إجمالي المصروفات (ومنها الغاز والبنزين) بيتخصم من الإيراد الأول،
 // وبعدين الصافي الناتج هو اللي بيتقسم: تلت للكابتن وتلتين للسيارة.
@@ -1998,7 +2040,8 @@ function thirdShiftTotals(revenueAmounts, expenseTotal, transferred) {
   const captainShare = roundMoney(net / 3);
   const carShare = roundMoney(net - captainShare); // conserve every piastre while preserving the 1/3–2/3 split
   const transferredAmt = roundMoney(transferred);
-  return { revenue, expense, net, captainShare, carShare, transferred: transferredAmt, remaining: roundMoney(Math.max(0, carShare - transferredAmt)) };
+  const signedRemaining = roundMoney(carShare - transferredAmt);
+  return { revenue, expense, net, captainShare, carShare, transferred: transferredAmt, remaining: roundMoney(Math.max(0, signedRemaining)), signedRemaining, overTransfer: roundMoney(Math.max(0, -signedRemaining)) };
 }
 let fixedCalcRequestId = 0;
 async function calcFixed() {
@@ -2017,7 +2060,7 @@ async function calcFixed() {
   document.getElementById('fsRevenue').value = totals.revenue;
   document.getElementById('fsTotalExtraExpense').value = totals.expense;
   document.getElementById('fsNet').value = totals.net;
-  document.getElementById('fsRemaining').value = totals.remaining;
+  document.getElementById('fsRemaining').value = totals.signedRemaining; // سالب = تحويل زائد، الزيادة رصيد للكابتن
 }
 function calcThird() {
   const kmStart = Number(currentOpenShift?.startOdometer) || 0, kmEnd = parseFloat(document.getElementById('tsKmEnd').value) || 0;
@@ -2037,7 +2080,7 @@ function calcThird() {
   document.getElementById('tsTotalRevenue').value = totals.revenue;
   document.getElementById('tsCaptainShare').value = totals.captainShare.toFixed(2);
   document.getElementById('tsCarShare').value = totals.carShare.toFixed(2);
-  document.getElementById('tsRemaining').value = totals.remaining.toFixed(2);
+  document.getElementById('tsRemaining').value = totals.signedRemaining.toFixed(2); // سالب = تحويل زائد، الزيادة رصيد للكابتن
 }
 
 /* ============================================================
@@ -2172,14 +2215,14 @@ async function closeShift() {
       const totals = fixedShiftTotals(kmUsed, cap?.tiers || { t1:0, t2:0, t3:0 }, trips, extraExp.total, transferred);
       if (transInput === '' && totals.net > 0) { closeFail('اكتب مبلغ التحويل في خانة «المبلغ المحول فعليًا»؛ ولو مفيش تحويل اكتب 0 صراحةً.'); return; }
       if (totals.net < 0) { closeFail('إجمالي المصروفات أكبر من الإيراد (الصافي ' + totals.net + ' ج)؛ راجع المصروفات والمشاوير الإضافية قبل الإرسال.'); return; }
-      if (transferred < 0 || transferred > totals.net) { closeFail('المبلغ المحول (' + transferred + ' ج) لا يمكن أن يتجاوز الصافي المتاح (' + totals.net + ' ج).'); return; }
+      if (transferred < 0) { closeFail('المبلغ المحول لا يمكن أن يكون سالبًا.'); return; } // التحويل الزائد عن الصافي مسموح: الزيادة بتبقى رصيدًا دائنًا للكابتن
       if (!['الأولى','الثانية','الثالثة'].includes(totals.tier.label)) { closeFail('المسافة المستهلكة (' + (kmEnd - kmStart) + ' كم) خارج شرائح الثابت من 1 إلى 600 كم؛ راجع قراءة عداد النهاية.'); return; }
       showLoading('جاري رفع الصور...');
       let endOdoImgUrl = null;
       try { if (window.capturedEndImage) { const blob = await (await fetch(window.capturedEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); } } catch (e) { console.warn('تعذر رفع صورة عداد النهاية، هيكمل الإرسال من غيرها:', e); endOdoImgUrl = null; }
       let transImgUrl = null;
       try { transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null; } catch (e) { console.warn('تعذر رفع صورة التحويل، هيكمل الإرسال من غيرها:', e); transImgUrl = null; }
-      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed, tier: totals.tier.label, tierValue: totals.tier.value, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, missingEndOdometerImg: !endOdoImgUrl, travel: trips[0], privateTrips: trips[1], schoolTrips: trips[2], employeeTrips: trips[3], extraExpenses: [], extraExpenseTotal: totals.expense, extraFuel: 0, extraGas: 0 };
+      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed, tier: totals.tier.label, tierValue: totals.tier.value, transferred, remaining: totals.remaining, signedRemaining: totals.signedRemaining, overTransfer: totals.overTransfer, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, missingEndOdometerImg: !endOdoImgUrl, travel: trips[0], privateTrips: trips[1], schoolTrips: trips[2], employeeTrips: trips[3], extraExpenses: [], extraExpenseTotal: totals.expense, extraFuel: 0, extraGas: 0 };
       for (let i = 0; i < extraExp.list.length; i++) { const it = extraExp.list[i]; if (it.imgFile) { try { it.img = await uploadFile(it.imgFile, 'tires'); } catch (e) { it.img = ''; } } }
       updateData.extraExpenses = extraExp.list.filter(e => e.name && Number(e.amount) > 0).map(e => ({ name: e.name, amount: e.amount, img: e.img || '' }));
       window.capturedEndImage = null;
@@ -2205,7 +2248,7 @@ async function closeShift() {
       if (transInput === '' && totals.carShare > 0) { closeFail('اكتب مبلغ التحويل في خانة «المبلغ المحول فعليًا»؛ ولو مفيش تحويل اكتب 0 صراحةً.'); return; }
       if (totals.net < 0) { closeFail('إجمالي المصروفات أكبر من الإيراد (الصافي ' + totals.net + ' ج)؛ راجع الغاز والبنزين والمصروفات الإضافية قبل الإرسال.'); return; }
       if (minimumNet > 0 && totals.net < minimumNet) { closeFail('الصافي (' + totals.net + ' ج) أقل من الحد الأدنى (' + minimumNet + ' ج)؛ لا يمكن إرسال الإغلاق كده.'); return; }
-      if (transferred < 0 || transferred > totals.carShare) { closeFail('المبلغ المحول (' + transferred + ' ج) لا يمكن أن يتجاوز نصيب السيارة (' + totals.carShare + ' ج).'); return; }
+      if (transferred < 0) { closeFail('المبلغ المحول لا يمكن أن يكون سالبًا.'); return; } // التحويل الزائد عن نصيب السيارة مسموح: الزيادة رصيد دائن للكابتن
       updateData.minimumNet = minimumNet;
       showLoading('جاري رفع الصور...');
       let transImgUrl = null;
@@ -2217,7 +2260,7 @@ async function closeShift() {
       const extraListWithImgs = extra.list.map((e, i) => ({ name: e.name, amount: e.amount, img: e.img || tireUrlsByIndex[i] || '' }));
       let endOdoImgUrl = null;
       try { if (window.capturedTsEndImage) { const blob = await (await fetch(window.capturedTsEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); } } catch (e) { console.warn('تعذر رفع صورة عداد النهاية، هيكمل الإرسال من غيرها:', e); endOdoImgUrl = null; }
-      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed: kmEnd - kmStart, uber: revenues[0], didi: revenues[1], indriver: revenues[2], external: revenues[3], travel: revenues[4], privateTrips: revenues[5], schoolTrips: revenues[6], employeeTrips: revenues[7], gas: extra.gas, fuel: extra.fuel, captainShare: totals.captainShare, carShare: totals.carShare, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, missingEndOdometerImg: !endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraListWithImgs.filter(e => e.name && Number(e.amount) > 0), extraExpenseTotal: totals.expense, extraFuel: extra.fuel, extraGas: extra.gas };
+      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed: kmEnd - kmStart, uber: revenues[0], didi: revenues[1], indriver: revenues[2], external: revenues[3], travel: revenues[4], privateTrips: revenues[5], schoolTrips: revenues[6], employeeTrips: revenues[7], gas: extra.gas, fuel: extra.fuel, captainShare: totals.captainShare, carShare: totals.carShare, transferred, remaining: totals.remaining, signedRemaining: totals.signedRemaining, overTransfer: totals.overTransfer, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, missingEndOdometerImg: !endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraListWithImgs.filter(e => e.name && Number(e.amount) > 0), extraExpenseTotal: totals.expense, extraFuel: extra.fuel, extraGas: extra.gas };
       window.capturedTsEndImage = null;
     } else { closeFail('نظام الإغلاق غير معروف'); return; }
     const freshShift = (await getTransactions()).find(x => x.id === shift.id);
@@ -2364,7 +2407,9 @@ async function renderMyHome() {
     }
   }
   document.getElementById('myLastShift').textContent = shifts.length > 0 ? shifts[shifts.length - 1].date : '-';
-  document.getElementById('myDebtTotal').textContent = (await captainDebtBalance(currentUser.id)).balance;
+  const myBal = await captainDebtBalance(currentUser.id);
+  document.getElementById('myDebtTotal').textContent = myBal.balance > 0 ? myBal.balance : (myBal.credit > 0 ? `رصيد له ${myBal.credit} ج` : '0');
+  document.getElementById('myDebtTotal').style.color = myBal.credit > 0 ? '#388e3c' : '';
   
   const tbody = document.getElementById('myRecentTable'); tbody.innerHTML = ''; 
   const recent = allTrans.filter(t => t.captainId === currentUser.id).slice(0, 5); 
@@ -2379,8 +2424,10 @@ async function renderMyTransactions() {
 }
 
 async function renderMyDebts() {
-  const bal = await captainDebtBalance(currentUser.id); 
-  document.getElementById('debtCurrentBalance').textContent = bal.balance; 
+  const bal = await captainDebtBalance(currentUser.id);
+  const balEl = document.getElementById('debtCurrentBalance');
+  balEl.textContent = bal.credit > 0 ? `رصيد دائن له: ${bal.credit} ج` : bal.balance;
+  balEl.style.color = bal.credit > 0 ? '#388e3c' : '';
   document.getElementById('debtTotalAccum').textContent = bal.totalAdd; 
   document.getElementById('debtTotalPaid').textContent = bal.totalPaid;
   
@@ -2389,18 +2436,19 @@ async function renderMyDebts() {
   
   const debtTbody = document.getElementById('debtsTable'); debtTbody.innerHTML = '';
   (await getDebts()).filter(d => d.captainId === currentUser.id).forEach(d => {
-    const debtLabel = d.type === 'late_fee' ? '⏰ غرامة تأخير' : (d.type === 'leave_excess' ? '🏖️ إجازة بدون رصيد' : systemBadge(d.system));
-    debtTbody.innerHTML += `<tr><td>${d.date || '-'}</td><td>${debtLabel}</td><td style="color:#EF5350;font-weight:bold;">+${d.amount}</td><td style="color:#FFC107;">${d.balanceAfter}</td></tr>`;
+    const debtLabel = d.type === 'late_fee' ? '⏰ غرامة تأخير' : (d.type === 'leave_excess' ? '🏖️ إجازة بدون رصيد' : (d.type === 'over_transfer' ? '💚 تحويل زائد (رصيد له)' : systemBadge(d.system)));
+    const amt = Number(d.amount) || 0;
+    debtTbody.innerHTML += `<tr><td>${d.date || '-'}</td><td>${debtLabel}</td><td style="color:${amt < 0 ? '#388e3c' : '#EF5350'};font-weight:bold;">${amt < 0 ? amt : '+' + amt}</td><td style="color:#FFC107;">${d.balanceAfter}</td></tr>`;
   });
   updatePayHint();
 }
 
-async function updatePayHint() { const bal = (await captainDebtBalance(currentUser.id)).balance, hint = document.getElementById('payHint'); if (bal <= 0) hint.innerHTML = '<span style="color:#FFC107;">✅ لا يوجد مديونية</span>'; else hint.innerHTML = `💰 المديونية: <strong style="color:#EF5350;">${bal} ج</strong>`; }
-async function validatePayAmount() { const bal = (await captainDebtBalance(currentUser.id)).balance, amount = parseFloat(document.getElementById('payAmount').value) || 0, hint = document.getElementById('payHint'); if (amount > bal) hint.innerHTML = `<span style="color:#EF5350;">❌ أكبر من المديونية (${bal})</span>`; else if (amount > 0) hint.innerHTML = `<span style="color:#FFC107;">✅ صحيح</span>`; else updatePayHint(); }
+async function updatePayHint() { const info = await captainDebtBalance(currentUser.id), hint = document.getElementById('payHint'); if (info.credit > 0) hint.innerHTML = `<span style="color:#388e3c;font-weight:bold;">💚 ليك رصيد دائن ${info.credit} ج من تحويلات زائدة — هيتخصم من أي مديونية جاية، ومفيش تسديد مطلوب دلوقتي.</span>`; else if (info.balance <= 0) hint.innerHTML = '<span style="color:#FFC107;">✅ لا يوجد مديونية</span>'; else hint.innerHTML = `💰 المديونية: <strong style="color:#EF5350;">${info.balance} ج</strong>`; }
+async function validatePayAmount() { const info = await captainDebtBalance(currentUser.id), bal = info.balance, amount = parseFloat(document.getElementById('payAmount').value) || 0, hint = document.getElementById('payHint'); if (info.credit > 0 && amount > 0) hint.innerHTML = `<span style="color:#388e3c;">💚 مفيش مديونية تسددها — ليك رصيد ${info.credit} ج هيتخصم من اللي جاي.</span>`; else if (amount > bal) hint.innerHTML = `<span style="color:#EF5350;">❌ أكبر من المديونية (${bal})</span>`; else if (amount > 0) hint.innerHTML = `<span style="color:#FFC107;">✅ صحيح</span>`; else updatePayHint(); }
 
 async function submitPayment() {
   const amount = parseFloat(document.getElementById('payAmount').value) || 0, method = document.getElementById('payMethod').value, note = document.getElementById('payNote').value.trim(), imgFile = document.getElementById('payImg').files[0], bal = (await captainDebtBalance(currentUser.id)).balance;
-  if (bal <= 0) { toast('لا يوجد مديونية', 'error'); return; } 
+  if (bal <= 0) { const ci = await captainDebtBalance(currentUser.id); toast(ci.credit > 0 ? `مفيش مديونية — ليك رصيد دائن ${ci.credit} ج` : 'لا يوجد مديونية', 'error'); return; }
   if (!amount || amount > bal) { toast('مبلغ غير صحيح', 'error'); return; } 
   if (!method) { toast('اختر طريقة الدفع', 'error'); return; } 
   if (!imgFile) { toast('صورة الإثبات مطلوبة', 'error'); return; }
@@ -2441,7 +2489,7 @@ async function showDetails(id) {
     <div><strong style="color:#EF5350;">المصروف:</strong> ${s.expense || 0} ج</div>
     <div><strong style="color:#FFC107;">الصافي:</strong> ${(s.revenue||0) - (s.expense||0)} ج</div>
     <div><strong style="color:#FFC107;">المحول:</strong> ${s.transferred || 0} ج</div>
-    <div><strong style="color:#FFC107;">المتبقي:</strong> ${s.remaining || 0} ج</div>
+    ${Number(s.overTransfer) > 0 || Number(s.signedRemaining) < 0 ? `<div><strong style="color:#388e3c;">رصيد زائد للكابتن (تحويل أكتر من المطلوب):</strong> ${s.overTransfer != null ? s.overTransfer : Math.abs(Number(s.signedRemaining) || 0)} ج — بيتخصم من مديونيته</div>` : `<div><strong style="color:#FFC107;">المتبقي (مديونية عليه):</strong> ${s.remaining || 0} ج</div>`}
     <div><strong style="color:#FFC107;">طريقة التحويل:</strong> ${s.transferMethod || '-'}</div>
     <div><strong style="color:#FFC107;">كيلوهات:</strong> ${s.startOdometer || 0} → ${s.kmEnd || 0} (مستهلك: ${s.kmUsed || 0})</div>
   </div>`;
@@ -2512,20 +2560,20 @@ async function recalcAdminEditPreview() {
       document.getElementById('editTierValue').value = totals.tier.value;
       document.getElementById('editRevenuePreview').value = totals.revenue;
       document.getElementById('editExpensePreview').value = totals.expense;
-      remEl.value = totals.remaining;
+      remEl.value = totals.signedRemaining; // سالب = رصيد زائد للكابتن
     } else {
       const revenues = [adminEditNum('editUber'), adminEditNum('editDidi'), adminEditNum('editIndriver'), adminEditNum('editExternal'), adminEditNum('editTravelT'), adminEditNum('editPrivateT'), adminEditNum('editSchoolsT'), adminEditNum('editEmployeesT')];
       const expenseTotal = adminEditNum('editGas') + adminEditNum('editFuel') + adminEditNum('editExtraExpenseTotal');
       const totals = thirdShiftTotals(revenues, expenseTotal, newTrans);
       document.getElementById('editRevenuePreview').value = totals.revenue;
       document.getElementById('editExpensePreview').value = totals.expense;
-      remEl.value = totals.remaining;
+      remEl.value = totals.signedRemaining; // سالب = رصيد زائد للكابتن
     }
   } catch (e) { console.error('تعذر حساب معاينة التعديل:', e); }
 }
 async function approveShift() {
   if (!currentReviewShiftId) return;
-  if (!confirm('تأكيد الموافقة النهائية؟ سيتم حفظ أي تعديلات غير محفوظة ثم إضافة المتبقي وغرامة التأخير (بالمبلغ المعدّل) إلى مديونية الكابتن.')) return;
+  if (!confirm('تأكيد الموافقة النهائية؟ سيتم حفظ أي تعديلات غير محفوظة، ثم: لو الكابتن محوّل أقل من المطلوب هيتضاف الفرق مديونية عليه، ولو محوّل أكتر الزيادة هتتحفظ رصيدًا دائنًا له بيتخصم من مديونيته، بالإضافة لغرامة التأخير (بالمبلغ المعدّل) إن وجدت.')) return;
   showLoading('جاري الموافقة...');
   try {
     const saved = await saveAdminEdit(true);
@@ -2586,9 +2634,8 @@ async function saveAdminEdit(silent = false) {
       const totals = fixedShiftTotals(fixedKmUsed, tiers, trips, newExtraExpenseTotal, newTrans);
       if (!['الأولى','الثانية','الثالثة'].includes(totals.tier.label)) { toast('المسافة خارج شرائح النظام الثابت (1 إلى 600 كم)', 'error'); return false; }
       if (totals.net < 0) { toast('المصروفات أكبر من الإيراد؛ راجع بيانات الشيفت', 'error'); return false; }
-      if (newTrans > totals.net) { toast(`المحول ${newTrans} ج أكبر من الصافي المتاح ${totals.net} ج`, 'error'); return false; }
       updateData.tierValue = totals.tier.value; updateData.tier = totals.tier.label; updateData.revenue = totals.revenue; updateData.expense = totals.expense; updateData.extraExpenseTotal = totals.expense;
-      updateData.travel = trips[0]; updateData.privateTrips = trips[1]; updateData.schoolTrips = trips[2]; updateData.employeeTrips = trips[3]; updateData.remaining = totals.remaining;
+      updateData.travel = trips[0]; updateData.privateTrips = trips[1]; updateData.schoolTrips = trips[2]; updateData.employeeTrips = trips[3]; updateData.remaining = totals.remaining; updateData.signedRemaining = totals.signedRemaining; updateData.overTransfer = totals.overTransfer;
     } else {
       const revenues = [adminEditNum('editUber'), adminEditNum('editDidi'), adminEditNum('editIndriver'), adminEditNum('editExternal'), adminEditNum('editTravelT'), adminEditNum('editPrivateT'), adminEditNum('editSchoolsT'), adminEditNum('editEmployeesT')].map(v => Math.max(0, v));
       const newGas = roundMoney(Math.max(0, adminEditNum('editGas'))), newFuel = roundMoney(Math.max(0, adminEditNum('editFuel')));
@@ -2597,14 +2644,13 @@ async function saveAdminEdit(silent = false) {
       const minimumNet = Math.max(0, adminEditNum('editMinimumNet'));
       if (totals.net < 0) { toast('المصروفات أكبر من الإيراد؛ راجع بيانات الشيفت', 'error'); return false; }
       if (minimumNet > 0 && totals.net < minimumNet) { toast(`الصافي ${totals.net} ج أقل من الحد الأدنى ${minimumNet} ج`, 'error'); return false; }
-      if (newTrans > totals.carShare) { toast(`المحول ${newTrans} ج أكبر من نصيب السيارة ${totals.carShare} ج`, 'error'); return false; }
       updateData.uber = revenues[0]; updateData.didi = revenues[1]; updateData.indriver = revenues[2]; updateData.external = revenues[3];
       updateData.travel = revenues[4]; updateData.privateTrips = revenues[5]; updateData.schoolTrips = revenues[6]; updateData.employeeTrips = revenues[7];
       updateData.gas = newGas; updateData.fuel = newFuel; updateData.extraExpenseTotal = totals.expense; updateData.extraGas = newGas; updateData.extraFuel = newFuel; updateData.minimumNet = minimumNet;
-      updateData.revenue = totals.revenue; updateData.expense = totals.expense; updateData.captainShare = totals.captainShare; updateData.carShare = totals.carShare; updateData.remaining = totals.remaining;
+      updateData.revenue = totals.revenue; updateData.expense = totals.expense; updateData.captainShare = totals.captainShare; updateData.carShare = totals.carShare; updateData.remaining = totals.remaining; updateData.signedRemaining = totals.signedRemaining; updateData.overTransfer = totals.overTransfer;
     }
     await updatePendingShiftDB(s.id, updateData);
-    document.getElementById('editRemaining').value = updateData.remaining;
+    document.getElementById('editRemaining').value = updateData.signedRemaining; // سالب = تحويل زائد (رصيد للكابتن)
     if (!silent) { toast('✏️ تم حفظ التعديلات'); await showDetails(s.id); }
     return true;
   } catch (e) { console.error(e); toast('خطأ: ' + e.message, 'error'); return false; }
@@ -2618,10 +2664,10 @@ async function exportExcel() {
   showLoading('جاري التصدير...'); 
   try { 
     const trans = await getTransactions(), caps = await getCaptains(); 
-    let csv = '\uFEFF=== الشيفتات ===\nالكابتن,النظام,السيارة,التاريخ,الوردية,الحالة,الإيراد,المصروف,الصافي,المحول,المتبقي,طريقة التحويل\n'; 
+    let csv = '\uFEFF=== الشيفتات ===\nالكابتن,النظام,السيارة,التاريخ,الوردية,الحالة,الإيراد,المصروف,الصافي,المحول,المتبقي,تحويل زائد (رصيد للكابتن),طريقة التحويل\n'; 
     trans.forEach(s => { 
       const cap = caps.find(c => c.id === s.captainId); 
-      csv += [cap ? cap.name : 'محذوف', s.system === 'fixed' ? 'ثابت' : 'تلت', s.carPlate || '-', s.date || '-', shiftName(s.shift), s.status, s.revenue || 0, s.expense || 0, (s.revenue||0) - (s.expense||0), s.transferred || 0, s.remaining || 0, s.transferMethod || '-'].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',') + '\n'; 
+      csv += [cap ? cap.name : 'محذوف', s.system === 'fixed' ? 'ثابت' : 'تلت', s.carPlate || '-', s.date || '-', shiftName(s.shift), s.status, s.revenue || 0, s.expense || 0, (s.revenue||0) - (s.expense||0), s.transferred || 0, s.remaining || 0, s.overTransfer || 0, s.transferMethod || '-'].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',') + '\n'; 
     }); 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' }), a = document.createElement('a'); 
     a.href = URL.createObjectURL(blob); a.download = 'mashwarak_' + todayStr() + '.csv'; a.click(); 
