@@ -496,7 +496,7 @@ body{font-size:16px;line-height:1.55}
       <div id="fixedForm" style="display:none;">
         <div class="section-title">📸 عداد النهاية</div>
         <div class="form-group">
-          <label>ارفع صورة عداد النهاية *</label>
+          <label>ارفع صورة عداد النهاية (اختياري — لو رفعها الأدمن هيشوفها في المراجعة)</label>
           <input type="file" id="endOdomImg" accept="image/*" onchange="handleImageUpload('end', this)">
           <div class="ocr-loading" id="endOcrLoading">🤖 جاري قراءة الأرقام...</div>
           <div class="ocr-result" id="endOcrResult"></div>
@@ -540,7 +540,7 @@ body{font-size:16px;line-height:1.55}
       <div id="thirdForm" style="display:none;">
         <div class="section-title">📸 عداد النهاية</div>
         <div class="form-group">
-          <label>ارفع صورة عداد النهاية *</label>
+          <label>ارفع صورة عداد النهاية (اختياري — لو رفعها الأدمن هيشوفها في المراجعة)</label>
           <input type="file" id="tsEndOdomImg" accept="image/*" onchange="handleImageUpload('tsEnd', this)">
           <div class="ocr-loading" id="tsEndOcrLoading">🤖 جاري قراءة الأرقام...</div>
           <div class="ocr-result" id="tsEndOcrResult"></div>
@@ -606,6 +606,7 @@ body{font-size:16px;line-height:1.55}
         <button class="btn btn-gps" id="btnEndGps" onclick="captureEndLocation()">📍 إرسال موقعي</button>
         <div id="endGpsInfo" style="margin-top:8px;font-size:12px;color:#9E9E9E;text-align:center;"></div>
       </div>
+      <div id="closeShiftError" style="display:none;background:#fff1f0;border:1px solid #ef9a9a;color:#c62828;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px;font-weight:700;line-height:1.8;"></div>
       <button class="btn btn-danger" id="closeShiftBtn" onclick="closeShift()">🔒 تأكيد وإرسال للمراجعة</button>
     </div>
   </div>
@@ -860,7 +861,7 @@ async function addVehicleMaintenanceDB(data) { const ref = await db.collection(C
 async function deleteVehicleMaintenanceDB(id) { await db.collection(COL_MAINT).doc(id).delete(); }
 async function getTransactions() { const snap = await db.collection(COL_TRANS).orderBy('createdAt', 'desc').get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })); }
 async function addTransactionDB(data) { const ref = await db.collection(COL_TRANS).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
-async function updateTransactionDB(id, data) { await db.collection(COL_TRANS).doc(id).update(data); }
+async function updateTransactionDB(id, data) { const clean = {}; Object.keys(data || {}).forEach(k => { if (data[k] !== undefined) clean[k] = data[k]; }); await db.collection(COL_TRANS).doc(id).update(clean); }
 async function updatePendingShiftDB(id, data) {
   const ref = db.collection(COL_TRANS).doc(id);
   return db.runTransaction(async transaction => {
@@ -2031,6 +2032,7 @@ async function renderCloseShift() {
   if (shiftDurationTimer) { clearInterval(shiftDurationTimer); shiftDurationTimer = null; }
 
   if (!openShift) {
+    renderCloseShift._lastOpenShiftId = null;
     const emptyMessage = document.getElementById('noOpenShiftMsg');
     emptyMessage.textContent = pendingShift ? '⏳ تم إرسال طلب إغلاق الشيفت للأدمن وهو في انتظار المراجعة. لا يمكن بدء شيفت جديد حتى صدور القرار.' : '⚠️ لا يوجد شيفت مفتوح حالياً.';
     emptyMessage.style.display = 'block';
@@ -2059,10 +2061,17 @@ async function renderCloseShift() {
   if (openShift.system === 'fixed') { document.getElementById('fixedForm').style.display = 'block'; document.getElementById('thirdForm').style.display = 'none'; calcFixed(); } 
   else { document.getElementById('fixedForm').style.display = 'none'; document.getElementById('thirdForm').style.display = 'block'; calcThird(); }
   
-  selectedEndLocation = null; 
-  const btnE = document.getElementById('btnEndGps'); 
-  if (btnE) { btnE.classList.remove('gps-done'); btnE.textContent = '📍 إرسال موقعي'; btnE.disabled = false; } 
-  document.getElementById('endGpsInfo').textContent = '';
+  if (renderCloseShift._lastOpenShiftId !== openShift.id) {
+    renderCloseShift._lastOpenShiftId = openShift.id;
+    selectedEndLocation = null;
+    const btnE = document.getElementById('btnEndGps');
+    if (btnE) { btnE.classList.remove('gps-done'); btnE.textContent = '📍 إرسال موقعي'; btnE.disabled = false; }
+    document.getElementById('endGpsInfo').textContent = '';
+    clearCloseError();
+  } else if (selectedEndLocation) {
+    const btnE = document.getElementById('btnEndGps');
+    if (btnE) { btnE.classList.add('gps-done'); btnE.textContent = '✅ تم تسجيل الموقع'; btnE.disabled = false; }
+  }
 }
 
 /* ============================================================
@@ -2082,7 +2091,7 @@ function updateExtraExpenseImg(prefix, index, input) {
 function validateTireExpensePhotos(prefix) {
   const list = prefix === 'fs' ? fsExtraExpenses : tsExtraExpenses;
   const tireBad = list.filter(e => e.name === 'كاوتش' && Number(e.amount) > 0 && !e.imgFile && !e.img);
-  if (tireBad.length) { toast('صورة إثبات الكاوتش (المسمار) مطلوبة لكل مصروف كاوتش قبل إرسال الإغلاق', 'error'); return false; }
+  if (tireBad.length) { if (typeof showCloseError === 'function') showCloseError('صورة إثبات الكاوتش (المسمار) مطلوبة لكل مصروف كاوتش قبل إرسال الإغلاق'); else toast('صورة إثبات الكاوتش (المسمار) مطلوبة لكل مصروف كاوتش قبل إرسال الإغلاق', 'error'); return false; }
   return true;
 }
 function renderExtraExpenses(prefix) {
@@ -2109,9 +2118,17 @@ function toggleTransferImg(prefix) { const m = document.getElementById(prefix + 
 /* ============================================================
    16. إغلاق الشيفت (للمراجعة)
    ============================================================ */
+function showCloseError(msg) {
+  const box = document.getElementById('closeShiftError');
+  if (box) { box.textContent = '⚠️ ' + msg; box.style.display = 'block'; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  toast(msg, 'error');
+}
+function clearCloseError() { const box = document.getElementById('closeShiftError'); if (box) { box.style.display = 'none'; box.textContent = ''; } }
+function closeFail(msg) { showCloseError(msg); return false; }
 async function closeShift() {
-  if (!currentOpenShift) { toast('لا يوجد شيفت مفتوح', 'error'); return; }
-  if (!selectedEndLocation) { toast('أرسل موقع النهاية أولاً', 'error'); return; }
+  clearCloseError();
+  if (!currentOpenShift) { showCloseError('لا يوجد شيفت مفتوح حالياً. افتح تبويب إغلاق الشيفت من جديد أو ابدأ شيفت جديداً.'); return; }
+  if (!selectedEndLocation) { showCloseError('أرسل موقع النهاية أولاً: دوس على زرار «إرسال موقعي» تحت عنوان موقع النهاية وسيب الـ GPS يشتغل.'); return; }
   const shift = { ...currentOpenShift };
   const closingSystem = shift.closeSystem || shift.system;
   disableBtn('closeShiftBtn', '⏳ جاري الحفظ ورفع الصور...');
@@ -2127,23 +2144,23 @@ async function closeShift() {
       const transInput = document.getElementById('fsTransferred').value.trim();
       const transferred = roundMoney(parseFloat(transInput) || 0);
       const transMethod = document.getElementById('fsTransferMethod').value, transImg = document.getElementById('fsTransferImg').files[0];
-      if (kmEnd <= kmStart) { toast('كيلوهات النهاية لازم تكون أكبر من البداية', 'error'); return; }
-      if (trips.some(v => v < 0)) { toast('قيم المشاوير الإضافية لا يمكن أن تكون سالبة', 'error'); return; }
-      if (!transMethod) { toast('اختر طريقة التحويل', 'error'); return; }
-      if (transMethod !== 'كاش' && !transImg) { toast('صورة التحويل مطلوبة', 'error'); return; }
+      if (kmEnd <= kmStart) { closeFail('كيلوهات النهاية لازم تكون أكبر من كيلوهات البداية (' + kmStart + '). اكتب قراءة العداد الصحيحة في خانة كيلوهات النهاية.'); return; }
+      if (trips.some(v => v < 0)) { closeFail('قيم المشاوير الإضافية (سفر / خاصة / مدارس / موظفيين) لا يمكن أن تكون سالبة.'); return; }
+      if (!transMethod) { closeFail('اختر طريقة التحويل من القائمة قبل الإرسال.'); return; }
       if (!validateTireExpensePhotos('fs')) return;
       const cap = (await getCaptains()).find(c => c.id === shift.captainId);
       const kmUsed = kmEnd - kmStart, extraExp = getExtraExpensesTotal('fs');
       const totals = fixedShiftTotals(kmUsed, cap?.tiers || { t1:0, t2:0, t3:0 }, trips, extraExp.total, transferred);
-      if (transInput === '' && totals.net > 0) { toast('اكتب مبلغ التحويل؛ اكتب 0 صراحةً لو لم يتم تحويل مبلغ', 'error'); return; }
-      if (totals.net < 0) { toast('إجمالي المصروفات أكبر من الإيراد؛ لا يمكن إرسال الإغلاق', 'error'); return; }
-      if (transferred < 0 || transferred > totals.net) { toast(`المحول ${transferred} ج لا يمكن أن يتجاوز الصافي المتاح ${totals.net} ج`, 'error'); return; }
-      if (!['الأولى','الثانية','الثالثة'].includes(totals.tier.label)) { toast('المسافة خارج الشرائح المحددة من 1 إلى 600 كم؛ راجع قراءة العداد قبل الإغلاق', 'error'); return; }
+      if (transInput === '' && totals.net > 0) { closeFail('اكتب مبلغ التحويل في خانة «المبلغ المحول فعليًا»؛ ولو مفيش تحويل اكتب 0 صراحةً.'); return; }
+      if (totals.net < 0) { closeFail('إجمالي المصروفات أكبر من الإيراد (الصافي ' + totals.net + ' ج)؛ راجع المصروفات والمشاوير الإضافية قبل الإرسال.'); return; }
+      if (transferred < 0 || transferred > totals.net) { closeFail('المبلغ المحول (' + transferred + ' ج) لا يمكن أن يتجاوز الصافي المتاح (' + totals.net + ' ج).'); return; }
+      if (!['الأولى','الثانية','الثالثة'].includes(totals.tier.label)) { closeFail('المسافة المستهلكة (' + (kmEnd - kmStart) + ' كم) خارج شرائح الثابت من 1 إلى 600 كم؛ راجع قراءة عداد النهاية.'); return; }
       showLoading('جاري رفع الصور...');
       let endOdoImgUrl = null;
-      if (window.capturedEndImage) { const blob = await (await fetch(window.capturedEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); }
-      const transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null;
-      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed, tier: totals.tier.label, tierValue: totals.tier.value, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, travel: trips[0], privateTrips: trips[1], schoolTrips: trips[2], employeeTrips: trips[3], extraExpenses: [], extraExpenseTotal: totals.expense, extraFuel: 0, extraGas: 0 };
+      try { if (window.capturedEndImage) { const blob = await (await fetch(window.capturedEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); } } catch (e) { console.warn('تعذر رفع صورة عداد النهاية، هيكمل الإرسال من غيرها:', e); endOdoImgUrl = null; }
+      let transImgUrl = null;
+      try { transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null; } catch (e) { console.warn('تعذر رفع صورة التحويل، هيكمل الإرسال من غيرها:', e); transImgUrl = null; }
+      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed, tier: totals.tier.label, tierValue: totals.tier.value, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, missingEndOdometerImg: !endOdoImgUrl, travel: trips[0], privateTrips: trips[1], schoolTrips: trips[2], employeeTrips: trips[3], extraExpenses: [], extraExpenseTotal: totals.expense, extraFuel: 0, extraGas: 0 };
       for (let i = 0; i < extraExp.list.length; i++) { const it = extraExp.list[i]; if (it.imgFile) { try { it.img = await uploadFile(it.imgFile, 'tires'); } catch (e) { it.img = ''; } } }
       updateData.extraExpenses = extraExp.list.filter(e => e.name && Number(e.amount) > 0).map(e => ({ name: e.name, amount: e.amount, img: e.img || '' }));
       window.capturedEndImage = null;
@@ -2154,42 +2171,44 @@ async function closeShift() {
       const transInput = document.getElementById('tsTransferred').value.trim();
       const transferred = roundMoney(parseFloat(transInput) || 0);
       const transMethod = document.getElementById('tsTransferMethod').value, transImg = document.getElementById('tsTransferImg').files[0];
-      if (kmEnd <= kmStart) { toast('كيلوهات النهاية لازم تكون أكبر من البداية', 'error'); return; }
-      if (revenues.some(v => v < 0)) { toast('الإيرادات لا يمكن أن تكون سالبة', 'error'); return; }
-      if (!transMethod) { toast('اختر طريقة التحويل', 'error'); return; }
-      if (transMethod !== 'كاش' && !transImg) { toast('صورة التحويل مطلوبة', 'error'); return; }
+      if (kmEnd <= kmStart) { closeFail('كيلوهات النهاية لازم تكون أكبر من كيلوهات البداية (' + kmStart + '). اكتب قراءة العداد الصحيحة في خانة كيلوهات النهاية.'); return; }
+      if (revenues.some(v => v < 0)) { closeFail('الإيرادات (أوبر / ديدي / إندرايفر / مشوار خارجي / المشاوير الإضافية) لا يمكن أن تكون سالبة.'); return; }
+      if (!transMethod) { closeFail('اختر طريقة التحويل من القائمة قبل الإرسال.'); return; }
       if (!validateTireExpensePhotos('ts')) return;
       const gasFieldAmt = Math.max(0, parseFloat(document.getElementById('tsGas').value) || 0);
       const fuelFieldAmt = Math.max(0, parseFloat(document.getElementById('tsFuel').value) || 0);
-      if (gasFieldAmt > 0 && document.getElementById('tsGasImgs').files.length === 0) { toast('ارفع صورة واحدة على الأقل من إيصالات الغاز', 'error'); return; }
-      if (fuelFieldAmt > 0 && document.getElementById('tsFuelImgs').files.length === 0) { toast('ارفع صورة واحدة على الأقل من إيصالات البنزين', 'error'); return; }
+      if (gasFieldAmt > 0 && document.getElementById('tsGasImgs').files.length === 0) { closeFail('كتبت إجمالي غاز ' + gasFieldAmt + ' ج — ارفع صورة واحدة على الأقل من إيصالات الغاز، أو صفّر مبلغ الغاز.'); return; }
+      if (fuelFieldAmt > 0 && document.getElementById('tsFuelImgs').files.length === 0) { closeFail('كتبت إجمالي بنزين ' + fuelFieldAmt + ' ج — ارفع صورة واحدة على الأقل من إيصالات البنزين، أو صفّر مبلغ البنزين.'); return; }
       const cap = (await getCaptains()).find(c => c.id === shift.captainId);
       const minimumNet = Math.max(0, Number(cap?.minimumNet) || 0), extraExpRaw = getExtraExpensesTotal('ts');
       const extraExp = { ...extraExpRaw, gas: extraExpRaw.gas + gasFieldAmt, fuel: extraExpRaw.fuel + fuelFieldAmt, total: extraExpRaw.total + gasFieldAmt + fuelFieldAmt };
       const totals = thirdShiftTotals(revenues, extraExp.total, transferred);
-      if (transInput === '' && totals.carShare > 0) { toast('اكتب مبلغ التحويل؛ اكتب 0 صراحةً لو لم يتم تحويل مبلغ', 'error'); return; }
-      if (totals.net < 0) { toast('إجمالي المصروفات أكبر من الإيراد؛ لا يمكن إرسال الإغلاق', 'error'); return; }
-      if (minimumNet > 0 && totals.net < minimumNet) { toast(`لا يمكن إغلاق الشيفت: الصافي ${totals.net} ج أقل من الحد الأدنى ${minimumNet} ج`, 'error'); return; }
-      if (transferred < 0 || transferred > totals.carShare) { toast(`المحول ${transferred} ج لا يمكن أن يتجاوز نصيب السيارة ${totals.carShare} ج`, 'error'); return; }
+      if (transInput === '' && totals.carShare > 0) { closeFail('اكتب مبلغ التحويل في خانة «المبلغ المحول فعليًا»؛ ولو مفيش تحويل اكتب 0 صراحةً.'); return; }
+      if (totals.net < 0) { closeFail('إجمالي المصروفات أكبر من الإيراد (الصافي ' + totals.net + ' ج)؛ راجع الغاز والبنزين والمصروفات الإضافية قبل الإرسال.'); return; }
+      if (minimumNet > 0 && totals.net < minimumNet) { closeFail('الصافي (' + totals.net + ' ج) أقل من الحد الأدنى (' + minimumNet + ' ج)؛ لا يمكن إرسال الإغلاق كده.'); return; }
+      if (transferred < 0 || transferred > totals.carShare) { closeFail('المبلغ المحول (' + transferred + ' ج) لا يمكن أن يتجاوز نصيب السيارة (' + totals.carShare + ' ج).'); return; }
       updateData.minimumNet = minimumNet;
       showLoading('جاري رفع الصور...');
-      const transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null;
+      let transImgUrl = null;
+      try { transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null; } catch (e) { console.warn('تعذر رفع صورة التحويل، هيكمل الإرسال من غيرها:', e); transImgUrl = null; }
       const gasUrls = await uploadFiles(document.getElementById('tsGasImgs').files, 'gas'), fuelUrls = await uploadFiles(document.getElementById('tsFuelImgs').files, 'fuel');
       const tireUrlsByIndex = {};
       for (let i = 0; i < tsExtraExpenses.length; i++) { const it = tsExtraExpenses[i]; if (it.imgFile) { try { tireUrlsByIndex[i] = await uploadFile(it.imgFile, 'tires'); } catch (e) { tireUrlsByIndex[i] = ''; } } }
+      const extra = extraExp;
       const extraListWithImgs = extra.list.map((e, i) => ({ name: e.name, amount: e.amount, img: e.img || tireUrlsByIndex[i] || '' }));
       let endOdoImgUrl = null;
-      if (window.capturedTsEndImage) { const blob = await (await fetch(window.capturedTsEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); }
-      const extra = extraExp;
-      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed: kmEnd - kmStart, uber: revenues[0], didi: revenues[1], indriver: revenues[2], external: revenues[3], travel: revenues[4], privateTrips: revenues[5], schoolTrips: revenues[6], employeeTrips: revenues[7], gas: extra.gas, fuel: extra.fuel, captainShare: totals.captainShare, carShare: totals.carShare, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraListWithImgs.filter(e => e.name && Number(e.amount) > 0), extraExpenseTotal: totals.expense, extraFuel: extra.fuel, extraGas: extra.gas };
+      try { if (window.capturedTsEndImage) { const blob = await (await fetch(window.capturedTsEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); } } catch (e) { console.warn('تعذر رفع صورة عداد النهاية، هيكمل الإرسال من غيرها:', e); endOdoImgUrl = null; }
+      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed: kmEnd - kmStart, uber: revenues[0], didi: revenues[1], indriver: revenues[2], external: revenues[3], travel: revenues[4], privateTrips: revenues[5], schoolTrips: revenues[6], employeeTrips: revenues[7], gas: extra.gas, fuel: extra.fuel, captainShare: totals.captainShare, carShare: totals.carShare, transferred, remaining: totals.remaining, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, missingEndOdometerImg: !endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraListWithImgs.filter(e => e.name && Number(e.amount) > 0), extraExpenseTotal: totals.expense, extraFuel: extra.fuel, extraGas: extra.gas };
       window.capturedTsEndImage = null;
-    } else { toast('نظام الإغلاق غير معروف', 'error'); return; }
+    } else { closeFail('نظام الإغلاق غير معروف'); return; }
+    const freshShift = (await getTransactions()).find(x => x.id === shift.id);
+    if (!freshShift || freshShift.status !== 'open') { showCloseError('الشيفت ده مبقاش مفتوح (ممكن يكون اتقفل أو اتبعت للمراجعة). حدّث الصفحة وافتح تبويب إغلاق الشيفت من جديد.'); return; }
     await updateTransactionDB(shift.id, updateData);
     resetCloseForms();
     toast('✅ تم إرسال الشيفت للمراجعة بنجاح!');
     await renderCaptain();
     switchTab('tab-myhome', document.querySelector('#captainTabs .tab-btn'));
-  } catch (e) { console.error(e); toast('حدث خطأ: ' + e.message, 'error'); }
+  } catch (e) { console.error(e); showCloseError('حصل خطأ أثناء الإرسال: ' + (e.message || e) + ' — لو الخطأ فيه permission أو unavailable، جرّب تاني بعد شوية أو كلّم الأدمن.'); }
   finally { enableBtn('closeShiftBtn'); hideLoading(); }
 }
 
