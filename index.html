@@ -184,7 +184,7 @@ body{font-size:16px;line-height:1.55}
     <button class="tab-btn" onclick="switchTab('tab-cars', this)">🚗 السيارات</button>
     <button class="tab-btn" data-notification-tab="tab-trans" onclick="switchTab('tab-trans', this)">📋 الشيفتات <span id="pendingReviewBadge" style="display:none;vertical-align:middle;margin-right:5px;background:#c62828;color:#fff;border-radius:20px;padding:2px 7px;font-size:11px;">0</span></button>
     <button class="tab-btn" data-notification-tab="tab-leaves" onclick="switchTab('tab-leaves', this)">🏖️ الإجازات</button>
-    <button class="tab-btn" onclick="switchTab('tab-debts-admin', this)">💰 المديونيات</button>
+    <button class="tab-btn" data-notification-tab="tab-debts-admin" onclick="switchTab('tab-debts-admin', this)">💰 المديونيات <span id="pendingLoanBadge" style="display:none;vertical-align:middle;margin-right:5px;background:#c62828;color:#fff;border-radius:20px;padding:2px 7px;font-size:11px;">0</span></button>
     <button class="tab-btn" onclick="switchTab('tab-reports', this)">📈 التقارير</button>
     <button class="tab-btn" onclick="switchTab('tab-admins', this)">👑 الأدمنز</button>
     <div class="sidebar-settings">
@@ -357,6 +357,9 @@ body{font-size:16px;line-height:1.55}
   </div>
 
   <div id="tab-debts-admin" class="tab-content">
+    <div class="section-title">💸 طلبات السلفة للمراجعة</div>
+    <div id="adminLoanMeta" class="status-bar">طلبات السلف الواردة من الكباتن.</div>
+    <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>التاريخ</th><th>المبلغ</th><th>السبب</th><th>الحالة</th><th>قرار الأدمن / سبب الرفض</th><th>إجراءات</th></tr></thead><tbody id="adminLoansTable"></tbody></table></div>
     <div class="section-title">💰 مديونيات الكباتن</div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>إجمالي المديونية</th><th>إجمالي المسدد</th><th>الرصيد الحالي</th><th>إجراءات</th></tr></thead><tbody id="debtsAdminTable"></tbody></table></div>
     <div class="section-title">📌 تفاصيل كل مديونية</div>
@@ -485,13 +488,7 @@ body{font-size:16px;line-height:1.55}
         <div style="color:#344054;font-weight:700;">غرامة التأخير: <strong id="shiftLateFeeDisplay" style="color:#c62828;">0 جنيه</strong></div>
         <div style="width:100%;font-size:12px;color:#667085;">الشيفت العادي (ثابت / تلت): 12 ساعة + ساعة سماح (الإجمالي 13 ساعة)، وبعدها 200 جنيه عن كل ساعة إضافية أو جزء منها. الشفت الكامل: مدته 24 ساعة، وبعد 24 ساعة ودقيقة تُفرض مديونية 400 جنيه عن كل ساعة تأخير إضافية أو جزء منها فوق الـ 24 ساعة. تُسجل الغرامة كمديونية مستقلة عند اعتماد الشيفت.</div>
       </div>
-      <div id="changeSystemBox" style="background:rgba(33,150,243,0.08);border:1px solid rgba(33,150,243,0.3);border-radius:12px;padding:12px;margin-bottom:12px;">
-        <div style="color:#2196F3;font-weight:bold;font-size:13px;margin-bottom:8px;">🔄 هل ترغب في تغيير نظام الشيفت؟</div>
-        <div class="system-picker" style="margin-bottom:0;">
-          <div class="system-option" id="closeSysFixed" onclick="changeSystemForClose('fixed')"><span class="emoji">🔒</span>شيفت ثابت</div>
-          <div class="system-option" id="closeSysThird" onclick="changeSystemForClose('third')"><span class="emoji">⚖️</span>التلت والتلتين</div>
-        </div>
-      </div>
+      <div class="status-bar" style="margin-bottom:12px;">نظام الإغلاق مثبّت من الأدمن (<strong id="csSystemLocked">-</strong>) ولا يمكن تغييره من هنا. لو النظام غلط، كلّم الأدمن يظبطهولك.</div>
 
       <div id="fixedForm" style="display:none;">
         <div class="section-title">📸 عداد النهاية</div>
@@ -628,6 +625,19 @@ body{font-size:16px;line-height:1.55}
       <div id="payHint" style="font-size:12px;color:#9E9E9E;margin-bottom:8px;"></div>
       <button class="btn btn-gold" id="payBtn" onclick="submitPayment()">✅ تأكيد التسديد</button>
     </div>
+    <div class="section-title">💸 طلب سلفة</div>
+    <div style="background:rgba(76,175,80,0.07);border:1px solid rgba(76,175,80,0.35);border-radius:14px;padding:14px;margin-bottom:16px;">
+      <div class="status-bar" style="margin-bottom:10px;">اكتب اسمك ومبلغ السلفة والسبب، والطلب هيروح للأدمن. لو الأدمن وافق، المبلغ بيتسجل مديونية عليك على طول وبيظهر في رصيدك.</div>
+      <div class="form-row">
+        <div class="form-group"><label>اسم مقدم الطلب *</label><input type="text" id="loanName" placeholder="اسمك بالكامل"></div>
+        <div class="form-group"><label>مبلغ السلفة (جنيه) *</label><input type="number" id="loanAmount" min="1" step="0.01" placeholder="500"></div>
+      </div>
+      <div class="form-group"><label>سبب السلفة *</label><textarea id="loanReason" rows="2" placeholder="اكتب سبب طلب السلفة"></textarea></div>
+      <button class="btn btn-gold" id="loanRequestBtn" type="button" onclick="submitLoanRequest()">📨 إرسال طلب السلفة للأدمن</button>
+      <div id="loanPendingHint" style="font-size:12px;color:#9E9E9E;margin-top:8px;"></div>
+    </div>
+    <div class="section-title">📋 طلبات السلفة بتاعتي وقرارات الأدمن</div>
+    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>السبب</th><th>الحالة</th><th>قرار الأدمن</th></tr></thead><tbody id="myLoansTable"></tbody></table></div>
     <div class="section-title">📤 سجل التحويلات</div>
     <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الطريقة</th><th>ملاحظات</th><th>صورة</th></tr></thead><tbody id="paymentsTable"></tbody></table></div>
     <div class="section-title">📥 سجل التراكم</div>
@@ -725,7 +735,7 @@ body{font-size:16px;line-height:1.55}
    1. الثوابت والدوال المساعدة
    ============================================================ */
 const COL_CAPTAINS = 'captains', COL_TRANS = 'transactions', COL_CARS = 'cars', COL_MAINT = 'vehicleMaintenance';
-const COL_ADMINS = 'admins', COL_DEBTS = 'debts', COL_PAYMENTS = 'payments', COL_LEAVES = 'leaveRequests';
+const COL_ADMINS = 'admins', COL_DEBTS = 'debts', COL_PAYMENTS = 'payments', COL_LEAVES = 'leaveRequests', COL_LOANS = 'loanRequests';
 
 function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
@@ -1033,6 +1043,32 @@ async function getCaptainLeaveData(captainId) {
   }
 }
 async function addLeaveRequestDB(data) { const ref = await db.collection(COL_LEAVES).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
+function loanRequestsQuery() { const ref = db.collection(COL_LOANS); return currentUser?.role === 'captain' ? ref.where('captainId', '==', currentUser.id) : ref; }
+async function getLoanRequests() { const snap = await loanRequestsQuery().get(); return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => String(b.createdAt?.toDate?.() || b.createdAt || '').localeCompare(String(a.createdAt?.toDate?.() || a.createdAt || ''))); }
+async function addLoanRequestDB(data) { const ref = await db.collection(COL_LOANS).add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); return ref.id; }
+async function decideLoanRequestDB(id, decision, rejectReason = '') {
+  const requestRef = db.collection(COL_LOANS).doc(id);
+  return db.runTransaction(async transaction => {
+    const requestSnap = await transaction.get(requestRef);
+    if (!requestSnap.exists) throw new Error('طلب السلفة غير موجود');
+    const request = requestSnap.data();
+    if (request.status !== 'pending') throw new Error('تم اتخاذ قرار على الطلب بالفعل');
+    const amount = roundMoney(Number(request.amount) || 0);
+    if (decision === 'approved') {
+      if (!(amount > 0)) throw new Error('مبلغ السلفة غير صحيح');
+      // السلفة الموافق عليها بتتسجل مديونية مرة واحدة على الكابتن (مستند ثابت بمعرف الطلب)
+      const debtRef = db.collection(COL_DEBTS).doc(`loan_${requestRef.id}`);
+      const debtSnap = await transaction.get(debtRef);
+      if (!debtSnap.exists) {
+        const bal = await captainDebtBalance(request.captainId);
+        const balanceAfter = roundMoney(bal.netBalance + amount);
+        transaction.set(debtRef, { captainId: request.captainId, loanRequestId: requestRef.id, date: request.date || todayStr(), system: '', amount, balanceAfter, type: 'loan', reason: `سلفة (طلب ${request.captainName || 'الكابتن'}) — ${request.reason || ''}`.trim(), createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      }
+    }
+    transaction.update(requestRef, { status: decision, rejectReason: decision === 'rejected' ? rejectReason.trim() : '', decisionBy: currentUser?.name || 'الأدمن', decisionAt: firebase.firestore.FieldValue.serverTimestamp() });
+    return true;
+  });
+}
 async function decideLeaveRequestDB(id, decision, rejectReason = '') {
   const requestRef = db.collection(COL_LEAVES).doc(id);
   const result = await db.runTransaction(async transaction => {
@@ -1076,6 +1112,7 @@ async function deleteCaptainFull(id) {
   const debts = await getDebts(); for (const d of debts.filter(x => x.captainId === id)) await db.collection(COL_DEBTS).doc(d.id).delete();
   const pays = await getPayments(); for (const p of pays.filter(x => x.captainId === id)) await db.collection(COL_PAYMENTS).doc(p.id).delete();
   const leaveRequests = await getLeaveRequests(); for (const r of leaveRequests.filter(x => x.captainId === id)) await db.collection(COL_LEAVES).doc(r.id).delete();
+  try { const loanRequests = await getLoanRequests(); for (const r of loanRequests.filter(x => x.captainId === id)) await db.collection(COL_LOANS).doc(r.id).delete(); } catch (e) { console.warn('تعذر حذف طلبات سلفة الكابتن:', e); }
   // حذف حساب الدخول نفسه من Firebase باستخدام الجلسة المنفصلة، بدون التأثير على الأدمن.
   let authDeleted = false;
   if (captain.username && captain.password) {
@@ -1172,13 +1209,15 @@ async function refreshNotificationBell() {
   const badge = document.getElementById('topNotificationBadge'), list = document.getElementById('topNotificationList');
   if (!badge || !list || !currentUser) return;
   try {
-    const [shifts, leaves, captains] = await Promise.all([getTransactions(), getLeaveRequests(), getCaptains()]);
+    const [shifts, leaves, loans, captains] = await Promise.all([getTransactions(), getLeaveRequests(), getLoanRequests(), getCaptains()]);
     let items = [];
     if (currentUser.role === 'admin') {
       shifts.filter(x => x.status === 'pending').forEach(x => items.push({ tab:'tab-trans', title:'طلب إغلاق شيفت', detail:`${captains.find(c => c.id === x.captainId)?.name || 'كابتن'} — ${x.date || reportShiftDate(x) || ''}` }));
       leaves.filter(x => x.status === 'pending').forEach(x => items.push({ tab:'tab-leaves', title:'طلب إجازة جديد', detail:`${captains.find(c => c.id === x.captainId)?.name || 'كابتن'} — ${x.startDate || ''} (${x.days || 0} يوم)` }));
+      loans.filter(x => x.status === 'pending').forEach(x => items.push({ tab:'tab-debts-admin', title:'طلب سلفة جديد', detail:`${x.captainName || captains.find(c => c.id === x.captainId)?.name || 'كابتن'} — ${reportAmount(x.amount)} ج` }));
     } else {
       leaves.filter(x => x.captainId === currentUser.id && ['approved','rejected'].includes(x.status)).forEach(x => items.push({ tab:'tab-leaves', title:x.status === 'approved' ? 'تمت الموافقة على الإجازة' : 'تم رفض طلب الإجازة', detail:`${x.startDate || ''} — ${x.days || 0} يوم${x.rejectReason ? ' — السبب: ' + x.rejectReason : ''}` }));
+      loans.filter(x => x.captainId === currentUser.id && ['approved','rejected'].includes(x.status)).forEach(x => items.push({ tab:'tab-debts', title:x.status === 'approved' ? 'تمت الموافقة على طلب السلفة' : 'تم رفض طلب السلفة', detail:`${reportAmount(x.amount)} ج${x.rejectReason ? ' — السبب: ' + x.rejectReason : ''}` }));
     }
     items = items.slice(0, 30);
     badge.textContent = String(items.length); badge.style.display = items.length ? 'inline-block' : 'none';
@@ -1192,6 +1231,8 @@ function stopRealtimeListeners() {
   realtimeShiftSnapshotInitialized = false;
   realtimeLeaveStatuses = new Map();
   realtimeLeaveSnapshotInitialized = false;
+  realtimeLoanStatuses = new Map();
+  realtimeLoanSnapshotInitialized = false;
 }
 function startRealtimeListeners() {
   stopRealtimeListeners();
@@ -1253,6 +1294,28 @@ function startRealtimeListeners() {
       }
     }
   }, e => console.error('تعذر متابعة طلبات الإجازة لحظيًا:', e)));
+  unsubscribers.push(loanRequestsQuery().onSnapshot(s => {
+    const changes = s.docChanges();
+    if (!realtimeLoanSnapshotInitialized) {
+      s.docs.forEach(doc => realtimeLoanStatuses.set(doc.id, doc.data().status));
+      realtimeLoanSnapshotInitialized = true;
+    } else {
+      changes.forEach(change => {
+        const id = change.doc.id, next = change.type === 'removed' ? null : change.doc.data().status, previous = realtimeLoanStatuses.get(id);
+        const req = change.type === 'removed' ? null : change.doc.data();
+        if (currentUser?.role === 'admin' && next === 'pending' && previous !== 'pending') toast('💸 وصل طلب سلفة جديد للمراجعة', 'warn');
+        if (currentUser?.role === 'captain' && req?.captainId === currentUser.id && previous === 'pending' && ['approved','rejected'].includes(next)) toast(next === 'approved' ? '✅ تمت الموافقة على طلب سلفتك واتسجلت مديونية عليك' : `❌ تم رفض طلب السلفة${req.rejectReason ? ': ' + req.rejectReason : ''}`, next === 'rejected' ? 'error' : undefined);
+        if (change.type === 'removed') realtimeLoanStatuses.delete(id); else realtimeLoanStatuses.set(id, next);
+      });
+    }
+    refreshNotificationBell();
+    if (currentUser && changes.length) {
+      const activeTab = document.querySelector('.tab-content.active')?.id;
+      if (currentUser.role === 'admin' && activeTab === 'tab-debts-admin') renderDebtsAdmin();
+      if (currentUser.role === 'captain' && activeTab === 'tab-debts') renderMyDebts();
+      if (currentUser.role === 'captain' && activeTab === 'tab-myhome') renderMyHome();
+    }
+  }, e => console.error('تعذر متابعة طلبات السلفة لحظيًا:', e)));
 }
 
 
@@ -1721,6 +1784,24 @@ async function deleteTrans(id) { if (!confirm('حذف الشيفت نهائيا�
 
 async function renderDebtsAdmin() {
   const [captains, debts, payments] = await Promise.all([getCaptains(), getDebts(), getPayments()]);
+  // طلبات السلفة الواردة للأدمن (للكابتن بتتعرض طلباته من renderMyDebts)
+  const loanBadge = document.getElementById('pendingLoanBadge');
+  if (currentUser?.role === 'admin') {
+    try {
+      const loanRequests = await getLoanRequests();
+      const pendingLoans = loanRequests.filter(r => r.status === 'pending');
+      if (loanBadge) { loanBadge.textContent = String(pendingLoans.length); loanBadge.style.display = pendingLoans.length ? 'inline-block' : 'none'; }
+      const loanMeta = document.getElementById('adminLoanMeta');
+      if (loanMeta) loanMeta.textContent = pendingLoans.length ? `يوجد ${pendingLoans.length} طلب سلفة يحتاج لمراجعتك.` : 'لا توجد طلبات سلفة معلقة.';
+      const loanTbody = document.getElementById('adminLoansTable');
+      if (loanTbody) loanTbody.innerHTML = loanRequests.length ? loanRequests.map(r => {
+        const cap = captains.find(c => c.id === r.captainId);
+        const decision = r.status === 'rejected' ? `سبب الرفض: ${r.rejectReason || '-'}` : r.status === 'approved' ? `تمت الموافقة بواسطة ${r.decisionBy || 'الأدمن'} — اتسجلت مديونية عليه` : '-';
+        const actions = r.status === 'pending' ? `<button class="btn btn-gold btn-small" onclick="decideLoanRequest('${reportEscape(r.id)}','approved')">موافقة</button> <button class="btn btn-danger btn-small" onclick="decideLoanRequest('${reportEscape(r.id)}','rejected')">رفض</button>` : '-';
+        return `<tr><td>${reportEscape(cap?.name || r.captainName || 'كابتن محذوف')}</td><td>${reportEscape(r.date || '-')}</td><td style="color:#FFC107;font-weight:bold;">${reportAmount(r.amount)} ج</td><td>${reportEscape(r.reason || '-')}</td><td>${loanStatusBadge(r.status)}</td><td>${reportEscape(decision)}</td><td>${actions}</td></tr>`;
+      }).join('') : '<tr><td colspan="7" class="empty-msg">لا توجد طلبات سلفة</td></tr>';
+    } catch (e) { console.error('تعذر قراءة طلبات السلفة:', e); }
+  }
   const tbody = document.getElementById('debtsAdminTable'); tbody.innerHTML = '';
   if (!captains.length) tbody.innerHTML = '<tr><td colspan="5" class="empty-msg">لا يوجد كباتن</td></tr>';
   for (const c of captains) {
@@ -1735,7 +1816,7 @@ async function renderDebtsAdmin() {
   if (!debts.length) debtTbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد مديونيات</td></tr>';
   debts.forEach(d => {
     const cap = captains.find(c => c.id === d.captainId);
-    const reason = d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : (d.type || 'مديونية'));
+    const reason = d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : (d.type === 'loan' ? 'سلفة' : (d.type || 'مديونية')));
     debtTbody.innerHTML += `<tr><td>${reportEscape(cap ? cap.name : 'محذوف')}</td><td>${reportEscape(d.date || '-')}</td><td style="color:${(Number(d.amount) || 0) < 0 ? '#388e3c' : '#EF5350'};font-weight:bold;">${reportAmount(d.amount)} ج</td><td>${reportEscape(reason)}</td><td>${reportEscape(d.shiftId || '-')}</td><td><button class="btn btn-danger btn-small" onclick="deleteDebt('${reportEscape(d.id)}')">حذف المديونية</button></td></tr>`;
   });
   const payTbody = document.getElementById('allPaymentsTable'); payTbody.innerHTML = '';
@@ -1759,7 +1840,7 @@ async function deleteDebt(id) {
 async function showCaptainDebts(capId) {
   const cap = (await getCaptains()).find(c => c.id === capId), bal = await captainDebtBalance(capId);
   const items = (await getDebts()).filter(d => d.captainId === capId);
-  const lines = items.map(d => `${d.date || '-'} — ${d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : (d.type === 'over_transfer' ? 'تحويل زائد (رصيد له)' : 'مديونية شيفت'))} ${Number(d.amount) < 0 ? '' : '+'}${d.amount} ج`).join('\n');
+  const lines = items.map(d => `${d.date || '-'} — ${d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : (d.type === 'loan' ? 'سلفة' : (d.type === 'over_transfer' ? 'تحويل زائد (رصيد له)' : 'مديونية شيفت')))} ${Number(d.amount) < 0 ? '' : '+'}${d.amount} ج`).join('\n');
   const balLine = bal.credit > 0 ? `الرصيد الدائن له: ${bal.credit} ج (بيتخصم من مديونيته الجاية)` : `الرصيد: ${bal.balance} ج`;
   alert(`💰 مديونيات ${cap ? cap.name : 'الكابتن'}\n\nالتراكم (شامل خصم الرصيد الزائد): ${bal.totalAdd} ج\nالمسدد: ${bal.totalPaid} ج\n${balLine}\n\nتفاصيل الإضافات:\n${lines || 'لا توجد إضافات'}`);
 }
@@ -1884,10 +1965,14 @@ async function renderCaptain() { try { await fillCarDropdowns(); await applyCapt
 async function selectShift(shift) { selectedShift = shift; document.getElementById('shiftMorning').classList.toggle('selected', shift === 'morning'); document.getElementById('shiftEvening').classList.toggle('selected', shift === 'evening'); document.getElementById('shiftFull').classList.toggle('selected', shift === 'full'); }
 async function selectSystemForShift(sys) { selectedSystemForShift = sys; document.getElementById('sysFixed').classList.toggle('selected', sys === 'fixed'); document.getElementById('sysThird').classList.toggle('selected', sys === 'third'); }
 async function changeSystemForClose(sys) {
-  if (!currentOpenShift) return; currentOpenShift.closeSystem = sys; fixedCalcRequestId++;
-  document.getElementById('closeSysFixed').classList.toggle('selected', sys === 'fixed'); document.getElementById('closeSysThird').classList.toggle('selected', sys === 'third');
-  document.getElementById('csSystem').textContent = systemName(sys);
-  if (sys === 'fixed') { document.getElementById('fixedForm').style.display = 'block'; document.getElementById('thirdForm').style.display = 'none'; calcFixed(); }
+  // النظام مثبّت من الأدمن عند فتح الشيفت؛ الكابتن ميقدرش يغيره من شاشة الإغلاق.
+  if (!currentOpenShift) return;
+  const lockedSys = currentOpenShift.system;
+  if (sys && sys !== lockedSys) { toast('نظام الإغلاق مثبّت من الأدمن ولا يمكن تغييره. كلّم الأدمن لو فيه خطأ.', 'warn'); return; }
+  currentOpenShift.closeSystem = lockedSys; fixedCalcRequestId++;
+  const csEl = document.getElementById('csSystem'); if (csEl) csEl.textContent = systemName(lockedSys);
+  const lockedEl = document.getElementById('csSystemLocked'); if (lockedEl) lockedEl.textContent = systemName(lockedSys);
+  if (lockedSys === 'fixed') { document.getElementById('fixedForm').style.display = 'block'; document.getElementById('thirdForm').style.display = 'none'; calcFixed(); }
   else { document.getElementById('fixedForm').style.display = 'none'; document.getElementById('thirdForm').style.display = 'block'; calcThird(); }
 }
 
@@ -2116,9 +2201,8 @@ async function renderCloseShift() {
   updateShiftDurationDisplay(openShift);
   shiftDurationTimer = setInterval(() => { if (currentOpenShift) updateShiftDurationDisplay(currentOpenShift); }, 15000);
 
-  currentOpenShift.closeSystem = openShift.system; 
-  document.getElementById('closeSysFixed').classList.toggle('selected', openShift.system === 'fixed'); 
-  document.getElementById('closeSysThird').classList.toggle('selected', openShift.system === 'third');
+  currentOpenShift.closeSystem = openShift.system;
+  const lockedEl = document.getElementById('csSystemLocked'); if (lockedEl) lockedEl.textContent = systemName(openShift.system);
   
   if (openShift.system === 'fixed') { document.getElementById('fixedForm').style.display = 'block'; document.getElementById('thirdForm').style.display = 'none'; calcFixed(); } 
   else { document.getElementById('fixedForm').style.display = 'none'; document.getElementById('thirdForm').style.display = 'block'; calcThird(); }
@@ -2192,7 +2276,7 @@ async function closeShift() {
   if (!currentOpenShift) { showCloseError('لا يوجد شيفت مفتوح حالياً. افتح تبويب إغلاق الشيفت من جديد أو ابدأ شيفت جديداً.'); return; }
   if (!selectedEndLocation) { showCloseError('أرسل موقع النهاية أولاً: دوس على زرار «إرسال موقعي» تحت عنوان موقع النهاية وسيب الـ GPS يشتغل.'); return; }
   const shift = { ...currentOpenShift };
-  const closingSystem = shift.closeSystem || shift.system;
+  const closingSystem = shift.system; // النظام مثبّت من الأدمن؛ نتجاهل أي اختيار من الكابتن
   disableBtn('closeShiftBtn', '⏳ جاري الحفظ ورفع الصور...');
   try {
     const closeMoment = new Date(), closedAtText = formatFullDateTime(closeMoment);
@@ -2423,6 +2507,50 @@ async function renderMyTransactions() {
   shifts.forEach(s => { tbody.innerHTML += `<tr><td>${s.date}</td><td>${systemBadge(s.system)}</td><td>${s.carPlate || '-'}</td><td style="color:#FFC107;">${s.revenue || 0}</td><td style="color:#FFC107;font-weight:bold;">${(s.revenue||0) - (s.expense||0)}</td><td>${statusBadge(s.status)}</td><td><button class="btn btn-outline btn-small" onclick="showDetails('${s.id}')">عرض</button></td></tr>`; });
 }
 
+function loanStatusBadge(status) {
+  if (status === 'pending') return '<span class="badge badge-pending">🟡 قيد المراجعة</span>';
+  if (status === 'approved') return '<span class="badge badge-open">✅ موافق عليها</span>';
+  if (status === 'rejected') return '<span class="badge badge-closed">❌ مرفوضة</span>';
+  return '<span class="badge">-</span>';
+}
+async function submitLoanRequest() {
+  if (!currentUser || currentUser.role !== 'captain') { toast('طلب السلفة متاح للكابتن فقط', 'error'); return; }
+  const nameEl = document.getElementById('loanName'), amountEl = document.getElementById('loanAmount'), reasonEl = document.getElementById('loanReason');
+  const captainName = (nameEl?.value || '').trim(), amount = roundMoney(parseFloat(amountEl?.value) || 0), reason = (reasonEl?.value || '').trim();
+  if (!captainName) { toast('اكتب اسمك في خانة «اسم مقدم الطلب»', 'error'); nameEl?.focus(); return; }
+  if (!(amount > 0)) { toast('اكتب مبلغ السلفة بشكل صحيح أكبر من صفر', 'error'); amountEl?.focus(); return; }
+  if (!reason) { toast('اكتب سبب طلب السلفة', 'error'); reasonEl?.focus(); return; }
+  const btn = document.getElementById('loanRequestBtn'); if (btn) btn.disabled = true;
+  try {
+    const existing = (await getLoanRequests()).filter(r => r.captainId === currentUser.id && r.status === 'pending');
+    if (existing.length) { toast('عندك طلب سلفة معلق عند الأدمن بالفعل؛ استنى قراره الأول وبعدين اطلب تاني.', 'error'); return; }
+    await addLoanRequestDB({ captainId: currentUser.id, captainName, amount, reason, date: todayStr(), status: 'pending', rejectReason: '' });
+    amountEl.value = ''; reasonEl.value = '';
+    toast('📨 تم إرسال طلب السلفة للأدمن. لو وافق، المبلغ هيتسجل مديونية عليك.');
+    await renderMyDebts(); refreshNotificationBell();
+  } catch (e) { console.error(e); toast('تعذر إرسال طلب السلفة: ' + e.message, 'error'); }
+  finally { if (btn) btn.disabled = false; }
+}
+async function decideLoanRequest(id, decision) {
+  if (!currentUser || currentUser.role !== 'admin') { toast('إجراء السلف للأدمن فقط', 'error'); return; }
+  if (!['approved','rejected'].includes(decision)) return;
+  let rejectReason = '';
+  if (decision === 'rejected') {
+    rejectReason = prompt('اكتب سبب رفض طلب السلفة (مطلوب):', '');
+    if (rejectReason === null) return;
+    rejectReason = rejectReason.trim();
+    if (!rejectReason) { toast('سبب الرفض مطلوب', 'error'); return; }
+  } else {
+    const req = (await getLoanRequests()).find(r => r.id === id);
+    const amt = roundMoney(Number(req?.amount) || 0);
+    if (!confirm(`تأكيد الموافقة على السلفة؟ مبلغ ${amt} ج هيتسجل مديونية على الكابتن فورًا.`)) return;
+  }
+  try {
+    await decideLoanRequestDB(id, decision, rejectReason);
+    toast(decision === 'approved' ? '✅ تمت الموافقة وتسجيل السلفة مديونية على الكابتن' : 'تم رفض طلب السلفة وإرسال سبب الرفض للكابتن');
+    await renderDebtsAdmin(); refreshNotificationBell();
+  } catch (e) { console.error(e); toast('لم يتم تحديث الطلب: ' + e.message, 'error'); }
+}
 async function renderMyDebts() {
   const bal = await captainDebtBalance(currentUser.id);
   const balEl = document.getElementById('debtCurrentBalance');
@@ -2436,10 +2564,20 @@ async function renderMyDebts() {
   
   const debtTbody = document.getElementById('debtsTable'); debtTbody.innerHTML = '';
   (await getDebts()).filter(d => d.captainId === currentUser.id).forEach(d => {
-    const debtLabel = d.type === 'late_fee' ? '⏰ غرامة تأخير' : (d.type === 'leave_excess' ? '🏖️ إجازة بدون رصيد' : (d.type === 'over_transfer' ? '💚 تحويل زائد (رصيد له)' : systemBadge(d.system)));
+    const debtLabel = d.type === 'late_fee' ? '⏰ غرامة تأخير' : (d.type === 'leave_excess' ? '🏖️ إجازة بدون رصيد' : (d.type === 'loan' ? '💸 سلفة' : (d.type === 'over_transfer' ? '💚 تحويل زائد (رصيد له)' : systemBadge(d.system))));
     const amt = Number(d.amount) || 0;
     debtTbody.innerHTML += `<tr><td>${d.date || '-'}</td><td>${debtLabel}</td><td style="color:${amt < 0 ? '#388e3c' : '#EF5350'};font-weight:bold;">${amt < 0 ? amt : '+' + amt}</td><td style="color:#FFC107;">${d.balanceAfter}</td></tr>`;
   });
+  // طلبات السلفة بتاعة الكابتن وقرارات الأدمن
+  try {
+    const myLoans = (await getLoanRequests()).filter(r => r.captainId === currentUser.id);
+    const nameEl = document.getElementById('loanName');
+    if (nameEl && !nameEl.value.trim()) nameEl.value = currentUser.name || '';
+    const loansTbody = document.getElementById('myLoansTable');
+    if (loansTbody) loansTbody.innerHTML = myLoans.length ? myLoans.map(r => `<tr><td>${reportEscape(r.date || '-')}</td><td style="color:#FFC107;font-weight:bold;">${reportAmount(r.amount)} ج</td><td>${reportEscape(r.reason || '-')}</td><td>${loanStatusBadge(r.status)}</td><td>${reportEscape(r.status === 'rejected' ? (r.rejectReason || '-') : (r.status === 'approved' ? `تمت الموافقة بواسطة ${r.decisionBy || 'الأدمن'}` : 'في انتظار قرار الأدمن'))}</td></tr>`).join('') : '<tr><td colspan="5" class="empty-msg">لم ترسل طلبات سلفة بعد</td></tr>';
+    const pendingHint = document.getElementById('loanPendingHint');
+    if (pendingHint) pendingHint.textContent = myLoans.some(r => r.status === 'pending') ? '⏳ عندك طلب سلفة معلق عند الأدمن دلوقتي.' : '';
+  } catch (e) { console.warn('تعذر عرض طلبات السلفة:', e); }
   updatePayHint();
 }
 
