@@ -340,13 +340,15 @@ body{font-size:16px;line-height:1.55}
       <div class="form-group"><label>تاريخ الصيانة</label><input type="date" id="vehicleMaintenanceDate"></div>
       <div class="form-group"><label>نوع الصيانة</label><select id="vehicleMaintenanceType"><option value="periodic">صيانة دورية</option><option value="general">صيانة عامة</option></select></div>
     </div>
-    <div class="form-row">
+    <div class="form-row-3">
+      <div class="form-group"><label>قراءة العداد وقت الصيانة (كم) *</label><input type="number" id="vehicleMaintenanceOdometer" min="0" step="1" placeholder="مثال: 125000"></div>
       <div class="form-group"><label>التكلفة بالجنيه</label><input type="number" id="vehicleMaintenanceCost" min="0.01" step="0.01" placeholder="مثال: 850"></div>
       <div class="form-group"><label>الوصف / تفاصيل العمل</label><input type="text" id="vehicleMaintenanceDescription" maxlength="200" placeholder="مثال: تغيير زيت وفلتر"></div>
     </div>
+    <div class="status-bar">أول صيانة دورية تسجلها مع قراءة العداد هي نقطة البداية. بعدها يحسب النظام 10,000 كم ويبدأ التنبيه قبلها بـ500 كم.</div>
     <div class="form-row" style="margin-top:-6px;"><button class="btn btn-gold" type="button" onclick="addVehicleMaintenance()">💾 حفظ الصيانة</button></div>
     <div class="section-title">سجل الصيانة المسجل</div>
-    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المركبة</th><th>النوع</th><th>الوصف</th><th>التكلفة</th><th>إجراءات</th></tr></thead><tbody id="vehicleMaintenanceTable"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المركبة</th><th>النوع</th><th>قراءة العداد</th><th>الوصف</th><th>التكلفة</th><th>إجراءات</th></tr></thead><tbody id="vehicleMaintenanceTable"></tbody></table></div>
   </div>
 
   <div id="tab-trans" class="tab-content">
@@ -1812,20 +1814,11 @@ function getVehicleServiceState(car, shifts, maintenance) {
   let baseline = Number(car.lastMaintenanceOdometer);
   let baselineSource = 'car';
   if (!Number.isFinite(baseline) || baseline <= 0) {
-    const records = maintenance.filter(m => m.carId === car.id || (!m.carId && car.plate && m.carPlate === car.plate)).sort((a,b) => vehicleMaintenanceDate(b).localeCompare(vehicleMaintenanceDate(a)));
-    const lastRecord = records[0];
-    const recordOdometer = Number(lastRecord?.odometer ?? lastRecord?.odometerAtService);
+    const records = maintenance.filter(m => (m.carId === car.id || (!m.carId && car.plate && m.carPlate === car.plate)) && (m.category || m.type) === 'periodic').sort((a,b) => vehicleMaintenanceDate(b).localeCompare(vehicleMaintenanceDate(a)));
+    const recordOdometer = Number(records[0]?.odometer ?? records[0]?.odometerAtService);
     if (Number.isFinite(recordOdometer) && recordOdometer > 0) { baseline = recordOdometer; baselineSource = 'maintenance'; }
-    else if (lastRecord) {
-      const before = carShifts.filter(x => (reportShiftDate(x) || x.date || '') <= vehicleMaintenanceDate(lastRecord) && Number(x.kmEnd) > 0).sort((a,b) => (reportShiftDate(b) || b.date || '').localeCompare(reportShiftDate(a) || a.date || ''));
-      if (before.length) { baseline = Number(before[0].kmEnd); baselineSource = 'maintenance-date'; }
-    }
-    if (!Number.isFinite(baseline) || baseline <= 0) {
-      const chronological = carShifts.slice().sort((a,b) => (reportShiftDate(a) || a.date || '').localeCompare(reportShiftDate(b) || b.date || ''));
-      const firstReading = chronological.map(x => Number(x.startOdometer) || Number(x.kmEnd) || 0).find(x => x > 0);
-      if (firstReading) { baseline = firstReading; baselineSource = 'first-recorded-reading'; }
-    }
   }
+  if (!Number.isFinite(baseline) || baseline <= 0) baseline = null;
   const hasData = Number.isFinite(currentOdometer) && currentOdometer > 0 && Number.isFinite(baseline) && baseline > 0;
   const driven = hasData ? Math.max(0, currentOdometer - baseline) : null;
   const remaining = hasData ? Math.max(0, VEHICLE_SERVICE_INTERVAL_KM - driven) : null;
@@ -1839,7 +1832,8 @@ async function renderVehicleServiceAlerts() {
   tbody.innerHTML = cars.map(car => {
     const state = getVehicleServiceState(car, shifts, maintenance);
     const name = vehicleOptionLabel(car);
-    if (!state.hasData) return `<tr><td>${reportEscape(name)}</td><td>-</td><td>-</td><td>-</td><td style="color:#667085;">لا توجد قراءة عداد مسجلة</td><td>-</td></tr>`;
+    if (!state.currentOdometer) return `<tr><td>${reportEscape(name)}</td><td>-</td><td>-</td><td>-</td><td style="color:#667085;">لا توجد قراءة عداد مسجلة</td><td>-</td></tr>`;
+    if (!state.hasData) return `<tr><td>${reportEscape(name)}</td><td>${reportAmount(state.currentOdometer)} كم</td><td>-</td><td>-</td><td style="color:#b87800;font-weight:bold;">سجّل أول صيانة دورية مع قراءة العداد لبدء الاحتساب</td><td>من نموذج «تسجيل صيانة منفذة»</td></tr>`;
     const status = state.due ? (state.remaining > 0 ? `<span style="color:#b87800;font-weight:bold;">⚠️ باقي ${reportAmount(state.remaining)} كم على الصيانة</span>` : `<span style="color:#c62828;font-weight:bold;">🚨 مستحقة للصيانة منذ ${reportAmount(state.driven - VEHICLE_SERVICE_INTERVAL_KM)} كم</span>`) : `<span style="color:#2e7d32;">متبقي ${reportAmount(state.remaining)} كم</span>`;
     const serviceButton = state.due ? `<button type="button" class="btn btn-gold btn-small" onclick="markVehicleServiced('${reportEscape(car.id)}')">✅ تمت الصيانة</button>` : '<span style="color:#98a2b3;">لا يلزم إجراء</span>';
     return `<tr style="${state.due ? 'background:#fffaf0;' : ''}"><td>${reportEscape(name)}</td><td>${reportAmount(state.currentOdometer)} كم</td><td>${reportAmount(state.baseline)} كم</td><td>${reportAmount(state.driven)} كم</td><td>${status}</td><td>${serviceButton}</td></tr>`;
@@ -1873,12 +1867,12 @@ async function renderCarsTable() {
 async function renderVehicleMaintenanceTable() {
   const tbody = document.getElementById('vehicleMaintenanceTable'); if (!tbody) return;
   const [records, cars] = await Promise.all([getVehicleMaintenance(), getCars()]);
-  if (!records.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد سجلات صيانة حتى الآن</td></tr>'; return; }
+  if (!records.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">لا توجد سجلات صيانة حتى الآن</td></tr>'; return; }
   tbody.innerHTML = records.map(record => {
     const car = cars.find(item => item.id === record.carId);
     const vehicleName = car ? vehicleOptionLabel(car) : (record.carPlate || 'مركبة محذوفة');
     const amount = Number(record.cost != null ? record.cost : record.amount) || 0;
-    return `<tr><td>${reportEscape(vehicleMaintenanceDate(record) || '-')}</td><td>${reportEscape(vehicleName)}</td><td>${reportEscape(vehicleMaintenanceTypeName(record.category || record.type))}</td><td>${reportEscape(record.description || '-')}</td><td>${reportAmount(amount)} ج</td><td><button class="btn btn-danger btn-small" type="button" onclick="deleteVehicleMaintenance('${reportEscape(record.id)}')">حذف</button></td></tr>`;
+    return `<tr><td>${reportEscape(vehicleMaintenanceDate(record) || '-')}</td><td>${reportEscape(vehicleName)}</td><td>${reportEscape(vehicleMaintenanceTypeName(record.category || record.type))}</td><td>${record.odometer ? reportAmount(record.odometer) + ' كم' : '-'}</td><td>${reportEscape(record.description || '-')}</td><td>${reportAmount(amount)} ج</td><td><button class="btn btn-danger btn-small" type="button" onclick="deleteVehicleMaintenance('${reportEscape(record.id)}')">حذف</button></td></tr>`;
   }).join('');
 }
 
@@ -1888,19 +1882,26 @@ async function addVehicleMaintenance() {
   const date = document.getElementById('vehicleMaintenanceDate').value;
   const category = document.getElementById('vehicleMaintenanceType').value;
   const cost = Number(document.getElementById('vehicleMaintenanceCost').value);
+  const odometer = Number(document.getElementById('vehicleMaintenanceOdometer').value);
   const description = document.getElementById('vehicleMaintenanceDescription').value.trim();
-  if (!carId || !date || !['periodic','general'].includes(category) || !Number.isFinite(cost) || cost <= 0) { toast('اختر المركبة والتاريخ ونوع الصيانة وأدخل تكلفة أكبر من صفر', 'error'); return; }
+  if (!carId || !date || !['periodic','general'].includes(category) || !Number.isFinite(cost) || cost <= 0 || !Number.isFinite(odometer) || odometer <= 0) { toast('اختر المركبة والتاريخ والنوع، وأدخل قراءة عداد وتكلفة أكبر من صفر', 'error'); return; }
   if (date > todayStr()) { toast('سجل الصيانة المنفذة فقط؛ لا يمكن تسجيل تاريخ مستقبلي', 'error'); return; }
   showLoading('جاري حفظ الصيانة...');
   try {
     const car = (await getCars()).find(item => item.id === carId);
     if (!car) { toast('المركبة المختارة غير موجودة', 'error'); return; }
-    await addVehicleMaintenanceDB({ carId, carPlate: car.plate || '', carLabel: vehicleLabel(car), date, category, cost: roundMoney(cost), description, createdBy: currentUser.name || currentUser.username || '' });
+    await addVehicleMaintenanceDB({ carId, carPlate: car.plate || '', carLabel: vehicleLabel(car), date, category, odometer, cost: roundMoney(cost), description, createdBy: currentUser.name || currentUser.username || '' });
+    if (category === 'periodic') {
+      await updateCarDB(carId, { lastMaintenanceOdometer: odometer, lastMaintenanceDate: date, lastMaintenanceConfirmedBy: currentUser.name || currentUser.username || 'الأدمن' });
+      await logAdminAction('تسجيل صيانة دورية وبداية دورة عداد', `السيارة: ${vehicleOptionLabel(car)}، قراءة العداد عند الصيانة: ${reportAmount(odometer)} كم، التاريخ: ${date}`);
+    }
+    document.getElementById('vehicleMaintenanceOdometer').value = '';
     document.getElementById('vehicleMaintenanceCost').value = '';
     document.getElementById('vehicleMaintenanceDescription').value = '';
     document.getElementById('vehicleMaintenanceDate').value = todayStr();
-    toast('✅ تم حفظ سجل الصيانة');
+    toast(category === 'periodic' ? `✅ تم حفظ الصيانة الدورية وبدأ العد من ${reportAmount(odometer)} كم` : '✅ تم حفظ سجل الصيانة');
     await renderVehicleMaintenanceTable();
+    await renderVehicleServiceAlerts();
     await renderVehicleReport();
   } catch (e) { console.error('تعذر حفظ الصيانة:', e); toast('تعذر حفظ الصيانة: ' + e.message, 'error'); }
   finally { hideLoading(); }
