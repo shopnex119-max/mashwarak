@@ -575,6 +575,12 @@ body{font-size:16px;line-height:1.55}
           <div class="form-group"><label>إندرايفر</label><input type="number" id="tsIndriver" value="0" oninput="calcThird()"></div>
           <div class="form-group"><label>مشوار خارجي</label><input type="number" id="tsExternal" value="0" oninput="calcThird()"></div>
         </div>
+        <div class="status-bar">ارفق صورة إثبات لكل منصة اشتغلت عليها. الصورة مطلوبة إذا كان إيراد المنصة أكبر من صفر.</div>
+        <div class="form-row-3">
+          <div class="form-group"><label>📸 صورة إيراد أوبر</label><input type="file" id="tsUberImg" accept="image/*"></div>
+          <div class="form-group"><label>📸 صورة إيراد ديدي</label><input type="file" id="tsDidiImg" accept="image/*"></div>
+          <div class="form-group"><label>📸 صورة إيراد إندرايفر</label><input type="file" id="tsIndriverImg" accept="image/*"></div>
+        </div>
         <div class="section-title">🚗 مشاوير إضافية</div>
         <div class="form-row-3">
           <div class="form-group"><label>سفر</label><input type="number" id="tsTravel" value="0" oninput="calcThird()"></div>
@@ -2436,6 +2442,13 @@ async function closeShift() {
       const transMethod = document.getElementById('tsTransferMethod').value, transImg = document.getElementById('tsTransferImg').files[0];
       if (kmEnd <= kmStart) { closeFail('كيلوهات النهاية لازم تكون أكبر من كيلوهات البداية (' + kmStart + '). اكتب قراءة العداد الصحيحة في خانة كيلوهات النهاية.'); return; }
       if (revenues.some(v => v < 0)) { closeFail('الإيرادات (أوبر / ديدي / إندرايفر / مشوار خارجي / المشاوير الإضافية) لا يمكن أن تكون سالبة.'); return; }
+      const platformPhotoInputs = [
+        { name: 'أوبر', revenue: revenues[0], input: document.getElementById('tsUberImg') },
+        { name: 'ديدي', revenue: revenues[1], input: document.getElementById('tsDidiImg') },
+        { name: 'إندرايفر', revenue: revenues[2], input: document.getElementById('tsIndriverImg') }
+      ];
+      const missingPlatformPhoto = platformPhotoInputs.find(x => x.revenue > 0 && !x.input?.files?.length);
+      if (missingPlatformPhoto) { closeFail(`ارفع صورة إثبات ${missingPlatformPhoto.name} لأن الإيراد المسجل أكبر من صفر.`); return; }
       if (!transMethod) { closeFail('اختر طريقة التحويل من القائمة قبل الإرسال.'); return; }
       if (!validateTireExpensePhotos('ts')) return;
       const gasFieldAmt = Math.max(0, parseFloat(document.getElementById('tsGas').value) || 0);
@@ -2455,13 +2468,14 @@ async function closeShift() {
       let transImgUrl = null;
       try { transImgUrl = transImg ? await uploadFile(transImg, 'transfers') : null; } catch (e) { console.warn('تعذر رفع صورة التحويل، هيكمل الإرسال من غيرها:', e); transImgUrl = null; }
       const gasUrls = await uploadFiles(document.getElementById('tsGasImgs').files, 'gas'), fuelUrls = await uploadFiles(document.getElementById('tsFuelImgs').files, 'fuel');
+      const platformPhotoUrls = await Promise.all(platformPhotoInputs.map(async (x, i) => x.input?.files?.[0] ? await uploadFile(x.input.files[0], ['uber','didi','indriver'][i]) : ''));
       const tireUrlsByIndex = {};
       for (let i = 0; i < tsExtraExpenses.length; i++) { const it = tsExtraExpenses[i]; if (it.imgFile) { try { tireUrlsByIndex[i] = await uploadFile(it.imgFile, 'tires'); } catch (e) { tireUrlsByIndex[i] = ''; } } }
       const extra = extraExp;
       const extraListWithImgs = extra.list.map((e, i) => ({ name: e.name, amount: e.amount, img: e.img || tireUrlsByIndex[i] || '' }));
       let endOdoImgUrl = null;
       try { if (window.capturedTsEndImage) { const blob = await (await fetch(window.capturedTsEndImage)).blob(); const file = new File([blob], 'end_odometer.jpg', { type: 'image/jpeg' }); endOdoImgUrl = await uploadFile(file, 'odometers'); } } catch (e) { console.warn('تعذر رفع صورة عداد النهاية، هيكمل الإرسال من غيرها:', e); endOdoImgUrl = null; }
-      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed: kmEnd - kmStart, uber: revenues[0], didi: revenues[1], indriver: revenues[2], external: revenues[3], travel: revenues[4], privateTrips: revenues[5], schoolTrips: revenues[6], employeeTrips: revenues[7], gas: extra.gas, fuel: extra.fuel, captainShare: totals.captainShare, carShare: totals.carShare, transferred, remaining: totals.remaining, signedRemaining: totals.signedRemaining, overTransfer: totals.overTransfer, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, missingEndOdometerImg: !endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraListWithImgs.filter(e => e.name && Number(e.amount) > 0), extraExpenseTotal: totals.expense, extraFuel: extra.fuel, extraGas: extra.gas };
+      updateData = { ...updateData, revenue: totals.revenue, expense: totals.expense, kmEnd, kmUsed: kmEnd - kmStart, uber: revenues[0], didi: revenues[1], indriver: revenues[2], uberImg: platformPhotoUrls[0] || '', didiImg: platformPhotoUrls[1] || '', indriverImg: platformPhotoUrls[2] || '', external: revenues[3], travel: revenues[4], privateTrips: revenues[5], schoolTrips: revenues[6], employeeTrips: revenues[7], gas: extra.gas, fuel: extra.fuel, captainShare: totals.captainShare, carShare: totals.carShare, transferred, remaining: totals.remaining, signedRemaining: totals.signedRemaining, overTransfer: totals.overTransfer, transferMethod: transMethod, transferImg: transImgUrl, endOdometerImg: endOdoImgUrl, missingEndOdometerImg: !endOdoImgUrl, gasImgs: gasUrls, fuelImgs: fuelUrls, extraExpenses: extraListWithImgs.filter(e => e.name && Number(e.amount) > 0), extraExpenseTotal: totals.expense, extraFuel: extra.fuel, extraGas: extra.gas };
       window.capturedTsEndImage = null;
     } else { closeFail('نظام الإغلاق غير معروف'); return; }
     const freshShift = (await getTransactions()).find(x => x.id === shift.id);
@@ -2481,7 +2495,7 @@ function resetCloseForms() {
   document.getElementById('fsTransferMethod').value = ''; document.getElementById('fsTransferImgBox').style.display = 'block'; document.getElementById('fsTransferImg').value = '';
   ['tsKmEnd','tsKmUsed','tsTransferred','tsRemaining','tsNet','tsTotalRevenue','tsCaptainShare','tsCarShare','tsTotalExtraExpense'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   ['tsUber','tsDidi','tsIndriver','tsExternal','tsGas','tsFuel','tsTravel','tsPrivate','tsSchools','tsEmployees'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
-  document.getElementById('tsTransferMethod').value = ''; document.getElementById('tsTransferImgBox').style.display = 'block'; ['tsTransferImg','tsGasImgs','tsFuelImgs'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('tsTransferMethod').value = ''; document.getElementById('tsTransferImgBox').style.display = 'block'; ['tsTransferImg','tsGasImgs','tsFuelImgs','tsUberImg','tsDidiImg','tsIndriverImg'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   const gasNoteReset = document.getElementById('tsGasFileNote'), fuelNoteReset = document.getElementById('tsFuelFileNote'); if (gasNoteReset) gasNoteReset.textContent = 'لم يتم اختيار صور بعد'; if (fuelNoteReset) fuelNoteReset.textContent = 'لم يتم اختيار صور بعد';
   fsExtraExpenses = []; tsExtraExpenses = []; renderExtraExpenses('fs'); renderExtraExpenses('ts'); selectedEndLocation = null;
 }
@@ -2781,7 +2795,12 @@ async function showDetails(id) {
   </div>`;
   
   if (s.system === 'fixed') { html += `<hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;"><div style="color:#BDBDBD;font-size:13px;line-height:2;"><div><strong style="color:#FFC107;">الشريحة:</strong> ${s.tier || '-'}</div><div><strong style="color:#FFC107;">قيمة الشريحة:</strong> ${s.tierValue || 0} ج</div><div><strong style="color:#FFC107;">مشاوير سفر:</strong> ${s.travel || 0}</div><div><strong style="color:#FFC107;">مشاوير خاصة:</strong> ${s.privateTrips || 0}</div><div><strong style="color:#FFC107;">دورات مدارس:</strong> ${s.schoolTrips || 0}</div><div><strong style="color:#FFC107;">دورات موظفيين:</strong> ${s.employeeTrips || 0}</div></div>`; }
-  else if (s.system === 'third') { html += `<hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;"><div style="color:#BDBDBD;font-size:13px;line-height:2;"><div><strong style="color:#FFC107;">أوبر:</strong> ${s.uber || 0}</div><div><strong style="color:#FFC107;">ديدي:</strong> ${s.didi || 0}</div><div><strong style="color:#FFC107;">إندرايفر:</strong> ${s.indriver || 0}</div><div><strong style="color:#FFC107;">مشوار خارجي:</strong> ${s.external || 0}</div><div><strong style="color:#EF5350;">غاز:</strong> ${s.gas || 0}</div><div><strong style="color:#EF5350;">بنزين:</strong> ${s.fuel || 0}</div><div><strong style="color:#FFC107;">الحد الأدنى للصافي:</strong> ${s.minimumNet || 0} ج</div><div><strong style="color:#FFC107;">نصيب الكابتن:</strong> ${s.captainShare || 0}</div><div><strong style="color:#FFC107;">نصيب السيارة:</strong> ${s.carShare || 0}</div></div>`; }
+  else if (s.system === 'third') {
+    html += `<hr style="border-color:rgba(255,193,7,0.2);margin:10px 0;"><div style="color:#BDBDBD;font-size:13px;line-height:2;"><div><strong style="color:#FFC107;">أوبر:</strong> ${s.uber || 0}</div><div><strong style="color:#FFC107;">ديدي:</strong> ${s.didi || 0}</div><div><strong style="color:#FFC107;">إندرايفر:</strong> ${s.indriver || 0}</div><div><strong style="color:#FFC107;">مشوار خارجي:</strong> ${s.external || 0}</div><div><strong style="color:#EF5350;">غاز:</strong> ${s.gas || 0}</div><div><strong style="color:#EF5350;">بنزين:</strong> ${s.fuel || 0}</div><div><strong style="color:#FFC107;">الحد الأدنى للصافي:</strong> ${s.minimumNet || 0} ج</div><div><strong style="color:#FFC107;">نصيب الكابتن:</strong> ${s.captainShare || 0}</div><div><strong style="color:#FFC107;">نصيب السيارة:</strong> ${s.carShare || 0}</div></div>`;
+    const platformPhotos = [['أوبر', s.uberImg], ['ديدي', s.didiImg], ['إندرايفر', s.indriverImg]].filter(x => x[1]);
+    html += `<div style="margin-top:12px;color:#FFC107;font-weight:bold;">📸 صور إثبات إيرادات المنصات</div>`;
+    html += platformPhotos.length ? `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;">${platformPhotos.map(([name,url]) => `<div style="text-align:center;color:#BDBDBD;font-size:12px;"><div>${name}</div><img src="${url}" alt="صورة إيراد ${name}" loading="lazy" style="width:180px;height:180px;object-fit:cover;border-radius:10px;border:1px solid #FFC107;cursor:zoom-in;" onclick="window.open(this.src,'_blank')"></div>`).join('')}</div>` : `<div style="color:#EF5350;font-size:12px;margin-top:5px;">لا توجد صور مرفقة لهذا الشيفت.</div>`;
+  }
   
   if ((Number(s.extraExpenseTotal) || 0) > 0 || (Number(s.expense) || 0) > 0) {
     const visibleExtraExpenses = (s.extraExpenses || []).filter(e => !(s.system === 'third' && ['غاز', 'بنزين'].includes(e.name)));
