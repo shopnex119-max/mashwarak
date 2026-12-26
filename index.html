@@ -76,7 +76,7 @@ html,body{width:100%;min-height:100%;overflow-x:hidden}body{background:var(--bg)
 #dashboard{display:none;width:100%;max-width:none;min-height:100vh;background:var(--bg);padding:24px 28px;border:0;margin:0;direction:ltr}#dashboard>.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--border);border-radius:15px;padding:15px 20px;margin:0;direction:rtl;box-shadow:0 6px 18px #1018280b}.topbar .user-info{font-size:14px;color:var(--muted)}.topbar .user-info span{color:#b87800;font-weight:700}#dashboard h1{font-size:23px;color:#b87800;font-weight:900}
 .tabs{display:flex;gap:7px;margin:0;flex-wrap:wrap}.tab-btn{flex:1;min-width:90px;padding:11px 8px;background:transparent;color:#475467;border:1px solid transparent;border-radius:10px;cursor:pointer;font-size:14px;font-weight:700}.tab-btn.active{background:linear-gradient(135deg,#f5b51b,#d88d00);color:#fff;border-color:#d88d00;box-shadow:0 5px 12px #eda4002e}.tab-content{display:none}.tab-content.active{display:block}.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}.stat-card{background:#fff;padding:18px 12px;border-radius:13px;border:1px solid var(--border);text-align:center;box-shadow:0 5px 16px #10182808}.stat-card .label{font-size:13px;color:var(--muted);margin-bottom:8px}.stat-card .value{font-size:23px;font-weight:900;color:#c98200}.stat-card.green .value{color:var(--green)}.stat-card.red .value{color:var(--red)}.stat-card.gold .value{color:#d88d00}
 .form-group{margin-bottom:14px}.form-group label{display:block;font-size:14px;color:var(--strong);margin-bottom:7px;font-weight:700}.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:14px;min-height:44px}.form-group input:focus,.form-group select:focus{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px #eda40020}.form-group input[type=file]{padding:8px;color:#b87800}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.shift-picker,.system-picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}.shift-option,.system-option{padding:14px;border-radius:11px;border:1px solid var(--border);background:#fff;color:var(--strong);text-align:center;cursor:pointer;font-weight:700;font-size:14px}.shift-option .emoji,.system-option .emoji{display:block;font-size:18px;margin-bottom:4px}.shift-option.selected,.system-option.selected{background:#f5b51b;color:#fff;border-color:#d88d00}
-.table-wrap{overflow-x:auto;border-radius:12px;margin-top:10px;border:1px solid var(--border);background:#fff}table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;min-width:500px}table th{background:#fff4d6;color:#b87800;padding:12px 9px;text-align:center;font-size:13px;border-bottom:1px solid #f0d58c}table td{padding:12px 9px;text-align:center;border-bottom:1px solid #eef0f3;color:var(--text)}.badge{display:inline-block;padding:4px 9px;border-radius:18px;font-size:11px;font-weight:700}.badge-fixed{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}.badge-third{background:#fff1df;color:#b87800;border:1px solid #f0d58c}.badge-open{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7}.badge-closed{background:#ffebee;color:#c62828;border:1px solid #ef9a9a}.badge-pending{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}
+.table-wrap{overflow-x:auto;border-radius:12px;margin-top:10px;border:1px solid var(--border);background:#fff}table{width:100%;border-collapse:collapse;background:#fff;font-size:13px;min-width:500px}table th{background:#fff4d6;color:#b87800;padding:12px 9px;text-align:center;font-size:13px;border-bottom:1px solid #f0d58c}table td{padding:12px 9px;text-align:center;border-bottom:1px solid #eef0f3;color:var(--text)}.badge{display:inline-block;padding:4px 9px;border-radius:18px;font-size:11px;font-weight:700}.badge-fixed{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}.badge-third{background:#fff1df;color:#b87800;border:1px solid #f0d58c}.badge-open{background:#e8f5e9;color:#2e7d32;border:1px solid #a5d6a7}.badge-closed{background:#ffebee;color:#c62828;border:1px solid #ef9a9a}.badge-pending{background:#fff4d6;color:#b87800;border:1px solid #f0d58c}.badge-shift-closed{background:transparent;color:#b87800;border:1px solid #eda400}
 .section-title{color:#b87800;font-size:17px;margin:20px 0 12px;border-right:3px solid var(--gold);padding-right:10px;font-weight:800}.empty-msg{text-align:center;color:var(--muted);padding:24px;font-size:14px}.status-bar{display:flex;justify-content:space-between;align-items:center;background:#fffaf0;border:1px solid #f0d58c;border-radius:11px;padding:12px 14px;margin-bottom:14px;font-size:13px;flex-wrap:wrap;gap:7px}.status-bar .status-item{color:var(--strong)}.status-bar .status-item strong{color:#b87800}.loading-overlay{position:fixed;inset:0;background:#101828aa;z-index:99999;display:none;justify-content:center;align-items:center;flex-direction:column;gap:20px}.loading-overlay.active{display:flex}.loading-spinner{width:52px;height:52px;border:5px solid #f0d58c;border-top-color:#d88d00;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.loading-text{color:#f5b51b;font-size:16px;font-weight:700}.ocr-loading,.ocr-result{display:none}.realtime-badge{position:fixed;bottom:14px;right:14px;background:#d88d00;color:#fff;padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;z-index:9990;display:none}.realtime-badge.active{display:flex}
 @media(min-width:901px){#dashboard:not([style*="display: none"]){display:grid!important;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:22px}#dashboard>#adminTabs,#dashboard>#captainTabs{grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:stretch;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px;gap:5px;direction:rtl;box-shadow:0 7px 20px #1018280b;height:max-content;position:sticky;top:24px}#dashboard>#adminTabs .tab-btn,#dashboard>#captainTabs .tab-btn{flex:none;width:100%;height:46px;text-align:right}#dashboard>.tab-content{grid-column:1;grid-row:2;min-width:0;direction:rtl}#dashboard>#captainTabs[style*="display: none"]{display:none!important}#dashboard>.tab-content.active{animation:none}}
 @media(max-width:900px){body{padding:7px}#dashboard:not([style*="display: none"]){display:block!important;padding:12px;direction:rtl}#dashboard>.topbar{margin-bottom:12px}.tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}.tab-btn{flex:0 0 auto;white-space:nowrap;font-size:13px}.stats-grid{grid-template-columns:repeat(2,1fr);gap:9px}.form-row,.form-row-3{grid-template-columns:1fr}.section-title{font-size:16px}.table-wrap{margin-top:8px}}
@@ -330,6 +330,9 @@ body{font-size:16px;line-height:1.55}
     </div>
     <div class="section-title">قائمة السيارات</div>
     <div class="table-wrap"><table><thead><tr><th>اللوحة</th><th>رقم الشاسيه</th><th>ماركة السيارة</th><th>سنة الموديل</th><th>نوع المركبة</th><th>اللون</th><th>إجراءات</th></tr></thead><tbody id="carsTable"></tbody></table></div>
+    <div class="section-title">🔔 متابعة الصيانة الدورية لكل سيارة</div>
+    <div class="status-bar">دورة الصيانة كل 10,000 كم. يظهر التنبيه عندما يتبقى 500 كم أو أقل، ويظل قائمًا حتى يضغط الأدمن «تمت الصيانة» لتلك السيارة.</div>
+    <div class="table-wrap"><table><thead><tr><th>السيارة</th><th>العداد الحالي</th><th>قراءة العداد عند آخر صيانة</th><th>المسافة منذ الصيانة</th><th>المتبقي / الحالة</th><th>الإجراء</th></tr></thead><tbody id="vehicleServiceAlertsTable"></tbody></table></div>
     <div class="section-title">🛠️ تسجيل صيانة منفذة</div>
     <div class="status-bar">سجّل هنا التكلفة الفعلية للصيانة؛ يتم خصمها من صافي حساب المركبة حسب تاريخها، ولا تُضاف لمصروفات الشيفت أو مديونية الكابتن.</div>
     <div class="form-row-3">
@@ -379,6 +382,30 @@ body{font-size:16px;line-height:1.55}
     <div class="section-title">🧾 سجل إجراءات الأدمن</div>
     <div class="status-bar">يسجل اسم الأدمن ونوع الإجراء وتاريخه وتفاصيله.</div>
     <div class="table-wrap"><table><thead><tr><th>التاريخ والوقت</th><th>الأدمن</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody id="adminAuditTable"></tbody></table></div>
+    <div class="section-title">➕ إضافة مديونية يدويًا</div>
+    <div class="status-bar">سجّل مديونية على أي كابتن مع تحديد تاريخها وبيانها. اسم الأدمن الذي أضافها سيظهر في سجل الإجراءات.</div>
+    <div class="form-row-3">
+      <div class="form-group"><label>الكابتن</label><select id="manualDebtCaptain"><option value="">-- اختر الكابتن --</option></select></div>
+      <div class="form-group"><label>المبلغ (جنيه)</label><input type="number" id="manualDebtAmount" min="0.01" step="0.01" placeholder="مثال: 500"></div>
+      <div class="form-group"><label>التاريخ</label><input type="date" id="manualDebtDate"></div>
+    </div>
+    <div class="form-group"><label>البيان / السبب</label><input type="text" id="manualDebtReason" maxlength="250" placeholder="اكتب سبب أو تفاصيل المديونية"></div>
+    <div class="form-row" style="margin-top:-6px;"><button type="button" class="btn btn-gold" onclick="addManualDebt()">💾 تسجيل المديونية</button></div>
+    <div class="section-title">🚨 تسجيل مخالفة على كابتن</div>
+    <div class="status-bar">اختر السيارة والكابتن المسؤول، وأدخل تاريخ المخالفة وقيمتها والبيان، وارفق صورة المخالفة. ستُضاف القيمة مباشرة إلى مديونية الكابتن ويصله إشعار.</div>
+    <div class="form-row-3">
+      <div class="form-group"><label>السيارة</label><select id="violationCar"><option value="">-- اختر السيارة --</option></select></div>
+      <div class="form-group"><label>الكابتن المسؤول</label><select id="violationCaptain"><option value="">-- اختر الكابتن --</option></select></div>
+      <div class="form-group"><label>تاريخ المخالفة</label><input type="date" id="violationDate"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>قيمة المخالفة (جنيه)</label><input type="number" id="violationAmount" min="0.01" step="0.01" placeholder="مثال: 1000"></div>
+      <div class="form-group"><label>بيان / سبب المخالفة</label><input type="text" id="violationDescription" maxlength="250" placeholder="رقم المخالفة أو وصفها"></div>
+    </div>
+    <div class="form-group"><label>صورة المخالفة (مطلوبة)</label><input type="file" id="violationImage" accept="image/*"></div>
+    <div class="form-row" style="margin-top:-6px;"><button type="button" class="btn btn-gold" onclick="addViolationDebt()">📨 تسجيل المخالفة وإشعار الكابتن</button></div>
+    <div class="section-title">📷 سجل المخالفات</div>
+    <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>الكابتن</th><th>البيان</th><th>المبلغ</th><th>صورة المخالفة</th></tr></thead><tbody id="violationsTable"></tbody></table></div>
     <div class="section-title">💰 مديونيات الكباتن</div>
     <div class="table-wrap"><table><thead><tr><th>الكابتن</th><th>إجمالي المديونية</th><th>إجمالي المسدد</th><th>الرصيد الحالي</th><th>إجراءات</th></tr></thead><tbody id="debtsAdminTable"></tbody></table></div>
     <div class="section-title">📌 تفاصيل كل مديونية</div>
@@ -876,7 +903,7 @@ function vehicleLabel(v) { const parts = [vehicleMake(v), vehicleYear(v)].filter
 function vehicleOptionLabel(car) { return `${car.plate} - ${vehicleLabel(car) || '-'}`; }
 function systemName(sys) { return sys === 'fixed' ? '🔒 شيفت ثابت' : (sys === 'third' ? '⚖️ التلت والتلتين' : '-'); }
 function systemBadge(sys) { return sys === 'fixed' ? '<span class="badge badge-fixed">🔒 ثابت</span>' : '<span class="badge badge-third">⚖️ تلت</span>'; }
-function statusBadge(st) { if (st === 'open') return '<span class="badge badge-open">🟢 مفتوح</span>'; if (st === 'pending') return '<span class="badge badge-pending">🟡 معلق</span>'; return '<span class="badge badge-closed">🔴 مغلق</span>'; }
+function statusBadge(st) { if (st === 'open') return '<span class="badge badge-open">🟢 مفتوح</span>'; if (st === 'pending') return '<span class="badge badge-pending">🟡 معلق</span>'; return '<span class="badge badge-shift-closed">🟠 مغلق</span>'; }
 function toast(msg, type) { const t = document.getElementById('toast'); t.textContent = msg; t.className = 'show' + (type === 'error' ? ' error' : (type === 'warn' ? ' warn' : '')); setTimeout(() => { t.className = ''; }, 3500); }
 function showLoading(text) { document.getElementById('loadingText').textContent = text || 'جاري التحميل...'; document.getElementById('loadingOverlay').classList.add('active'); }
 function hideLoading() { document.getElementById('loadingOverlay').classList.remove('active'); }
@@ -1276,16 +1303,18 @@ async function refreshNotificationBell() {
   const badge = document.getElementById('topNotificationBadge'), list = document.getElementById('topNotificationList');
   if (!badge || !list || !currentUser) return;
   try {
-    const [shifts, leaves, loans, captains] = await Promise.all([getTransactions(), getLeaveRequests(), getLoanRequests(), getCaptains()]);
+    const [shifts, leaves, loans, captains, debts, cars, maintenance] = await Promise.all([getTransactions(), getLeaveRequests(), getLoanRequests(), getCaptains(), getDebts(), getCars(), getVehicleMaintenance()]);
     let items = [];
     if (currentUser.role === 'admin') {
       shifts.filter(x => x.status === 'pending').forEach(x => items.push({ tab:'tab-trans', title:'طلب إغلاق شيفت', detail:`${captains.find(c => c.id === x.captainId)?.name || 'كابتن'} — ${x.date || reportShiftDate(x) || ''}` }));
       leaves.filter(x => x.status === 'pending').forEach(x => items.push({ tab:'tab-leaves', title:'طلب إجازة جديد', detail:`${captains.find(c => c.id === x.captainId)?.name || 'كابتن'} — ${x.startDate || ''} (${x.days || 0} يوم)` }));
       loans.filter(x => x.status === 'pending').forEach(x => items.push({ tab:'tab-debts-admin', title:'طلب سلفة جديد', detail:`${x.captainName || captains.find(c => c.id === x.captainId)?.name || 'كابتن'} — ${reportAmount(x.amount)} ج` }));
+      cars.forEach(car => { const state=getVehicleServiceState(car, shifts, maintenance); if (state.due) items.push({ tab:'tab-cars', title:state.remaining > 0 ? '🔔 صيانة سيارة قريبة' : '🚨 صيانة سيارة مستحقة', detail:`${vehicleOptionLabel(car)} — ${state.remaining > 0 ? 'باقي ' + reportAmount(state.remaining) + ' كم' : 'متجاوزة ' + reportAmount(state.driven - VEHICLE_SERVICE_INTERVAL_KM) + ' كم'}` }); });
     } else {
       leaves.filter(x => x.captainId === currentUser.id && ['approved','rejected'].includes(x.status)).forEach(x => items.push({ tab:'tab-leaves', title:x.status === 'approved' ? 'تمت الموافقة على الإجازة' : 'تم رفض طلب الإجازة', detail:`${x.startDate || ''} — ${x.days || 0} يوم${x.rejectReason ? ' — السبب: ' + x.rejectReason : ''}` }));
       loans.filter(x => x.captainId === currentUser.id && ['approved','rejected'].includes(x.status)).forEach(x => items.push({ tab:'tab-debts', title:x.status === 'approved' ? 'تمت الموافقة على طلب السلفة' : 'تم رفض طلب السلفة', detail:`${reportAmount(x.amount)} ج${x.rejectReason ? ' — السبب: ' + x.rejectReason : ''}` }));
     }
+    if (currentUser.role === 'captain') debts.filter(x => x.captainId === currentUser.id && x.type === 'violation').forEach(x => items.push({ tab:'tab-debts', title:'🚨 تم تسجيل مخالفة على حسابك', detail:`${reportAmount(x.amount)} ج — ${x.date || ''} — ${x.carPlate || ''}${x.violationDescription ? ' — ' + x.violationDescription : ''}` }));
     items = items.slice(0, 30);
     badge.textContent = String(items.length); badge.style.display = items.length ? 'inline-block' : 'none';
     list.innerHTML = items.length ? items.map(item => `<button type="button" class="notification-item" onclick="openNotificationTab('${item.tab}')" style="text-align:right;background:#fffaf0;border:1px solid #f0d58c;border-radius:10px;padding:10px;cursor:pointer;color:#263238;"><strong>${reportEscape(item.title)}</strong><div style="font-size:12px;margin-top:3px;color:#64748b;">${reportEscape(item.detail)}</div></button>`).join('') : '<div class="empty-msg" style="padding:12px;">لا توجد إشعارات جديدة</div>';
@@ -1330,6 +1359,7 @@ function startRealtimeListeners() {
         if (activeTab === 'tab-trans') renderAllTransactions();
         if (activeTab === 'tab-reports') renderReports();
         if (activeTab === 'tab-captains') renderCaptainsTable();
+        if (activeTab === 'tab-cars') renderVehicleServiceAlerts();
       } else {
         if (activeTab === 'tab-myhome') renderMyHome();
         if (activeTab === 'tab-mytrans') renderMyTransactions();
@@ -1361,6 +1391,23 @@ function startRealtimeListeners() {
       }
     }
   }, e => console.error('تعذر متابعة طلبات الإجازة لحظيًا:', e)));
+  let violationDebtSnapshotInitialized = false;
+  unsubscribers.push(db.collection(COL_DEBTS).onSnapshot(s => {
+    const changes = s.docChanges();
+    if (violationDebtSnapshotInitialized) changes.forEach(change => {
+      if (change.type !== 'added') return;
+      const d = change.doc.data();
+      if (currentUser?.role === 'captain' && d.type === 'violation' && d.captainId === currentUser.id) {
+        toast(`🚨 تم تسجيل مخالفة بمبلغ ${reportAmount(d.amount)} جنيه على حسابك${d.carPlate ? ' — ' + d.carPlate : ''}`, 'error');
+        playNotificationSound();
+      }
+    });
+    violationDebtSnapshotInitialized = true;
+    refreshNotificationBell();
+    const activeTab = document.querySelector('.tab-content.active')?.id;
+    if (currentUser?.role === 'captain' && activeTab === 'tab-debts' && changes.length) renderMyDebts();
+    if (currentUser?.role === 'admin' && activeTab === 'tab-debts-admin' && changes.length) renderDebtsAdmin();
+  }));
   unsubscribers.push(loanRequestsQuery().onSnapshot(s => {
     const changes = s.docChanges();
     if (!realtimeLoanSnapshotInitialized) {
@@ -1444,7 +1491,7 @@ async function switchTab(tabId, btn) {
    7. وظائف الأدمن
    ============================================================ */
 async function renderAdmin() {
-  const tasks = [renderOverview, renderCaptainsTable, renderAdminsTable, renderCarsTable, renderVehicleMaintenanceTable, renderAllTransactions, renderReports, renderDebtsAdmin, renderLeavePage, fillCaptainFilter, fillCarDropdowns];
+  const tasks = [renderOverview, renderCaptainsTable, renderAdminsTable, renderCarsTable, renderVehicleMaintenanceTable, renderVehicleServiceAlerts, renderAllTransactions, renderReports, renderDebtsAdmin, renderLeavePage, fillCaptainFilter, fillCarDropdowns];
   for (const task of tasks) { try { await task(); } catch (e) { console.error('خطأ في تحديث قسم الإدارة:', task.name, e); } }
 }
 
@@ -1749,6 +1796,74 @@ async function addCar() {
   } catch (e) { toast('خطأ', 'error'); } finally { hideLoading(); }
 }
 
+const VEHICLE_SERVICE_INTERVAL_KM = 10000;
+const VEHICLE_SERVICE_WARNING_KM = 500;
+function vehicleMatchesShift(car, shift) { return shift.carId ? shift.carId === car.id : !!car.plate && shift.carPlate === car.plate; }
+function getVehicleServiceState(car, shifts, maintenance) {
+  const carShifts = shifts.filter(s => vehicleMatchesShift(car, s));
+  const readings = [];
+  carShifts.forEach(s => {
+    const end = Number(s.kmEnd);
+    const start = Number(s.startOdometer);
+    if (Number.isFinite(end) && end > 0) readings.push(end);
+    if (s.status === 'open' && Number.isFinite(start) && start > 0) readings.push(start);
+  });
+  const currentOdometer = readings.length ? Math.max(...readings) : null;
+  let baseline = Number(car.lastMaintenanceOdometer);
+  let baselineSource = 'car';
+  if (!Number.isFinite(baseline) || baseline <= 0) {
+    const records = maintenance.filter(m => m.carId === car.id || (!m.carId && car.plate && m.carPlate === car.plate)).sort((a,b) => vehicleMaintenanceDate(b).localeCompare(vehicleMaintenanceDate(a)));
+    const lastRecord = records[0];
+    const recordOdometer = Number(lastRecord?.odometer ?? lastRecord?.odometerAtService);
+    if (Number.isFinite(recordOdometer) && recordOdometer > 0) { baseline = recordOdometer; baselineSource = 'maintenance'; }
+    else if (lastRecord) {
+      const before = carShifts.filter(x => (reportShiftDate(x) || x.date || '') <= vehicleMaintenanceDate(lastRecord) && Number(x.kmEnd) > 0).sort((a,b) => (reportShiftDate(b) || b.date || '').localeCompare(reportShiftDate(a) || a.date || ''));
+      if (before.length) { baseline = Number(before[0].kmEnd); baselineSource = 'maintenance-date'; }
+    }
+    if (!Number.isFinite(baseline) || baseline <= 0) {
+      const chronological = carShifts.slice().sort((a,b) => (reportShiftDate(a) || a.date || '').localeCompare(reportShiftDate(b) || b.date || ''));
+      const firstReading = chronological.map(x => Number(x.startOdometer) || Number(x.kmEnd) || 0).find(x => x > 0);
+      if (firstReading) { baseline = firstReading; baselineSource = 'first-recorded-reading'; }
+    }
+  }
+  const hasData = Number.isFinite(currentOdometer) && currentOdometer > 0 && Number.isFinite(baseline) && baseline > 0;
+  const driven = hasData ? Math.max(0, currentOdometer - baseline) : null;
+  const remaining = hasData ? Math.max(0, VEHICLE_SERVICE_INTERVAL_KM - driven) : null;
+  const due = hasData && driven >= VEHICLE_SERVICE_INTERVAL_KM - VEHICLE_SERVICE_WARNING_KM;
+  return { currentOdometer, baseline: hasData ? baseline : null, driven, remaining, due, hasData, baselineSource };
+}
+async function renderVehicleServiceAlerts() {
+  const tbody = document.getElementById('vehicleServiceAlertsTable'); if (!tbody) return;
+  const [cars, shifts, maintenance] = await Promise.all([getCars(), getTransactions(), getVehicleMaintenance()]);
+  if (!cars.length) { tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">لا توجد سيارات</td></tr>'; return; }
+  tbody.innerHTML = cars.map(car => {
+    const state = getVehicleServiceState(car, shifts, maintenance);
+    const name = vehicleOptionLabel(car);
+    if (!state.hasData) return `<tr><td>${reportEscape(name)}</td><td>-</td><td>-</td><td>-</td><td style="color:#667085;">لا توجد قراءة عداد مسجلة</td><td>-</td></tr>`;
+    const status = state.due ? (state.remaining > 0 ? `<span style="color:#b87800;font-weight:bold;">⚠️ باقي ${reportAmount(state.remaining)} كم على الصيانة</span>` : `<span style="color:#c62828;font-weight:bold;">🚨 مستحقة للصيانة منذ ${reportAmount(state.driven - VEHICLE_SERVICE_INTERVAL_KM)} كم</span>`) : `<span style="color:#2e7d32;">متبقي ${reportAmount(state.remaining)} كم</span>`;
+    const serviceButton = state.due ? `<button type="button" class="btn btn-gold btn-small" onclick="markVehicleServiced('${reportEscape(car.id)}')">✅ تمت الصيانة</button>` : '<span style="color:#98a2b3;">لا يلزم إجراء</span>';
+    return `<tr style="${state.due ? 'background:#fffaf0;' : ''}"><td>${reportEscape(name)}</td><td>${reportAmount(state.currentOdometer)} كم</td><td>${reportAmount(state.baseline)} كم</td><td>${reportAmount(state.driven)} كم</td><td>${status}</td><td>${serviceButton}</td></tr>`;
+  }).join('');
+}
+async function markVehicleServiced(carId) {
+  if (!currentUser || currentUser.role !== 'admin') { toast('تأكيد صيانة السيارة للأدمن فقط', 'error'); return; }
+  const [cars, shifts, maintenance] = await Promise.all([getCars(), getTransactions(), getVehicleMaintenance()]);
+  const car = cars.find(x => x.id === carId);
+  if (!car) { toast('السيارة غير موجودة', 'error'); return; }
+  const state = getVehicleServiceState(car, shifts, maintenance);
+  if (!state.hasData) { toast('لا توجد قراءة عداد مسجلة لهذه السيارة', 'error'); return; }
+  const name = vehicleOptionLabel(car);
+  if (!confirm(`تأكيد إتمام الصيانة الدورية للسيارة ${name} عند قراءة العداد ${reportAmount(state.currentOdometer)} كم؟ سيبدأ عداد الـ 10,000 كم من هذه القراءة.`)) return;
+  showLoading('جاري حفظ حالة الصيانة...');
+  try {
+    await updateCarDB(carId, { lastMaintenanceOdometer: state.currentOdometer, lastMaintenanceDate: todayStr(), lastMaintenanceConfirmedBy: currentUser.name || currentUser.username || 'الأدمن' });
+    await logAdminAction('تأكيد صيانة دورية لسيارة', `السيارة: ${name}، قراءة العداد: ${reportAmount(state.currentOdometer)} كم، الأدمن: ${currentUser.name || currentUser.username || '-'}`);
+    toast(`✅ تم تسجيل صيانة ${name} وبدأت دورة جديدة من ${reportAmount(state.currentOdometer)} كم`);
+    await renderVehicleServiceAlerts(); await renderCarsTable();
+  } catch(e) { console.error(e); toast('تعذر حفظ تأكيد الصيانة: ' + e.message, 'error'); }
+  finally { hideLoading(); }
+}
+
 async function renderCarsTable() {
   const cars = await getCars(), tbody = document.getElementById('carsTable'); tbody.innerHTML = '';
   if (cars.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">لا توجد مركبات</td></tr>'; return; }
@@ -1906,6 +2021,15 @@ async function reopenClosedShift(id) {
 
 async function renderDebtsAdmin() {
   const [captains, debts, payments] = await Promise.all([getCaptains(), getDebts(), getPayments()]);
+  const manualCaptainSel = document.getElementById('manualDebtCaptain');
+  if (manualCaptainSel) { const selected = manualCaptainSel.value; manualCaptainSel.innerHTML = '<option value="">-- اختر الكابتن --</option>' + captains.map(c => `<option value="${reportEscape(c.id)}">${reportEscape(c.name || c.username || 'كابتن')}</option>`).join(''); if (captains.some(c => c.id === selected)) manualCaptainSel.value = selected; }
+  const manualDate = document.getElementById('manualDebtDate'); if (manualDate && !manualDate.value) manualDate.value = todayStr();
+  const violationCaptainSel = document.getElementById('violationCaptain');
+  if (violationCaptainSel) { const selected = violationCaptainSel.value; violationCaptainSel.innerHTML = '<option value="">-- اختر الكابتن --</option>' + captains.map(c => `<option value="${reportEscape(c.id)}">${reportEscape(c.name || c.username || 'كابتن')}</option>`).join(''); if (captains.some(c => c.id === selected)) violationCaptainSel.value = selected; }
+  const carsForViolation = await getCars();
+  const violationCarSel = document.getElementById('violationCar');
+  if (violationCarSel) { const selected = violationCarSel.value; violationCarSel.innerHTML = '<option value="">-- اختر السيارة --</option>' + carsForViolation.map(c => `<option value="${reportEscape(c.id)}">${reportEscape([c.plate,c.make,c.model].filter(Boolean).join(' — ') || c.id)}</option>`).join(''); if (carsForViolation.some(c => c.id === selected)) violationCarSel.value = selected; }
+  const violationDateEl = document.getElementById('violationDate'); if (violationDateEl && !violationDateEl.value) violationDateEl.value = todayStr();
   // طلبات السلفة الواردة للأدمن (للكابتن بتتعرض طلباته من renderMyDebts)
   const loanBadge = document.getElementById('pendingLoanBadge');
   if (currentUser?.role === 'admin') {
@@ -1942,12 +2066,73 @@ async function renderDebtsAdmin() {
     const reason = d.reason || (d.type === 'late_fee' ? 'غرامة تأخير' : (d.type === 'loan' ? 'سلفة' : (d.type || 'مديونية')));
     debtTbody.innerHTML += `<tr><td>${reportEscape(cap ? cap.name : 'محذوف')}</td><td>${reportEscape(d.date || '-')}</td><td style="color:${(Number(d.amount) || 0) < 0 ? '#388e3c' : '#EF5350'};font-weight:bold;">${reportAmount(d.amount)} ج</td><td>${reportEscape(reason)}</td><td>${reportEscape(d.shiftId || '-')}</td><td><button class="btn btn-danger btn-small" onclick="deleteDebt('${reportEscape(d.id)}')">حذف المديونية</button></td></tr>`;
   });
+  const violations = debts.filter(d => d.type === 'violation');
+  const violationsTbody = document.getElementById('violationsTable');
+  if (violationsTbody) violationsTbody.innerHTML = violations.length ? violations.map(d => { const cap=captains.find(c=>c.id===d.captainId); const car=carsForViolation.find(c=>c.id===d.carId); const carLabel=d.carPlate || (car ? [car.plate,car.make,car.model].filter(Boolean).join(' — ') : '-'); const photo=d.violationImg ? `<a href="${reportEscape(d.violationImg)}" target="_blank" rel="noopener"><img src="${reportEscape(d.violationImg)}" alt="صورة المخالفة" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #eda400;"></a>` : '-'; return `<tr><td>${reportEscape(d.date || '-')}</td><td>${reportEscape(carLabel)}</td><td>${reportEscape(cap?.name || 'محذوف')}</td><td>${reportEscape(d.violationDescription || d.reason || '-')}</td><td style="color:#c62828;font-weight:bold;">${reportAmount(d.amount)} ج</td><td>${photo}</td></tr>`; }).join('') : '<tr><td colspan="6" class="empty-msg">لا توجد مخالفات مسجلة</td></tr>';
   const payTbody = document.getElementById('allPaymentsTable'); payTbody.innerHTML = '';
   if (!payments.length) payTbody.innerHTML = '<tr><td colspan="5" class="empty-msg">لا توجد تسديدات</td></tr>';
   payments.forEach(p => { const cap = captains.find(c => c.id === p.captainId); payTbody.innerHTML += `<tr><td>${reportEscape(cap?.name || 'محذوف')}</td><td>${reportEscape(p.date || '-')}</td><td style="color:#FFC107;font-weight:bold;">${reportAmount(p.amount)}</td><td>${reportEscape(p.method || '-')}</td><td>${reportEscape(p.note || '-')}</td></tr>`; });
 }
 
+async function addViolationDebt() {
+  if (!currentUser || currentUser.role !== 'admin') { toast('تسجيل المخالفات للأدمن فقط', 'error'); return; }
+  const carId = document.getElementById('violationCar')?.value || '';
+  const captainId = document.getElementById('violationCaptain')?.value || '';
+  const date = document.getElementById('violationDate')?.value || '';
+  const amount = roundMoney(Number(document.getElementById('violationAmount')?.value) || 0);
+  const description = (document.getElementById('violationDescription')?.value || '').trim();
+  const imageFile = document.getElementById('violationImage')?.files?.[0];
+  if (!carId) { toast('اختر السيارة المرتبطة بالمخالفة', 'error'); return; }
+  if (!captainId) { toast('اختر الكابتن المسؤول عن المخالفة', 'error'); return; }
+  if (!date) { toast('اختر تاريخ المخالفة', 'error'); return; }
+  if (!(amount > 0)) { toast('أدخل مبلغ المخالفة أكبر من صفر', 'error'); return; }
+  if (!description) { toast('اكتب بيان أو سبب المخالفة', 'error'); return; }
+  if (!imageFile) { toast('ارفق صورة المخالفة', 'error'); return; }
+  const captain = (await getCaptains()).find(c => c.id === captainId);
+  const car = (await getCars()).find(c => c.id === carId);
+  if (!captain || !car) { toast('تعذر العثور على السيارة أو الكابتن المختار', 'error'); return; }
+  showLoading('جاري رفع صورة المخالفة وتسجيلها...');
+  try {
+    const imageUrl = await uploadFile(imageFile, 'violations');
+    const balance = await captainDebtBalance(captainId);
+    const carPlate = [car.plate, car.make, car.model].filter(Boolean).join(' — ');
+    const reason = `مخالفة: ${description} — السيارة: ${carPlate || carId}`;
+    await addDebtDB({ captainId, date, amount, type: 'violation', reason, violationDescription: description, carId, carPlate, violationImg: imageUrl, balanceAfter: roundMoney(balance.netBalance + amount), createdBy: currentUser.name || currentUser.username || 'الأدمن', createdByUsername: currentUser.username || '' });
+    await logAdminAction('تسجيل مخالفة على كابتن', `الكابتن: ${captain.name || '-'}، السيارة: ${carPlate || carId}، المبلغ: ${amount} جنيه، التاريخ: ${date}، البيان: ${description}`);
+    ['violationAmount','violationDescription','violationImage'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+    toast(`🚨 تم تسجيل مخالفة ${amount} جنيه على ${captain.name} وإضافتها لمديونيته`);
+    await renderDebtsAdmin(); refreshNotificationBell();
+  } catch(e) { console.error(e); toast('تعذر تسجيل المخالفة: ' + e.message, 'error'); }
+  finally { hideLoading(); }
+}
+
+async function addManualDebt() {
+  if (!currentUser || currentUser.role !== 'admin') { toast('إضافة المديونية للأدمن فقط', 'error'); return; }
+  const captainId = document.getElementById('manualDebtCaptain')?.value || '';
+  const amount = roundMoney(Number(document.getElementById('manualDebtAmount')?.value) || 0);
+  const date = document.getElementById('manualDebtDate')?.value || '';
+  const reason = (document.getElementById('manualDebtReason')?.value || '').trim();
+  if (!captainId) { toast('اختر الكابتن أولًا', 'error'); return; }
+  if (!(amount > 0)) { toast('أدخل مبلغًا أكبر من صفر', 'error'); return; }
+  if (!date) { toast('اختر تاريخ المديونية', 'error'); return; }
+  if (!reason) { toast('اكتب بيان المديونية', 'error'); return; }
+  const captain = (await getCaptains()).find(c => c.id === captainId);
+  if (!captain) { toast('الكابتن غير موجود', 'error'); return; }
+  showLoading('جاري تسجيل المديونية...');
+  try {
+    const balance = await captainDebtBalance(captainId);
+    await addDebtDB({ captainId, date, amount, type: 'manual', reason, balanceAfter: roundMoney(balance.netBalance + amount), createdBy: currentUser.name || currentUser.username || 'الأدمن', createdByUsername: currentUser.username || '' });
+    await logAdminAction('إضافة مديونية يدوية', `الكابتن: ${captain.name || '-'}، المبلغ: ${amount} جنيه، التاريخ: ${date}، البيان: ${reason}`);
+    document.getElementById('manualDebtAmount').value = '';
+    document.getElementById('manualDebtReason').value = '';
+    toast('✅ تم تسجيل المديونية');
+    await renderAdmin();
+  } catch(e) { console.error(e); toast('تعذر تسجيل المديونية: ' + e.message, 'error'); }
+  finally { hideLoading(); }
+}
+
 async function deleteDebt(id) {
+  if (!currentUser || currentUser.role !== 'admin') { toast('حذف المديونية للأدمن فقط', 'error'); return; }
   const debt = (await getDebts()).find(d => d.id === id);
   if (!debt) { toast('المديونية غير موجودة', 'error'); return; }
   const reason = debt.reason || (debt.type === 'late_fee' ? 'غرامة تأخير' : 'مديونية');
@@ -1955,6 +2140,8 @@ async function deleteDebt(id) {
   showLoading('جاري حذف المديونية...');
   try {
     await db.collection(COL_DEBTS).doc(id).delete();
+    const cap = (await getCaptains()).find(c => c.id === debt.captainId);
+    await logAdminAction('حذف مديونية', `الكابتن: ${cap?.name || '-'}، المبلغ: ${debt.amount || 0} جنيه، التاريخ: ${debt.date || '-'}، البيان: ${reason}، رقم القيد: ${id}`);
     toast('🗑️ تم حذف المديونية وتحديث الرصيد');
     await renderAdmin();
   } catch (e) { console.error(e); toast('تعذر حذف المديونية: ' + e.message, 'error'); }
@@ -2721,9 +2908,9 @@ async function renderMyDebts() {
   
   const debtTbody = document.getElementById('debtsTable'); debtTbody.innerHTML = '';
   (await getDebts()).filter(d => d.captainId === currentUser.id).forEach(d => {
-    const debtLabel = d.type === 'late_fee' ? '⏰ غرامة تأخير' : (d.type === 'leave_excess' ? '🏖️ إجازة بدون رصيد' : (d.type === 'loan' ? '💸 سلفة' : (d.type === 'over_transfer' ? '💚 تحويل زائد (رصيد له)' : systemBadge(d.system))));
+    const debtLabel = d.type === 'violation' ? `🚨 مخالفة — ${reportEscape(d.violationDescription || d.reason || '')}${d.violationImg ? ` <a href="${reportEscape(d.violationImg)}" target="_blank" rel="noopener" style="color:#1d4ed8;font-weight:bold;">📷 عرض الصورة</a>` : ''}` : (d.type === 'late_fee' ? '⏰ غرامة تأخير' : (d.type === 'leave_excess' ? '🏖️ إجازة بدون رصيد' : (d.type === 'loan' ? '💸 سلفة' : (d.type === 'over_transfer' ? '💚 تحويل زائد (رصيد له)' : systemBadge(d.system)))));
     const amt = Number(d.amount) || 0;
-    debtTbody.innerHTML += `<tr><td>${d.date || '-'}</td><td>${debtLabel}</td><td style="color:${amt < 0 ? '#388e3c' : '#EF5350'};font-weight:bold;">${amt < 0 ? amt : '+' + amt}</td><td style="color:#FFC107;">${d.balanceAfter}</td></tr>`;
+    debtTbody.innerHTML += `<tr><td>${reportEscape(d.date || '-')}</td><td>${debtLabel}</td><td style="color:${amt < 0 ? '#388e3c' : '#EF5350'};font-weight:bold;">${amt < 0 ? amt : '+' + amt}</td><td style="color:#FFC107;">${reportAmount(d.balanceAfter)}</td></tr>`;
   });
   // طلبات السلفة بتاعة الكابتن وقرارات الأدمن
   try {
@@ -3091,11 +3278,12 @@ async function renderAdminsTable() {
   tbody.innerHTML = admins.map(a => {
     const isSelf = a.id === currentUser?.adminId || (currentUser && a.username === currentUser.username);
     const isMain = a.main === true;
+    const mainAdminsCount = admins.filter(x => x.main === true).length;
     const badges = [isMain ? '<span style="background:#eda40020;color:#b87800;border:1px solid #eda400;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:bold;">👑 رئيسي</span>' : '', isSelf ? '<span style="background:#1d4ed81a;color:#1d4ed8;border:1px solid #1d4ed8;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:bold;">أنت</span>' : ''].filter(Boolean).join(' ');
-    const canDelete = !isSelf && !isMain && admins.length > 1;
+    const canDelete = !isSelf && admins.length > 1 && (!isMain || mainAdminsCount > 1);
     const deleteBtn = canDelete
       ? `<button class="btn btn-danger btn-small" onclick="deleteAdmin('${a.id}')">🗑️ حذف</button>`
-      : `<span style="color:#98a2b3;font-size:12px;">${isSelf ? 'الحساب الحالي' : isMain ? 'الأدمن الرئيسي' : '-'}</span>`;
+      : `<span style="color:#98a2b3;font-size:12px;">${isSelf ? 'الحساب الحالي' : isMain ? 'آخر أدمن رئيسي' : '-'}</span>`;
     return `<tr><td>${reportEscape(a.name || '-')}</td><td>${reportEscape(a.username || '-')}</td><td>${badges || '<span style="color:#667085">أدمن</span>'}</td><td>${reportEscape(a.createdAt || '-')}</td><td><button class="btn btn-gold btn-small" onclick="startEditAdmin('${a.id}')">✏️ تعديل</button> ${deleteBtn}</td></tr>`;
   }).join('');
 }
@@ -3226,8 +3414,8 @@ async function deleteAdmin(id) {
   const target = admins.find(a => a.id === id);
   if (!target) { toast('الأدمن غير موجود', 'error'); return; }
   if (target.id === currentUser.adminId || target.username === currentUser.username) { toast('لا تقدر تحذف حسابك الحالي وانت مسجل بيه', 'error'); return; }
-  if (target.main === true) { toast('لا يمكن حذف الأدمن الرئيسي', 'error'); return; }
   if (admins.length <= 1) { toast('لا يمكن حذف آخر أدمن في النظام', 'error'); return; }
+  if (target.main === true && admins.filter(a => a.main === true).length <= 1) { toast('لا يمكن حذف آخر أدمن رئيسي؛ لازم يفضل أدمن رئيسي واحد على الأقل', 'error'); return; }
   if (!confirm(`حذف الأدمن "${target.name || target.username}" وحساب الدخول نهائيًا؟`)) return;
   showLoading('جاري حذف الأدمن وحساب الدخول...');
   let secondarySignedIn = false;
@@ -3248,6 +3436,7 @@ async function deleteAdmin(id) {
       }
     }
     await deleteAdminDB(id);
+    await logAdminAction('حذف أدمن', `تم حذف الأدمن: ${target.name || target.username || id} (${target.username || '-'})${target.main === true ? ' — كان أدمن رئيسيًا' : ''}`);
     if (document.getElementById('admEditId')?.value === id) resetAdminForm();
     toast(authDeleted ? '🗑️ تم حذف الأدمن وحساب الدخول نهائيًا' : '🗑️ تم حذف سجل الأدمن، لكن تعذر حذف حساب الدخول القديم');
     await renderAdminsTable();
